@@ -10,7 +10,7 @@ the first eight days of December show other work on the same bench; the panel fi
 | [30 seconds](../media/timelapse/30s.mp4) | 0:29 | the liveliest stretches only |
 | [1 minute](../media/timelapse/1min.mp4) | 0:58 | the same, with more of each day |
 | [3 minutes](../media/timelapse/3min.mp4) | 2:58 | the whole build, a day mark in the corner |
-| every frame | 2:24:00 | everything the camera took, in order. Not in this repo and not looked through: see below |
+| every frame | 2:24:29 | everything the camera took, in order: 260,073 frames, counted against the recordings. Not in this repo and not looked through: see below |
 
 The copies here are small ones for the web (1280 x 720, and 960 x 540 for the long one). Full-size copies
 (1920 x 1080) are kept with the device.
