@@ -32,8 +32,10 @@
 // quiet after a click (no tap taken) is for either coil's field.
 //
 // "SOFTER", a fifth word for a kind's relay (Kevin, 2026-12-26: "let's make an even softer click for the ball by
-// pulsing for a shorter duration and make it selectable in the menu"): the soft relay, with every stretch in cut to
-// `short_ms` at the most. The pattern itself is kept, so a kind taken off "softer" is as it was.
+// pulsing for a shorter duration and make it selectable in the menu"): the soft relay, in for `short_ms` every
+// stretch. (Until 2026-12-27 a stretch was CUT to that at the most, so a length over the pattern's own, 8 for the
+// roll, did nothing; with the wider range he asked for that day, 1 to MOST_MS, it is the length, as "soft" has its
+// own.) The pattern itself is kept, so a kind taken off "softer" is as it was.
 //   click relays roll=softer   as the other four words; `click softer 14` plays numbers so
 //   click short 4              the milliseconds (1 to MOST_MS), and plays nothing: the desktop says its setting
 //                              click_short so with the relays (Settings, Clicks, "Softer ms"); `click list` has it
@@ -47,6 +49,13 @@
 // strengths are two lengths, each with a row in Settings' Clicks ("Soft ms", "Softer ms"), and how far apart they
 // are is his. "main" and "both" play the pattern as it is written.
 //   click long 12              the milliseconds (0, or 1 to MOST_MS), and plays nothing; `click soft 14` plays numbers so
+//
+// THE BALL'S ROLL IS IN FOR LONGER THE FASTER IT ROLLS (Kevin, 2026-12-27: "make some speed dependency, so a softer
+// ball roll gets longer the faster its moving"): whoever asks for a click may ask for it so many milliseconds longer
+// (ask's `more`: every stretch in, whatever relay the kind is on), and toy.h asks the roll's so, up to `fast_ms` at
+// the fastest roll. Nothing else asks for more.
+//   click fast 6               the milliseconds more at the fastest roll (0 to MOST_MS; 0: every roll alike), and plays
+//                              nothing; the desktop says its setting click_fast so (Settings, Clicks, "Fast roll +")
 //
 // One at a time, and nothing waits its turn: a new click takes the place of the one being played (a spun drum would
 // otherwise still be clicking a second later). No stretch of a pattern is in for longer than MOST_MS, whatever is
@@ -68,17 +77,25 @@ static uint8_t table[KINDS + 1][STEPS] = {{14}, {14, 40, 14}, {10}, {12}, {14, 3
 constexpr int RELAYS = 5, SOFTER = 4;
 static const char *const RELAY[RELAYS] = {"off", "main", "soft", "both", "softer"}; // the first four are the coils: bit 0 the first relay, bit 1 the soft one. "softer": the soft one, in for short_ms at the most
 static uint8_t short_ms = 3, long_ms = 12;                                            // (`click short N`, `click long N`: what "softer" and "soft" are in for a stretch. 3: his own choice of 2026-12-27; 12: mine, to be heard)
+static uint8_t fast_ms = 6;                                                           // (`click fast N`: what the fastest roll's click is in for longer than a slow one's. 6: mine, to be heard)
 static int coils_of(int relay) { return relay == SOFTER ? 2 : relay; }
 static uint8_t relays[KINDS + 1] = {3, 1, 1, 1, 1, 3, 3, 3, 3, 0, 1}; // each kind's (the last: numbers played as they are): the buttons (a, b, the drum's and the ball's press, and press) on both, the ball's roll off (it never clicked), everything else on the first, where it always was (a kind on the soft relay alone is silent on a unit that has none: the drum's step was, for an hour, on 2026-12-26). His to change: Settings, Clicks
-static std::atomic<int> want{-1};         // the kind asked for, until the timer takes it
+static std::atomic<int> want{-1};         // the kind asked for (its low byte) and the milliseconds more (above it), until the timer takes it
 static std::atomic<uint32_t> ms, started; // the timer's count of milliseconds; how many clicks have been begun (for `controls`, and the checks)
 static std::atomic<uint32_t> quiet_until; // no tap is taken before this: a click's own field at the sensors must not read as another
 
-static void ask(int kind) {
+static void ask(int kind, int more = 0) { // more: every stretch in that many milliseconds longer (the roll's, by its speed)
   if (kind < 0 || kind > KINDS) return;
   if (kind == TAP && int32_t(ms - quiet_until) < 0) return;
-  want = kind;
+  want = kind | (more < 0 ? 0 : more > MOST_MS ? MOST_MS : more) << 8;
 }
+// How long a stretch in of `written` milliseconds is played for on this relay's word, with `more` on it: "softer" and
+// "soft" have their own lengths, the coil's most is the most.
+static int in_for(int relay, int written, int more = 0) {
+  const int base = !written ? 0 : relay == SOFTER ? short_ms : relay == 2 && long_ms ? long_ms : written;
+  return base && base + more > MOST_MS ? MOST_MS : base ? base + more : 0;
+}
+static int in_ms(int kind, int more = 0) { return kind < 0 || kind > KINDS ? 0 : in_for(relays[kind], table[kind][0], more); } // a kind's first stretch, as it would be played now
 
 // The controls' timer, a thousand times a second: one register written a relay that plays (and one more when a new
 // click leaves out a relay the old one was holding in: that one is put out first).
@@ -89,13 +106,11 @@ static void coils(bool in, int which) {
 static void tick() {
   static uint8_t playing[STEPS], step = STEPS, left, on;
   ms++;
-  if (const int kind = want.exchange(-1); kind >= 0) {
-    const int relay = relays[kind];
+  if (const int asked = want.exchange(-1); asked >= 0) {
+    const int kind = asked & 255, more = asked >> 8, relay = relays[kind];
     if (step < STEPS) coils(false, on & ~coils_of(relay));
     memcpy(playing, table[kind], sizeof playing);
-    for (int n = 0; n < STEPS; n += 2) // (the stretches in: the even ones)
-      if (relay == SOFTER && playing[n] > short_ms) playing[n] = short_ms;
-      else if (relay == 2 && long_ms && playing[n]) playing[n] = long_ms; // "soft": its own length, longer or shorter than the pattern's
+    for (int n = 0; n < STEPS; n += 2) playing[n] = in_for(relay, playing[n], more); // (the stretches in, the even ones: "soft" and "softer" their own lengths, and what was asked more)
     step = 0, left = playing[0], on = coils_of(relay);
     if (!left || !on) step = STEPS; // (a kind switched off, or one with no relay)
     else {
@@ -118,7 +133,7 @@ static void list(FILE *f) {
     for (int n = 0; n < STEPS && table[k][n]; n++) fprintf(f, " %d", table[k][n]);
     fprintf(f, "\n");
   }
-  fprintf(f, "long %d\nshort %d\nrelays", long_ms, short_ms); // (the relays stay the last line)
+  fprintf(f, "long %d\nshort %d\nfast %d\nrelays", long_ms, short_ms, fast_ms); // (the relays stay the last line)
   for (int k = 0; k < KINDS; k++) fprintf(f, " %s=%s", NAME[k], RELAY[relays[k]]);
   fprintf(f, "\n");
 }
@@ -149,6 +164,11 @@ static void say(const char *text) {
   if (!strncmp(text, "long ", 5)) { // "long 12": what a kind on "soft" is in for, a stretch (0: as its pattern has it). Nothing is played
     char *end;
     if (const long v = strtol(text + 5, &end, 10); end != text + 5 && !*end) long_ms = v < 0 ? 0 : v > MOST_MS ? MOST_MS : v;
+    return;
+  }
+  if (!strncmp(text, "fast ", 5)) { // "fast 6": what the fastest roll's click is in for longer than a slow one's (0: no longer). Nothing is played
+    char *end;
+    if (const long v = strtol(text + 5, &end, 10); end != text + 5 && !*end) fast_ms = v < 0 ? 0 : v > MOST_MS ? MOST_MS : v;
     return;
   }
   relays[KINDS] = 1; // numbers: on the first relay, unless a relay's word comes before them
@@ -228,7 +248,22 @@ static bool check(bool (*coil)(int)) {
   soft_in = 0, ask(A);
   kept = kept && play(3 + table[A][1]) == 0 && soft_in == 3 && play(200) == 0 && soft_in == 6 && table[A][0] == a_was && started == so_far + 1; // (two pulses, 3 and 3, and the stretch out between them as long as it was)
   soft_in = 0, say("softer 50 2 1");
-  kept = kept && play(200) == 0 && soft_in == 4; // (3 and 1: a stretch that is shorter already is left)
+  kept = kept && play(200) == 0 && soft_in == 6; // (3 and 3: its own length, the longer and the shorter alike, since 2026-12-27)
+  // ...and a click asked for with more on it (the roll's, by its speed) is in that much longer every stretch, on
+  // "softer", on "soft" and as the pattern is written; never past the coil's most; "fast N" sets what toy.h asks at
+  // the most and plays nothing; in_ms says the length beforehand
+  const uint8_t fast_was = fast_ms, long_now = long_ms, roll_was = relays[ROLL];
+  const uint32_t before_fast = started;
+  say("fast 9"), say("fast x"), say("relays roll=softer");
+  kept = kept && started == before_fast && fast_ms == 9 && in_ms(ROLL) == 3 && in_ms(ROLL, 5) == 8 && in_ms(ROLL, 999) == MOST_MS;
+  soft_in = 0, ask(ROLL), kept = kept && play(200) == 0 && soft_in == 3;
+  soft_in = 0, ask(ROLL, 5), kept = kept && play(200) == 0 && soft_in == 8;
+  soft_in = 0, ask(ROLL, 999), kept = kept && play(200) == 0 && soft_in == MOST_MS && !coil(1);
+  long_ms = 12, say("relays roll=soft"), soft_in = 0, ask(ROLL, 4), kept = kept && play(200) == 0 && soft_in == 16 && in_ms(ROLL, 4) == 16;
+  say("relays roll=main"), soft_in = 0, ask(ROLL, 4), kept = kept && play(200) == table[ROLL][0] + 4 && soft_in == 0;
+  say("relays roll=off"), kept = kept && in_ms(ROLL, 4) == table[ROLL][0] + 4; // (a kind that is off plays nothing: the length is what it would be)
+  say("fast 999"), kept = kept && fast_ms == MOST_MS;
+  fast_ms = fast_was, long_ms = long_now, relays[ROLL] = roll_was;
   say("short 999"), kept = kept && short_ms == MOST_MS;
   short_ms = short_was;
   // "soft" with a length of its own: every stretch in is that long, the longer and the shorter alike, the gap as it

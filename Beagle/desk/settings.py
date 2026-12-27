@@ -36,13 +36,13 @@ its first, "Favorites" (the Mac skin's window then pages its last row; the Light
                    board more of itself for everything else: a picture is 12 ms of a core), Rotation
                    (top=: the picture turned half round on the panel, for a panel that sits the other
                    way up in its case. The desktop begins again with it, and the probe's map turns
-                   with the picture (its sensors are on the panel); the ball, the drum, A and B and
-                   the tilt chip are on the case's side and stay as they are. A quarter turn is not
+                   with the picture (its sensors are on the panel); the ball's lines go the other way
+                   while the picture's top is not the one they are right at (ball_top=: probe.py's
+                   ball_map_at); the drum, A and B stay as they are. A quarter turn is not
                    to be had: the picture is 135 by 160 in every app), Auto rotate (rotate_auto=: the
                    picture's top by the tilt sensor, turned live as the whole thing is turned over in
-                   the hand, no app ended: deskd.py's auto_turn. While that has the picture away from
-                   Rotation's top, the ball's lines and the drum's clicks go the other way and A and B
-                   change places: probe.py's half_turn), then Hubba's own settings for the panel's chips and their lines,
+                   the hand, no app ended: deskd.py's auto_turn. The ball follows it as it follows
+                   Rotation; the drum, A and B do not), then Hubba's own settings for the panel's chips and their lines,
                    and Re-init panel
     Desktop >      Skin (mac or light), Desktop (colour=: the mac skin's desktop), At start
                    (startup=: the app the desktop starts with; "Any colour >" is the picker
@@ -54,7 +54,8 @@ its first, "Favorites" (the Mac skin's window then pages its last row; the Light
     Controls >     the trackball and the tilt sensor. "Ball set-up" there finds out which of
                    the ball's four lines is which way: tap it, then roll the ball up, down,
                    left and right as the row says, four seconds each (the first to get
-                   going). It keeps what it found as ball_map= and puts Ball turn back to 0;
+                   going). It keeps what it found as ball_map=, the picture's top it was rolled at
+                   as ball_top=, and puts Ball turn back to 0;
                    "no right" after it is a way no line stepped for (that wire, or that Hall)
     Tracking >, LEDs >, Tools >
                    Testolomew's own pages of those names: below. LEDs is all of the light's
@@ -103,18 +104,15 @@ Hubba's sparkles are (SPARKLES: size, bright, tint, fade and falloff, each as wh
 the fewest are); its "< Back" is to LEDs. A lever with hundreds of values (Hubba's "spot by speed",
 "spot by height" and "sparkle") is listed thinned: listed_at.
 
-The Magnets page:
+The Magnets page, what is done first and what is set after it (Kevin, 2026-12-27: "put the rezero,
+holder learn, etc options at the top of its settings menu"):
 
-    Magnet probe   probe=: off, and the magnet moves and clicks nothing (for working on the
-                   sensors, or with tools near them). The mouse and keys go on as before
-    Hold to click  probe_dwell=: the magnet probe held still this long is a click: off, or
-                   0.05 s to 3 s by 0.05 s (DWELLS)
-    Probe flip     probe_flip=: the probe's pointer mirrored, if it goes the wrong way
-    Sensitivity    fit_sense=: 1 to 5, how weak a field is taken for a magnet (probe.py's
-                   SENSE). More reaches farther from the sensors and lags a little
-    Touch at       probe_touch=: the magnet this near the sensors (mm) is the probe on the glass
-    Corners        probe_corner=: mm more than that in the picture's four corners, where the way out
-                   of an app is and the height is read worst (probe.py). 0: none
+    Re-zero        a new zero for the sensors, three seconds after the tap (the probe that
+                   tapped it is still at the glass: the row counts down): lift it well away.
+                   (Hubba takes one by itself as well: with the probe at rest in its holder,
+                   twenty seconds after it is laid there and every minute from then; and with
+                   the probe away, half a minute after anything last showed and every minute
+                   from then: ../fit.cpp, dock_again_s)
     Probe holder   the field the probe makes at the sensors while it lies in its holder, taught
                    (../fit.cpp, "the probe's holder"; kept in ../data/dock): after the Yes, take the
                    probe FAR from the panel for six seconds, then put it in its holder within twelve.
@@ -131,9 +129,18 @@ The Magnets page:
                    probe's place on the picture, the glass and the magnet's strength are
                    measured and kept. Until it has been done the place is the nominal one and
                    the glass is Touch at; after it, Touch at is not used
-    Re-zero        a new zero for the sensors, three seconds after the tap (the probe that
-                   tapped it is still at the glass: the row counts down): lift it well away
+    Trace glass    the glass's shape traced with the probe, over the calibration's rests
     Learn strength the magnet's measured strength forgotten: the next good near fits measure it
+    Magnet probe   probe=: off, and the magnet moves and clicks nothing (for working on the
+                   sensors, or with tools near them). The mouse and keys go on as before
+    Hold to click  probe_dwell=: the magnet probe held still this long is a click: off, or
+                   0.05 s to 3 s by 0.05 s (DWELLS)
+    Probe flip     probe_flip=: the probe's pointer mirrored, if it goes the wrong way
+    Sensitivity    fit_sense=: 1 to 5, how weak a field is taken for a magnet (probe.py's
+                   SENSE). More reaches farther from the sensors and lags a little
+    Touch at       probe_touch=: the magnet this near the sensors (mm) is the probe on the glass
+    Corners        probe_corner=: mm more than that in the picture's four corners, where the way out
+                   of an app is and the height is read worst (probe.py). 0: none
 
     python3 settings.py --check    the stepping, the values, which editor each has and the favorites, without an X server
 """
@@ -141,7 +148,7 @@ import functools, glob, os, re, subprocess, sys, time
 from urllib.parse import quote, unquote
 
 import listapp
-from probe import CLICK_LONG, CLICK_LONGS, CLICK_RELAYS, CLICK_SHORT, CLICK_SHORTS, CLICK_WORDS, LIGHT_IN, SENSE, TOP, ball_lines, half_turn
+from probe import CLICK_FAST, CLICK_FASTS, CLICK_LONG, CLICK_LONGS, CLICK_RELAYS, CLICK_SHORT, CLICK_SHORTS, CLICK_WORDS, LIGHT_IN, SENSE, TOP, ball_lines, half_turn
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FILE = os.environ.get("DESK_SETTINGS") or os.path.expanduser("~/.guyghtos")
@@ -283,7 +290,8 @@ def clicks():  # the Clicks page (a row of the Controls page): which of the clic
     # "Softer" (Kevin, 2026-12-26: "let's make an even softer click for the ball by pulsing for a shorter duration and make it selectable in the menu"): the soft relay, each pulse cut to the last row's milliseconds. On every row: the ball's two are what he asked it for
     return [(words[kind], "click_" + kind, list(CLICK_WORDS), {word: word.capitalize() for word in CLICK_WORDS}, relay, False) for kind, relay in CLICK_RELAYS.items()] + [
         ("Soft ms", "click_long", CLICK_LONGS, {v: v + " ms" for v in CLICK_LONGS}, CLICK_LONG, False),  # (2026-12-27, "widen the spread a bit between the 2 strengths": Soft's own length, beside Softer's; each step is heard)
-        ("Softer ms", "click_short", CLICK_SHORTS, {v: v + " ms" for v in CLICK_SHORTS}, CLICK_SHORT, False)]
+        ("Softer ms", "click_short", CLICK_SHORTS, {v: v + " ms" for v in CLICK_SHORTS}, CLICK_SHORT, False),
+        ("Fast roll +", "click_fast", CLICK_FASTS, {v: "+" + v + " ms" if v != "0" else "off" for v in CLICK_FASTS}, CLICK_FAST, False)]  # (2026-12-27, "a softer ball roll gets longer the faster its moving": the Ball roll's click, that much longer at the fastest roll)
 
 
 READY_S, ROLL_S = 1.0, 3.0
@@ -465,9 +473,16 @@ def half_turned(text):
     what Rotation changes beside `top`. The sensors are on the panel, so their map goes with the picture. The ball, the
     drum, A and B and the tilt chip are on the case's side and stay as they are in the file (Kevin, 2026-12-19: with
     those turned too, "the controls are inverted from the display"; 2026-12-26, of Auto rotate's turning of them: "the
-    ball is correct in one orientation and not in the other"). deskd.py has the rest: `controls_top`."""
+    ball is correct in one orientation and not in the other"). deskd.py has the rest: `ball_top`, `controls_top`."""
     turned = {k: v for k, v in half_turn(dict(line.rstrip("\n").split("=", 1) for line in text.splitlines() if "=" in line)).items() if k == "probe_map"}
     return [line for line in text.splitlines(True) if line.partition("=")[0] not in turned] + [f"{k}={v}\n" for k, v in turned.items()]
+
+
+def shown_top(text):
+    """The `desk` file's text (deskd.py writes it: "LEVEL TOP CONTRAST FPS") -> the picture's top NOW, "left" or
+    "right", which Auto rotate may have turned from the one the desktop began with; None when it does not say."""
+    words = text.split()
+    return words[1] if len(words) > 1 and words[1] in ("left", "right") else None
 
 
 def put(name, value):
@@ -789,6 +804,7 @@ def main():
                 ball.again = sum(letter != "-" for letter in found) < 3
                 if not ball.again:
                     put("ball_map", found), put("ball_turn", "0")  # (the turn was set against the lines as they were named)
+                    put("ball_top", shown_top(text_of(RUN + "/desk")) or TOP)  # (the lines are right at the top they were rolled at: deskd.py turns them at the other, probe.py's ball_map_at)
             lines = read().get("ball_map", "")
             lost = [way for way, letter in zip(WAYS, "udlr") if lines and letter not in lines]
             return [back] + [a_setting(*row) for row in controls()] + [
@@ -802,14 +818,17 @@ def main():
             left = re.search(r"\((\d+) s\)", fit)
             holder = ("away! " + left.group(1) if "take the probe far away" in fit and left else "dock it: " + left.group(1) if "put the probe in its holder" in fit and left else
                       "wait" if "teaching the holder" in fit else "not felt" if "nothing felt" in fit else "taught" if os.path.exists(HERE + "/../data/dock") else "not yet")
-            return [back] + [a_setting(*row) for row in magnets()] + [
-                ("Touch = here", "keep it there" if touch_at[0] else "no fit" if z is None else f"z {z:.0f} mm", lambda _: touch_at.__setitem__(0, time.monotonic() + 1)),
-                ("Calibrate", "done" if "probe_map" in read() else "not yet", lambda _: ask("Calibrate", calibrate)),  # (asked first: one stray tap replaced the calibration from its third cross on)
-                ("Trace glass", "done" if "probe_grid" in read() else "not yet" if "probe_map" in read() else "calibrate 1st", lambda _: ask("Trace glass", glass) if "probe_map" in read() else None),
+            # What is DONE comes first, the zero and the holder at the very top, and what is set after it (Kevin, 2026-12-27:
+            # "put the rezero, holder learn, etc options at the top of its settings menu"; until then the settings came first).
+            return [back] + [
                 ("Re-zero", "lift it: %d" % max(1, round(zero_at[0] - time.monotonic())) if zero_at[0] else "tap, lift", lambda _: zero_at.__setitem__(0, time.monotonic() + 3)),
                 ("Probe holder", holder, lambda _: ask("Probe holder", lambda: say("fit dock learn"))),  # (after the Yes: the probe far away for six seconds, then into its holder; the row counts them down)
                 *([("Forget holder", ">", lambda _: ask("Forget holder", lambda: say("fit dock forget")))] if holder == "taught" else []),  # (back to how it was before it was taught)
-                ("Learn strength", held.group(1) if held and held.group(1) != "0" else "none", lambda _: say("fit learn"))]  # ("none yet" was a pixel too long for the mac skin's 125: the row lost its h)
+                ("Touch = here", "keep it there" if touch_at[0] else "no fit" if z is None else f"z {z:.0f} mm", lambda _: touch_at.__setitem__(0, time.monotonic() + 1)),
+                ("Calibrate", "done" if "probe_map" in read() else "not yet", lambda _: ask("Calibrate", calibrate)),  # (asked first: one stray tap replaced the calibration from its third cross on)
+                ("Trace glass", "done" if "probe_grid" in read() else "not yet" if "probe_map" in read() else "calibrate 1st", lambda _: ask("Trace glass", glass) if "probe_map" in read() else None),
+                ("Learn strength", held.group(1) if held and held.group(1) != "0" else "none", lambda _: say("fit learn"))  # ("none yet" was a pixel too long for the mac skin's 125: the row lost its h)
+            ] + [a_setting(*row) for row in magnets()]
         if page[0] == "favorites":  # the rows A has been held on (hold()), each as its own page has it now
             # ponytail: every page that has a favorite is made whole each time the rows are asked for (once a second), for its one or two rows,
             # and with it that page's own askings of Hubba. Fine for a handful of pages; a row made by its name alone, if this page is ever slow
@@ -864,6 +883,8 @@ def shadowed(source):
 
 
 def check():
+    assert shown_top("24576 left 100 45\n") == "left" and shown_top("4096 right 100 45") == "right" and shown_top("") is None and shown_top("4096 sideways") is None  # the picture's top now, for Ball set-up's `ball_top`
+    assert [r[0] for r in clicks()][-3:] == ["Soft ms", "Softer ms", "Fast roll +"] and clicks()[-1][3]["0"] == "off" and clicks()[-1][3]["6"] == "+6 ms" and clicks()[-2][2] == clicks()[-3][2] and "60" in clicks()[-2][2]
     assert shadowed(open(__file__).read()) == [] and shadowed("def table(): pass\ndef f(page):\n    if page: table = 1\n    return table()") == [("f", "table")]
     assert lifted("1,2,10, 3,4,9.5", 0.5) == "1,2,10.5,3,4,10" and lifted("1,2", 1) is None and lifted("", 1) is None  # "surface" takes the glass's map with it
     assert stepped(LEVELS, "4096", 1, "4096") == "6144" and stepped(LEVELS, "4096", -1, "4096") == "2048"
@@ -890,8 +911,8 @@ def check():
         for word, name, values, names, default, *_ in rows:
             assert default in values and len(set(values)) == len(values), word
     assert [(r[0], r[1], r[4]) for r in clicks()] == [("A", "click_a", "both"), ("B", "click_b", "both"), ("Drum turn", "click_step", "main"), ("Drum click", "click_drum", "both"), ("Ball roll", "click_roll", "off"),
-                                                      ("Ball click", "click_ball", "both"), ("Probe tap", "click_tap", "main"), ("Apps", "click_ask", "main"), ("Soft ms", "click_long", "12"), ("Softer ms", "click_short", "3")]
-    assert all(r[2] == ["main", "soft", "softer", "both", "off"] and r[3]["softer"] == "Softer" for r in clicks()[:-2]) and clicks()[-1][2][0] == "1" and clicks()[-1][3]["4"] == "4 ms" and clicks()[-2][3]["12"] == "12 ms"
+                                                      ("Ball click", "click_ball", "both"), ("Probe tap", "click_tap", "main"), ("Apps", "click_ask", "main"), ("Soft ms", "click_long", "12"), ("Softer ms", "click_short", "3"), ("Fast roll +", "click_fast", "6")]
+    assert all(r[2] == ["main", "soft", "softer", "both", "off"] and r[3]["softer"] == "Softer" for r in clicks()[:-3]) and clicks()[-2][2][0] == "1" and clicks()[-2][3]["4"] == "4 ms" and clicks()[-3][3]["12"] == "12 ms"
     assert [r[1] for r in table(True)].count("colour") == 0 and [r[1] for r in table(False)].count("colour") == 1
     probe_row = next(r for r in magnets() if r[1] == "probe")  # the word probe.py reads, and a tap either way turns it over
     assert stepped(probe_row[2], "on", 1, probe_row[4]) == "off" and stepped(probe_row[2], "off", 1, probe_row[4]) == "on" and probe_row[4] == "on"
@@ -988,16 +1009,23 @@ def check():
         got["tap"](FIRST.index("Controls"), 1)
         toy = [r[0] for r in got["rows"]()]
         got["tap"](len(toy) - 1, 1)
-        assert toy[-1] == "Clicks" and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms")]
+        assert toy[-1] == "Clicks" and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]
         got["tap"](7, 1)
         assert read()["click_tap"] == "soft" and got["rows"]()[7][:2] == ("Probe tap", "Soft")
-        got["tap"](7, 1), got["tap"](10, -1), got["tap"](9, 1)  # (the next word on is "softer"; its length a step down, Soft's a step up)
-        assert read()["click_tap"] == "softer" and read()["click_short"] == "2" and read()["click_long"] == "14" and [r[:2] for r in got["rows"]()][7:] == [("Probe tap", "Softer"), ("Apps", "Main"), ("Soft ms", "14 ms"), ("Softer ms", "2 ms")]
-        forget("click_short", "click_long")
+        got["tap"](7, 1), got["tap"](10, -1), got["tap"](9, 1), got["tap"](11, -1)  # (the next word on is "softer"; its length a step down, Soft's a step up, by a millisecond since 2026-12-27; the fast roll's more a step down)
+        assert read()["click_tap"] == "softer" and read()["click_short"] == "2" and read()["click_long"] == "13" and read()["click_fast"] == "5" and [r[:2] for r in got["rows"]()][7:] == [
+            ("Probe tap", "Softer"), ("Apps", "Main"), ("Soft ms", "13 ms"), ("Softer ms", "2 ms"), ("Fast roll +", "+5 ms")]
+        forget("click_short", "click_long", "click_fast")
         got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == toy
         forget("click_tap"), got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == FIRST and os.listdir(folder) == ["desk"]
+        # Magnets: what is done comes first, the zero and the holder at the very top, and what is set after it (2026-12-27)
+        got["tap"](FIRST.index("Magnets"), 1)
+        names = [r[0] for r in got["rows"]()]
+        assert names[:3] == ["< Back", "Re-zero", "Probe holder"] and names.index("Calibrate") < names.index("Learn strength") < names.index("Magnet probe") and names[-1] == "Corners", names
+        got["tap"](0, 1)
+        assert [r[0] for r in got["rows"]()] == FIRST
     # the favorites' line: read and written (no space, no bracket, no comma or slash of a word's own), a row made one and one no more, the first page, the rows of the page
     favs = toggled(toggled(toggled([], ("panel", "Brightness")), ("Tools", "re-zero (away!)")), ("panel", "Data kbit/s"))
     assert favs == [("panel", "Brightness"), ("Tools", "re-zero (away!)"), ("panel", "Data kbit/s")] and toggled(favs, favs[0]) == favs[1:] and toggled(favs[1:], favs[0]) == favs[1:] + favs[:1]

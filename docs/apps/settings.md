@@ -5,8 +5,8 @@ Everything there is to set, as a list of pages.
 - The first page is the categories. Tap one to open it; its Back row returns.
 - Panel: Brightness, Contrast, Frames, Rotation, Auto rotate, Re-init panel.
 - Desktop: Skin, At start, Dream after, Sleep after, Desk mode, Off after, Dream, Top menu.
-- Magnets: the wand on or off, Hold to click, Calibrate, Trace glass, Re-zero, Probe holder.
-- Controls: the trackball, Ball set-up, Clicks.
+- Magnets: Re-zero and Probe holder first, then Touch = here, Calibrate, Trace glass; under them the wand on or off, Hold to click and the rest.
+- Controls: the trackball, Ball set-up, Clicks (which clicker, how long, and how much longer a fast roll's is).
 - Tracking, LEDs, Tools: how the wand is followed, its light, its tools.
 - 3 Body: that app's settings.
 - System: Internet, Reboot, Power off, About.

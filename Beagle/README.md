@@ -123,7 +123,7 @@ three tables, and the header's own supply, ground and USB pins from sheet 16 of 
 - **Which relay plays each kind of click is his to pick** (Kevin: "keep current relay on the probe taps and make a menu
   item to pick for each thing, we can also do doubles where both fire on button presses"; then "add separate options for
   A, B, drum click, ball movement, ball click"): **Settings → Controls → Clicks** has a row a kind, each Main, Soft,
-  Softer, Both or Off, and two last rows, **Soft ms** and **Softer ms**:
+  Softer, Both or Off, and three last rows, **Soft ms**, **Softer ms** and **Fast roll +**:
 
   | Row | setting | the click ([click.h](click.h)) | as it comes |
   |---|---|---|---|
@@ -135,16 +135,29 @@ three tables, and the header's own supply, ground and USB pins from sheet 16 of 
   | Ball click | `click_ball` | `ball`: the ball's press | Both |
   | Probe tap | `click_tap` | `tap`: the wand touches the glass | Main |
   | Apps | `click_ask` | `ask`: whatever an app asks for | Main |
-  | Soft ms | `click_long` | how long every pulse of a kind on Soft is: 6 to 30 ms (since 2026-12-27; Kevin, having heard the two: "widen the spread a bit between the 2 strengths") | 12 ms (not heard yet) |
-  | Softer ms | `click_short` | how long a pulse of a kind on Softer is, at the most: 1 to 10 ms | 3 ms (his choice of 2026-12-27; it came as 4) |
+  | Soft ms | `click_long` | how long every pulse of a kind on Soft is: 1 to 60 ms (its own length since 2026-12-27; Kevin, having heard the two: "widen the spread a bit between the 2 strengths") | 12 ms (his, that day: 6) |
+  | Softer ms | `click_short` | how long every pulse of a kind on Softer is: 1 to 60 ms | 3 ms (his choice of 2026-12-27; it came as 4) |
+  | Fast roll + | `click_fast` | how much longer the Ball roll's click is at the fastest roll than at a slow one: 0 (off) to 30 ms | +6 ms (not heard yet) |
+
+  **The lengths' range is 1 to 60 ms for both** (Kevin, 2026-12-27, with Soft at the 6 its row then began at: "for
+  soft and softer clicks, let's allow a larger range for timing"): every millisecond to 20, then 24, 30, 40, 50 and
+  60, which is the longest [click.h](click.h) holds the coil in (`MOST_MS`). Until that day Softer was 1 to 10 and a
+  cap (a pulse was cut to it at the most, so more than the pattern's own length did nothing) and Soft 6 to 30.
+
+  **The ball's roll clicks longer the faster it rolls** (the same day: "make some speed dependency, so a softer ball
+  roll gets longer the faster its moving"). [toy.h](toy.h) counts the ball's steps since its last click: one is a slow
+  roll, whose click is the row's own length; seven or more (`ROLL_FULL`; `HUBBA_ROLL_FULL` on the board) is the
+  fastest, whose click is "Fast roll +" longer; between, in proportion (`roll_more`). Whatever relay the roll is on.
+  And the gap between a roll's clicks is twice the click's length at the least (40 ms otherwise), so a long click
+  still lets the coil go. Only the roll: the drum's step and the presses are as they were. **Never heard: where
+  "fastest" is and how much more are guesses from his recorded steps.**
 
   **Softer** (2026-12-26; Kevin: "let's make an even softer click for the ball by pulsing for a shorter duration and
-  make it selectable in the menu") is the soft relay with each pulse cut to "Softer ms": the ball's roll is 8 ms as it
-  is and a press 14, and a relay let go before its armature lands ticks more quietly, or not at all (his ear says
-  which; it will change with the cells' voltage). Every row has the word, the ball's two being what it was asked
+  make it selectable in the menu") is the soft relay in for "Softer ms" every pulse: a relay let go before its
+  armature lands ticks more quietly, or not at all (his ear says which; it will change with the cells' voltage). Every row has the word, the ball's two being what it was asked
   for. A step of "Softer ms" plays 14 ms on Softer, so the length is heard as it is chosen. In [click.h](click.h):
-  `relays roll=softer`, `click short 3` and `click long 12` (which play nothing), `short_ms`, `long_ms`. Main and Both
-  play each click's pattern as it is written.
+  `relays roll=softer`, `click short 3`, `click long 12` and `click fast 6` (which play nothing), `short_ms`,
+  `long_ms`, `fast_ms`. Main and Both play each click's pattern as it is written.
 
   (`press`, OK and Next, has no row: neither is fitted; `ab`, two pulses, is an app's to ask for.) `desk/probe.py`
   has the table (`CLICK_RELAYS`); [click.h](click.h) starts with the same. `deskd.py` says them to Hubba at its

@@ -20,6 +20,7 @@ struct FitNow {
   // in its holder; 4 it is read; 5 taught, 6 nothing felt (dock_most_mt at sensor dock_most_at, from 1).
   bool dock_taught, in_holder; // (in_holder: taught, and what the sensors read now is the holder's field and nothing a fit explains)
   int docking, dock_most_at, dock_zeros; // (dock_zeros: zeros taken by itself with the probe at rest in its holder, since the start)
+  int away_zeros; // (...and with the probe away, nothing showing: fit.cpp, dock_again_s)
   int docked; // the probe is in its holder (1) or out of it (0), as the holder's move has it (fit.cpp: steady for 0.15 s, either way it shows); -1: not known, or no holder taught
   float dock_share, dock_left_s, dock_most_mt;
   // Where the probe is on the picture, as the levers "map" and "plane" make of x, y and z: pixels (0, 0 the

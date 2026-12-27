@@ -42,7 +42,7 @@ from Xlib import X, XK, display, error
 from Xlib.ext import xtest
 
 from battery import LOW, Battery, low
-from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, button, chord, click_lines, click_relays, drum_push, glide, half_turn, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, uses, yes_no
+from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, uses, yes_no
 from buttons import any_held, held_long, read_controls
 
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
@@ -52,19 +52,25 @@ SETTINGS = os.environ.get("DESK_SETTINGS") or os.path.expanduser("~/.guyghtos")
 TOP = os.environ.get("DESK_TOP", "left")  # the picture's top as the desktop began, Settings' Rotation: the one the settings' map, ball lines and tilt are kept for
 # ...and the top it has NOW, which Auto rotate (rotate_auto=on) turns by the tilt sensor, live: probe.py's auto_top
 way = {"top": TOP, "at": -9.0, "other": 0.0, "auto": False, "next": 0.0, "case": "none"}
-# The ball, the drum, A and B are as they are wired, whichever way up the picture is: NOTHING of them is turned with
-# it, by Settings' Rotation or by Auto rotate. Kevin, 2026-12-26, with Auto rotate on and the ball's lines and the
-# drum turned for the other top, as this program had done since 12-19: "make sure to invert the ball and drum when the
-# panel is inverted. A and B should actually stay in the same place"; "up should always be relative to the shown
-# display, even when auto rotate is on"; then, at the turned top, "the ball is still inverted right now" and "the ball
-# is correct in one orientation and not in the other, it's not flipping". It WAS flipping (read off the live
-# pointer: at the turned top six steps of the up line took it 12 down), and where it flipped is where he had it
-# wrong: so on his case the turn is the fault. Why a ball fixed to the case wants no turn when the picture turns
-# half round I do not know; it is his hand's word against my drawing.
-# The setting `controls_top` is the knob: `none` (as it comes: never turned), or `left` or `right`, the picture's top
-# the case's ball and drum are wired for, which turns the ball's lines (look_at_settings) and the drum's clicks
-# (TURNED, here) while the picture's top is the other one. A and B are never changed. The tilt's lie and the wand's
-# map are another matter: they are turned as before, for the top they are kept for (TOP).
+# The ball, the drum, A and B are on the case, and the picture turns on the panel. From 12-19 this program turned
+# the ball's lines and the drum for the other top; on 2026-12-26 Kevin, with Auto rotate on: "make sure to invert the
+# ball and drum when the panel is inverted. A and B should actually stay in the same place"; "up should always be
+# relative to the shown display, even when auto rotate is on"; then, at the turned top, "the ball is still inverted
+# right now" and "the ball is correct in one orientation and not in the other, it's not flipping". It WAS flipping
+# (read off the live pointer: at the turned top six steps of the up line took it 12 down), so that day the turn was
+# taken out altogether, which left it inverted at the other top instead.
+# THE BALL IS TURNED WITH THE PICTURE AGAIN since 2026-12-27 (Kevin, a day of it never turned: "we need to have the
+# trackball invert with the display"). What was wrong before was not the turn but the top it was reckoned from: the
+# lines were taken to be right at Rotation's top (TOP, "left" on his) and turned at the other. Both of his words fit
+# the ball being right, as it is wired, at "right": on the 26th he had it inverted at "right" while this turned it
+# there, and on the 27th, with nothing turned, he asked for the turn with the picture at "left". So `ball_top`
+# (probe.py's BALL_TOP as it comes) is the picture's top the ball's lines are RIGHT at, and they go the other way
+# while the picture's top is the other one (probe.py: ball_map_at), by Rotation or by Auto rotate. Settings' Ball set-up keeps the top it was run at as `ball_top`
+# beside the map it found. `ball_top=none`: never turned. Wrong at BOTH tops is this the wrong way about (or Ball
+# turn 2/4).
+# The DRUM is as it was: never turned, unless `controls_top` is `left` or `right`, the picture's top its clicks are
+# wired for (TURNED, here; until 12-27 that setting turned the ball as well). A and B are never changed. The tilt's
+# lie and the wand's map are another matter: they are turned as before, for the top they are kept for (TOP).
 # ponytail: a computer's mouse wheel comes the same way as the drum and is turned with it.
 TURNED = {("b", "4"): "5", ("b", "5"): "4"}
 def number(text, default, base=None):  # a setting that should be a number: what it says, or the default if it says something else
@@ -760,8 +766,6 @@ def look_at_settings():  # as soon as the file changes, no restart: the probe's,
     if way["top"] != TOP:  # (the tilt's lie, as before)
         s["tilt_turn"] = turned["tilt_turn"]
     way["case"] = s.get("controls_top", "none")
-    if way["case"] in ("left", "right") and way["top"] != way["case"]:  # (the ball's lines: only where the setting says the case has a top)
-        s["ball_map"] = turned["ball_map"]
     kept.clear(), kept.update(s)
     probe.set(s)
     tell_clicks()  # (Settings' Clicks: a relay changed is said at once, and its click played on it)
@@ -771,7 +775,7 @@ def look_at_settings():  # as soon as the file changes, no restart: the probe's,
         ball["glide"] = min(max(float(s.get("ball_glide", "0.5")), 0.0), 0.9)
     except ValueError:
         ball["turn"], ball["speed"], ball["glide"] = 0, 1.0, 0.5
-    ball["map"] = s.get("ball_map", "udlr") if re.fullmatch(r"[udlr-]{4}", s.get("ball_map", "udlr")) else "udlr"
+    ball["map"] = ball_map_at(s, way["top"])  # (right at `ball_top`, each line the other way at the other top)
     idle["after"] = max(number(s.get("dream_after", "300"), 300.0), 0.0)
     timers(s)
     idle["reinit"] = max(number(s.get("reinit_idle", str(REINIT_IDLE_S)), REINIT_IDLE_S), 0.0)

@@ -690,6 +690,18 @@ int main() {
   const auto roll = [&] { for (int n = 0; n < 3; n++) line_is(toy::BALL_UP, !(toy::level_word(toy::LINES[toy::BALL_UP]) >> (toy::LINES[toy::BALL_UP].line % 32) & 1)), pause(5); };
   const bool own_kinds = begun_by("a", push(toy::A)) == 1 && begun_by("b", push(toy::B)) == 1 && begun_by("drum", push(toy::DRUM_PUSH)) == 1 && begun_by("ball", push(toy::BALL_PUSH)) == 1 && begun_by("roll", roll) == 1;
   const bool no_others = begun_by("b", push(toy::A)) == 0 && begun_by("a", push(toy::B)) == 0 && begun_by("ball", push(toy::DRUM_PUSH)) == 0 && begun_by("drum", push(toy::BALL_PUSH)) == 0 && begun_by("a", roll) == 0;
+  // A click as long as the gap between a roll's clicks would hold the coil in for the whole roll: the gap is twice the
+  // click's length at the least (toy.h; 2026-12-27, with the lengths' range up to the coil's most). The same roll, a
+  // step every 5 ms for a quarter of a second, with "soft" at 12 ms (the gap: 40) and at 40 (the gap: 80).
+  const auto long_roll = [&] { for (int n = 0; n < 48; n++) line_is(toy::BALL_UP, !(toy::level_word(toy::LINES[toy::BALL_UP]) >> (toy::LINES[toy::BALL_UP].line % 32) & 1)), pause(5); };
+  click::say("long 12");
+  const int clicks_short_gap = begun_by("roll", long_roll);
+  click::say("long 40");
+  const int clicks_long_gap = begun_by("roll", long_roll);
+  click::say("long 12");
+  char gap_line[200];
+  snprintf(gap_line, sizeof gap_line, "a long click leaves the coil time out: the same roll is %d clicks of 12 ms and %d of 40 ms (the gap between them twice the click's length at the least)", clicks_short_gap, clicks_long_gap);
+  check(own_kinds && clicks_short_gap >= 5 && clicks_long_gap >= 2 && clicks_long_gap <= clicks_short_gap - 2, gap_line);
   click::say("relays press=both a=both b=both drum=both ball=both roll=off step=main tap=main ask=main"); // (as they come)
   pause(300);
   while (recv(input, got, sizeof got - 1, 0) > 0) {}

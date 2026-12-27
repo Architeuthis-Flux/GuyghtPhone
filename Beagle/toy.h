@@ -116,6 +116,10 @@ static std::atomic<uint8_t> flickering; // the ball's lines whose reading will n
 // A step of the ball counts for more the sooner it follows the last: a slow roll places the pointer, a flick crosses the picture.
 constexpr int BOTH_LOOKS = 250; // A and B held together this many looks (20 ms each: five seconds) set the panel up again
 constexpr int speed(uint32_t gap_ms) { return gap_ms < 15 ? 5 : gap_ms < 35 ? 3 : gap_ms < 80 ? 2 : 1; }
+// How many milliseconds MORE a roll's click is in for (sample(), below, has why): `steps` steps since the last click,
+// `full` of them or more the fastest roll, which gets `fast`; one step, a slow roll, none; between, in proportion.
+constexpr int roll_more(int steps, int full, int fast) { return fast * ((steps < full ? steps : full) > 1 ? (steps < full ? steps : full) - 1 : 0) / (full - 1); }
+static_assert(roll_more(0, 7, 6) == 0 && roll_more(1, 7, 6) == 0 && roll_more(4, 7, 6) == 3 && roll_more(7, 7, 6) == 6 && roll_more(50, 7, 6) == 6 && roll_more(3, 7, 0) == 0 && roll_more(2, 2, 9) == 9, "the roll's click by its speed");
 
 static bool sample(repeating_timer_t *) {
   static ctl::Button button[BUTTONS]; // A, B, the ball's, the drum's
@@ -236,10 +240,22 @@ static bool sample(repeating_timer_t *) {
         rolled[dir] += speed(tick - stepped[dir]), stepped[dir] = tick, moved[BALL_UP + dir]++;
         // The ball's roll as a click (the kind `roll`: off as it comes, Settings' Clicks has it). Not one a step: a roll
         // is a step every few milliseconds, and clicks asked one upon another hold the coil in and are no clicks.
-        // ponytail: one gap for every speed of roll. ROLL_GAP_MS is the knob (HUBBA_ROLL_GAP_MS on the board).
-        static uint32_t rolled_at;
+        // ROLL_GAP_MS is the knob (HUBBA_ROLL_GAP_MS on the board).
+        // THE FASTER THE ROLL, THE LONGER ITS CLICK IS IN (Kevin, 2026-12-27: "make some speed dependency, so a softer
+        // ball roll gets longer the faster its moving"). How fast: the steps counted since the last click, which is one
+        // for a slow roll (each step its own click) and ROLL_FULL or more for a flick (a step stands 4 ms at the least:
+        // ten in a gap of 40). One step: the kind's own length; ROLL_FULL of them: click::fast_ms more (Settings'
+        // "Fast roll +"); between, in proportion. A pause of four gaps forgets the count (steps of a roll that
+        // stopped are not the next roll's speed). And a click as long as the gap would hold the coil in: the gap is
+        // twice the click's length at the least. ponytail: ROLL_FULL (HUBBA_ROLL_FULL) is a guess from his recorded
+        // steps, never heard: the ear's knob is the setting, this one is for where "fastest" is.
+        static uint32_t rolled_at, roll_steps;
         static const uint32_t ROLL_GAP_MS = getenv("HUBBA_ROLL_GAP_MS") ? atoi(getenv("HUBBA_ROLL_GAP_MS")) : 40;
-        if (tick - rolled_at >= ROLL_GAP_MS) rolled_at = tick, click::ask(click::ROLL);
+        static const int ROLL_FULL = getenv("HUBBA_ROLL_FULL") && atoi(getenv("HUBBA_ROLL_FULL")) > 1 ? atoi(getenv("HUBBA_ROLL_FULL")) : 7;
+        if (tick - rolled_at > 4 * ROLL_GAP_MS) roll_steps = 0;
+        if (roll_steps < 1000) roll_steps++;
+        const int more = roll_more((int)roll_steps, ROLL_FULL, click::fast_ms);
+        if (const uint32_t length = click::in_ms(click::ROLL, more); tick - rolled_at >= (2 * length > ROLL_GAP_MS ? 2 * length : ROLL_GAP_MS)) rolled_at = tick, roll_steps = 0, click::ask(click::ROLL, more);
       }
     }
   if (not_the_balls && !fit_holder_busy() && tick - said_at > 0) fprintf(stderr, "The ball: %d steps not counted, a magnet was moving by the panel.\n", not_the_balls), not_the_balls = 0, said_at = tick;

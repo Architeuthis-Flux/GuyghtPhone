@@ -802,13 +802,33 @@ constexpr float DOCK_STEP_S[7] = {0, 6, 0, 12, 0, 10, 10}; // the teaching's ste
 // THE PROBE AT REST IN ITS HOLDER GETS A ZERO BY ITSELF (Kevin, 2026-12-20: "we need to make sure the probe can zero in
 // its dock ... we may need to rezero occasionally automatically"). Laid there after use, the zeros are the probe-away
 // ones and its field is in the readings (`like` about 1, nothing fitted): after `dock_rezero_s` of that a zero is taken
-// as a start takes it, all of the holder's field in it. Lying on, another every DOCK_REZERO_EVERY times as long: ten
-// minutes (and so after a start with the probe in it, whose zero has the holder's field and nothing shows). So what the sensors drift by in a night is not in the zeros
+// as a start takes it, all of the holder's field in it. Lying on, another every `dock_again_s` (below; ten minutes
+// until 2026-12-27) (and so after a start with the probe in it, whose zero has the holder's field and nothing shows). So what the sensors drift by in a night is not in the zeros
 // when the probe is next taken up. "dock rezero=SECONDS" sets the first wait (0: never). What it cannot tell: a probe
 // lying still far from the panel after a start made without it in its holder reads the same (the holder's comment).
 // NOT TRIED ON THE PANEL: written with the board away; check_tmag has it on the sensors made of software.
-std::atomic<float> dock_rezero_s{20};
-constexpr float DOCK_REZERO_EVERY = 30;
+// MORE OFTEN since 2026-12-27 (Kevin: "we should rezero the magnet more often, when we know the probe isn't nearby or
+// anytime it's in the dock"). In its holder: after the first, another every `dock_again_s`, a minute as it comes
+// (until then DOCK_REZERO_EVERY, 30 times the first wait: ten minutes). "dock again=SECONDS" sets it (0: the first
+// only).
+// AND WITH THE PROBE AWAY: nothing showing at all, none of the holder's field in the zeros, taught or not. The
+// locator's own filter follows the sensors' drift then already (ten seconds after a magnet last showed, 20 s to
+// follow: Testolomew's MAG_OFFSET_*), so this is the last of what that had not caught, at once: the first when
+// nothing has shown for `dock_away_s`, half a minute as it comes (no sooner than the locator itself lets go of a
+// field it cannot explain: a probe hovering just out of reach for less than that is not taken into a zero), then
+// every `dock_again_s`. "dock away=SECONDS" sets the first wait (0: none with the probe away).
+// A zero takes two thirds of a second, and at a minute apart one return of the probe in a hundred falls into one.
+// In its holder that is reckoned (dock_round: itself_). Away, a zero with the arriving probe in it would be wrong
+// under it until the next: so the zeros of before are PUT BACK when the new one is another by AWAY_CAME_MT at any
+// sensor (a minute's drift is a third of that, the mean of 64 readings steadier still; the probe in the glass's
+// middle, the least it ever reads, is 0.05), or when a magnet shows within a second of it. Put back for nothing
+// (the panel's own currents moved the readings), the next one comes a minute later: no worse than none.
+// NOT TRIED ON THE PANEL (written while Kevin had it in his hands): check_tmag has all of it on the sensors made of
+// software, and the status counts the zeros (fit_status: "zeros by itself").
+std::atomic<float> dock_rezero_s{20}, dock_again_s{60}, dock_away_s{30};
+constexpr float AWAY_CAME_MT = 0.015f;
+int away_zeros; // zeros taken by itself with the probe away and kept, since the start
+uint64_t away_at; // when such a zero was begun (0: none of late; and none once anyone else has begun a zero: that one is theirs, and stays)
 // The holder's move (Kevin, 2026-12-20: "a set animation for it (kinda like how an iphone has the bevel expand when
 // you press the camera control button)"): as the probe goes into its holder or comes out of it, the picture's edge
 // nearest the holder bulges in, dark as the bezel, and goes flat again (dock_bulge, drawn with the probe's light).
@@ -967,6 +987,17 @@ void dock_round(FitNow &now, bool fits, bool present) {
   static Vec3 itself_from[tmag::N]; // a zero taken by itself (below): the zeros as it began, how much of the holder's field they had, and when (0: none is being taken)
   static float itself_share, itself_p, itself_low, itself_high; // (..._p: the readings along the holder's field while it is taken, against the zeros of before, smoothed; its least and most)
   static uint64_t itself_at;
+  static Vec3 away_from[tmag::N];     // a zero taken by itself with the probe away (below): the zeros as it began
+  static uint64_t away_done;          // ...when it was there (0: not yet; away_at, above, is when it was begun)
+  static bool away_came;              // ...and the probe came into it: the zeros of before are back
+  const auto away_back = [&] {        // (once a zero: the locator may take it again by itself, and that one is put back too)
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n);
+      magArray.shiftBaseline(n, {b.x - away_from[n].x, b.y - away_from[n].y, b.z - away_from[n].z});
+    }
+    if (!away_came) away_zeros--;
+    away_came = true;
+  };
   if (magArray.baselineReady() && magArray.baselineCount != zeros_seen) { // a new zero of them all: whatever it has of the holder's field (dock_share: a start's, all; one asked for, none), counted on from it
     zeros_seen = magArray.baselineCount;
     proven = false;
@@ -982,6 +1013,15 @@ void dock_round(FitNow &now, bool fits, bool present) {
       if (!getenv("HUBBA_MODEL")) fprintf(stderr, "The start's zero against the one kept: %s (%.2f of the holder's field in it, %.2f mT that is neither).\n", is.what == 1 ? "the probe is in its holder" : is.what == 0 ? "the probe is away" : "something magnetic is there: the kept zero is used", is.holder, is.rest);
     }
     begun = true;
+    if (away_at) { // one taken by itself with the probe away: another than the zeros of before by more than drift is the probe come into it
+      bool other = away_came;
+      for (int n = 0; n < tmag::N && !other; n++) {
+        const Vec3 b = magArray.baselineOf(n);
+        other = fabsf(b.x - away_from[n].x) > AWAY_CAME_MT || fabsf(b.y - away_from[n].y) > AWAY_CAME_MT || fabsf(b.z - away_from[n].z) > AWAY_CAME_MT;
+      }
+      away_done = t;
+      if (other) away_back();
+    }
     if (itself_at && dock_taught) { // ...and one taken by itself, as much as the zeros have moved by along the holder's field: all of it with the probe lying there throughout, less if it was taken up meanwhile
       float along = 0, whole = 0;
       for (int n = 0; n < tmag::N; n++) {
@@ -1010,7 +1050,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
   else if (asked == 2) dock_taught = false, dock_share = 0, dock_step = 0, dock_keep();
   if (const float share = ask_dock_share.exchange(-1); share >= 0 && dock_taught) dock_share = fminf(share, 1.0f), from_here(); // (told by hand: "dock share=1", the probe is in its holder and the zeros have it)
   const float waited = (t - dock_step_us) / 1e6f / dock_pace; // seconds of this step, as the teaching counts them
-  if (dock_step == 1 && waited >= DOCK_STEP_S[1]) magArray.startBaseline(), dock_step = 2, dock_step_us = t, dock_read = 0; // far off by now: a zero
+  if (dock_step == 1 && waited >= DOCK_STEP_S[1]) magArray.startBaseline(), away_at = 0, dock_step = 2, dock_step_us = t, dock_read = 0; // far off by now: a zero
   else if (dock_step == 2 && magArray.baselineReady()) { // ...and DOCK_ROUNDS readings of the probe away, as they are read
     if (!dock_read)
       for (int n = 0; n < tmag::N; n++) dock_zero[n] = {0, 0, 0};
@@ -1034,7 +1074,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
       dock_step = dock_taught ? 5 : 6, dock_step_us = t;
     }
   } else if (dock_step >= 5 && (t - dock_step_us) / 1e6f >= DOCK_STEP_S[5]) dock_step = 0;
-  bool in_holder = false;
+  bool in_holder = false, resting = false; // (resting: it lies in its holder, its field in the readings or in the zeros)
   if (dock_taught && !(dock_step >= 1 && dock_step <= 4)) {
     if ((!fits && was_fitting) || (present && !was_present && !fits)) from_here(); // put down, or a field no fit explains has come
     float along = 0, there = 0, whole = 0, off = 0; // the zeros' way since then, and this round's readings, along the holder's field; that field's own size; what of the readings is not that field
@@ -1099,14 +1139,31 @@ void dock_round(FitNow &now, bool fits, bool present) {
       }
       docked = !docked, other_since = 0, dock_move_in = docked, dock_move_at = t ? t : 1;
     }
-    const float rest_s = dock_rezero_s;
+    const float rest_s = dock_rezero_s, wait_s = laid && !rested ? rest_s : dock_again_s.load(); // (the first after use; then again and again)
+    resting = laid || kept;
     if (fits && !lies) rested = false; // (in use: a fit that is not of the probe lying in its holder)
-    if (!(laid || kept) || rest_s <= 0 || !magArray.baselineReady()) rest_since = 0;
+    if (!(laid || kept) || rest_s <= 0 || wait_s <= 0 || !magArray.baselineReady()) rest_since = 0;
     else if (!rest_since) rest_since = t;
-    else if ((t - rest_since) / 1e6f >= rest_s * (laid && !rested ? 1 : DOCK_REZERO_EVERY)) {
+    else if ((t - rest_since) / 1e6f >= wait_s) {
       for (int n = 0; n < tmag::N; n++) itself_from[n] = magArray.baselineOf(n);
       itself_share = dock_share, itself_at = t, itself_p = itself_low = itself_high = there / whole;
-      magArray.startBaseline(), dock_counting = false, rest_since = 0, rested = true, dock_zeros++;
+      magArray.startBaseline(), dock_counting = false, rest_since = 0, rested = true, dock_zeros++, away_at = 0;
+    }
+  }
+  // The probe away: a zero by itself (dock_again_s, above). As one asked for: none of the holder's field is in it.
+  {
+    static uint64_t away_since; // since when nothing at all has shown (0: something does, or a zero is being taken)
+    static bool away_rested;    // such a zero has been taken since the probe was last in use: the next one comes dock_again_s later
+    const float first_s = dock_away_s, wait_s = away_rested ? dock_again_s.load() : first_s;
+    if (away_at && away_done && !away_came && t - away_done < 1000000 && (fits || present)) away_back(), from_here(); // (a magnet within a second of it: it was on its way in)
+    if (away_at && t - away_at > 8000000) away_at = away_done = 0, away_came = false; // (the locator may take a zero again, 2 s later, three times: each is looked at so)
+    if (fits) away_rested = false;
+    if (fits || present || resting || dock_share >= 0.1f || first_s <= 0 || wait_s <= 0 || (dock_step >= 1 && dock_step <= 4) || !magArray.baselineReady()) away_since = 0;
+    else if (!away_since) away_since = t;
+    else if ((t - away_since) / 1e6f >= wait_s) {
+      for (int n = 0; n < tmag::N; n++) away_from[n] = magArray.baselineOf(n);
+      magArray.startBaseline(), dock_share = 0, dock_counting = false, away_since = 0, away_rested = true, away_zeros++;
+      away_at = t ? t : 1, away_done = 0, away_came = false;
     }
   }
   // The zero kept (above): the probe-away one, which is the zero in use less what it has of the holder's field. Written
@@ -1131,7 +1188,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
   }
   was_fitting = fits, was_present = present;
   now.docking = dock_step, now.dock_left_s = dock_step == 1 || dock_step == 3 ? fmaxf(0.0f, DOCK_STEP_S[dock_step] - waited) * dock_pace : 0;
-  now.dock_most_mt = dock_most_mt, now.dock_most_at = dock_most_at + 1, now.dock_taught = dock_taught, now.dock_share = dock_share, now.in_holder = in_holder, now.dock_zeros = dock_zeros;
+  now.dock_most_mt = dock_most_mt, now.dock_most_at = dock_most_at + 1, now.dock_taught = dock_taught, now.dock_share = dock_share, now.in_holder = in_holder, now.dock_zeros = dock_zeros, now.away_zeros = away_zeros;
   now.docked = dock_taught ? docked : -1;
 }
 
@@ -1150,7 +1207,7 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     reading[n] = {-back[0], back[1], -back[2]};
   }
   std::lock_guard<std::mutex> held_lock(levers_lock);
-  if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false; // (asked for: the probe is away, by whoever asked. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
+  if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false, away_at = 0; // (asked for: the probe is away, by whoever asked. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
   // The strength: the calibration's, PINNED (Hubba's own rule, kept: held again every round, which also empties the ring
   // of near fits the locator would measure another magnet by), or with none given FREE, every fit its own (the locator's
   // "K"; the calibration reads it so at its first three crosses). The locator's own learner (its "k": a ring of near
@@ -1373,7 +1430,9 @@ void fit_say(const char *line) {
   else if (!strncmp(line, "dock learn", 10)) ask_dock_pace = sscanf(line + 10, "%f", &v) == 1 && v > 0 ? v : 1.0f, ask_dock = 1; // the probe's holder (above): taught, forgotten, or told how much of it the zeros have
   else if (!strcmp(line, "dock forget")) ask_dock = 2;
   else if (sscanf(line, "dock share=%f", &v) == 1 && v >= 0) ask_dock_share = v;
-  else if (sscanf(line, "dock rezero=%f", &v) == 1 && v >= 0) dock_rezero_s = v; // (seconds at rest in the holder before a zero by itself; 0: never)
+  else if (sscanf(line, "dock rezero=%f", &v) == 1 && v >= 0) dock_rezero_s = v; // (seconds at rest in the holder before a zero by itself; 0: never there)
+  else if (sscanf(line, "dock again=%f", &v) == 1 && v >= 0) dock_again_s = v; // (seconds from one such zero to the next, in the holder or away; 0: the first only)
+  else if (sscanf(line, "dock away=%f", &v) == 1 && v >= 0) dock_away_s = v;   // (seconds of nothing showing before a zero by itself with the probe away; 0: none)
   else if (!strcmp(line, "learn")) ask_learn = true;
   else if (sscanf(line, "present=%f", &v) == 1 && v > 0) set_present(v);
   else if (sscanf(line, "smooth=%f", &v) == 1 && v > 0 && v <= 1) SMOOTH = v;
@@ -1473,10 +1532,10 @@ int fit_report(char *to, size_t cap) {
   if (f.docking == 2 || f.docking == 4) return n + snprintf(rest, room, "teaching the holder: %s, %.0f rounds a second", f.docking == 2 ? "taking the zero" : "reading it there", f.rounds_per_s);
   if (f.docking == 5) return n + snprintf(rest, room, "the holder is taught: the probe in it reads %.3f mT at the most (S%d), %.0f rounds a second", f.dock_most_mt, f.dock_most_at, f.rounds_per_s);
   if (f.docking == 6) return n + snprintf(rest, room, "the holder: nothing felt there (%.3f mT at the most), nothing kept, %.0f rounds a second", f.dock_most_mt, f.rounds_per_s);
-  if (f.in_holder) return n + snprintf(rest, room, "the probe is in its holder, %.0f rounds a second", f.rounds_per_s);
-  char holder[110] = ""; // (in brackets: the Diagnostics app drops those)
-  if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder)", f.dock_share * 100, f.dock_zeros);
-  else if (f.dock_taught && f.dock_zeros) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder)", f.dock_zeros);
+  if (f.in_holder) return n + snprintf(rest, room, "the probe is in its holder (%d zeros by itself in the holder, %d away), %.0f rounds a second", f.dock_zeros, f.away_zeros, f.rounds_per_s);
+  char holder[130] = ""; // (in brackets: the Diagnostics app drops those)
+  if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder, %d away)", f.dock_share * 100, f.dock_zeros, f.away_zeros);
+  else if (f.dock_zeros || f.away_zeros) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder, %d away)", f.dock_zeros, f.away_zeros);
   if (!f.zeroed) return n + snprintf(rest, room, "taking the zero (keep the magnet away)%s, %.0f rounds a second", holder, f.rounds_per_s);
   if (!f.present) return n + snprintf(rest, room, "no magnet%s, %.0f rounds a second", holder, f.rounds_per_s);
   return n + snprintf(rest, room, "%s x %.1f y %.1f z %.1f mm +-%.1f, strength %.0f (held %.0f), misfit %.0f%%, a fit %.0f us (most %.0f)%s, %.0f rounds a second",

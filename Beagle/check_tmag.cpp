@@ -614,6 +614,7 @@ int main() {
   if (!mkdtemp(dir)) return perror(dir), 1;
   setenv("HUBBA_MODEL", "1", 1), setenv("HUBBA_RUN", dir, 1);
   fit_start("tmag", -1, nullptr);
+  fit_say("dock away=0"); // (no zero by itself with the probe away, which the panel takes after half a minute of nothing showing: what follows is as it was written, and that zero has its own checks further down)
   auto wait_for = [](auto done) { // (four seconds at the most)
     FitNow f = fit_now();
     for (int ms = 0; ms < 4000 && !done(f); ms += 10) usleep(10000), f = fit_now();
@@ -719,10 +720,10 @@ int main() {
   const int zeros_before = fit_now().dock_zeros;
   fit_say("dock rezero=0.6");
   f = wait_for([&](const FitNow &f) { return f.dock_zeros > zeros_before && f.zeroed; });
-  usleep(1500000), f = fit_now(); // (the next one is thirty times the wait off: none in this second and a half)
+  usleep(1500000), f = fit_now(); // (the next one is a minute off: none in this second and a half)
   check(f.dock_zeros == zeros_before + 1 && f.zeroed && !f.valid && (f.in_holder || (f.dock_share > 0.9f && !f.present)),
         "laid in its holder after use, the probe gets a zero by itself, once: it is still read as in its holder (or all of the holder's field is in the zero and nothing shows)");
-  drift(1), fit_model_magnet(nullptr, nullptr), fit_say("dock rezero=0.05"); // the sensors drift while it lies there; another zero every 30 times the wait (here 1.5 s)
+  drift(1), fit_model_magnet(nullptr, nullptr), fit_say("dock again=1.5"); // the sensors drift while it lies there; another zero every "dock again" (the panel's: a minute since 2026-12-27; here 1.5 s)
   const int zeros_then = fit_now().dock_zeros;
   f = wait_for([&](const FitNow &f) { return f.dock_zeros >= zeros_then + 2 && f.zeroed; });
   fit_say("dock rezero=0"), usleep(300000), wait_for([](const FitNow &f) { return f.zeroed; }); // (no more of them, and the last one through)
@@ -738,7 +739,7 @@ int main() {
   holder(-1);
   const FitNow unrested = fit_there(PLACES[0]);
   drift(-1); // (off again: what follows is as it was)
-  // ...and the probe taken up WHILE such a zero is being taken (half a second of every ten minutes): the zero has
+  // ...and the probe taken up WHILE such a zero is being taken (two thirds of a second of every minute): the zero has
   // only a part of the holder's field, and as much as it has comes out
   fit_model_magnet(nullptr, nullptr), zero_again(), holder(1), fit_model_magnet(nullptr, nullptr), usleep(300000); // laid there again after use
   const int zeros_now = fit_now().dock_zeros;
@@ -759,6 +760,33 @@ int main() {
   f = wait_for([](const FitNow &f) { return f.docking >= 5; });
   snprintf(line, sizeof line, "taught with the probe never moved: nothing is felt (%.3f mT at the most), and no holder is kept", f.dock_most_mt);
   check(f.docking == 6 && !f.dock_taught, line);
+  // THE PROBE AWAY gets a zero by itself too (fit.cpp: dock_away_s, dock_again_s; Kevin, 2026-12-27: "we should rezero
+  // the magnet more often, when we know the probe isn't nearby or anytime it's in the dock"). Nothing shows and no
+  // holder is taught. The panel waits half a minute, then a minute between them; this, 0.6 s and 1.5. Every sensor
+  // has drifted meanwhile, by up to 0.008 mT (more at once than a minute ever brings).
+  fit_model_magnet(nullptr, nullptr), zero_again();
+  const int away_before = fit_now().away_zeros;
+  drift(0.4f), fit_model_magnet(nullptr, nullptr), fit_say("dock again=1.5"), fit_say("dock away=0.6"); // (the model takes its offsets up when it is given its magnet: left out, the drift came after the zeros, and the fit was 1.5 mm off, which is what this drift does with no zero)
+  wait_for([&](const FitNow &f) { return f.away_zeros >= away_before + 2 && f.zeroed; });
+  fit_say("dock away=0"), usleep(300000), wait_for([](const FitNow &f) { return f.zeroed; }); // (no more of them, and the last one through)
+  const int away_taken = fit_now().away_zeros - away_before;
+  const FitNow from_away = fit_there(PLACES[0]);
+  snprintf(line, sizeof line, "the probe away while every sensor drifts: a zero by itself, and another (%d of them), and the fit in the glass's middle is then %.2f mm from where it is with no drift", away_taken, apart(from_away, clean[0]));
+  check(away_taken >= 2 && from_away.valid && apart(from_away, clean[0]) < 0.5f, line);
+  // ...and the probe ARRIVING while such a zero is being taken, and staying (seven seconds: the locator's own second
+  // and third takes of a zero it finds a magnet in are within them): the zeros of before are put back each time, the
+  // zero is not counted, and the probe is where it is. Kept, that zero would have most of the probe's field in it.
+  drift(-0.4f), fit_model_magnet(nullptr, nullptr), zero_again();
+  const int away_then = fit_now().away_zeros;
+  fit_say("dock away=0.6");
+  wait_for([](const FitNow &f) { return !f.zeroed; }); // (begun)
+  usleep(150000), fit_say("dock away=0"), fit_model_magnet(PLACES[0], moment);
+  usleep(7000000);
+  const FitNow arrived = fit_now();
+  fit_model_magnet(nullptr, nullptr), usleep(300000);
+  snprintf(line, sizeof line, "the probe arriving while a zero by itself is being taken: the zeros of before are put back (%d such zeros kept), and the fit in the glass's middle is %.2f mm from where it is", fit_now().away_zeros - away_then, apart(arrived, clean[0]));
+  check(arrived.valid && apart(arrived, clean[0]) < 0.5f && fit_now().away_zeros == away_then, line);
+  fit_say("dock again=60"), zero_again(); // (as it comes; the zeros by itself stay off: "dock rezero=0", "dock away=0")
   // The zero kept from one start to the next (fit.cpp: start_zero; Kevin, 2026-12-20: it is as likely to be turned on
   // with the probe out of its holder as in it). A start's fresh zero held against the kept one: each case told.
   {

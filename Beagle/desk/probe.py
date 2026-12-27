@@ -27,8 +27,10 @@ Settings, all in ~/.guyghtos (deskd.py reads the file again when it changes):
     probe_map=        six numbers, the calibration's: pixel x = a x + b y + c, pixel y =
                       d x + e y + f. None: the nominal place of pixel() below, by top and flip
     probe_plane=      three numbers, the calibration's: the glass is at z = z0 + zx x + zy y
-    probe_rezero=20   seconds the probe rests in its taught holder before Hubba takes a zero by itself (and again
-                      every thirty times as long); 0: never. Unset: Hubba's own 20 (../fit.cpp)
+    probe_rezero=20   seconds the probe rests in its taught holder before Hubba takes a zero by itself; 0: never.
+                      Unset: Hubba's own 20 (../fit.cpp)
+    probe_rezero_again=60  seconds from one such zero to the next, in its holder or with the probe away (which gets
+                      one too, half a minute after anything last showed); 0: the first only. Unset: Hubba's own 60
     probe_strength=0  the magnet's strength as the calibration measured it: held, not learned
     glow_NAME=        the probe's light's levers (../fit.cpp: GLOW), as the Settings app set them
     track_NAME=       the tracking's levers (../fit.cpp: TRACK), likewise
@@ -243,6 +245,8 @@ def levers(settings, top="left"):
     lines += "map=%g %g %g %g %g %g\nplane=%g %g %g\nstrength=%g\n" % (*place, *glass, max(number("probe_strength", 0), 0))
     if "probe_rezero" in settings:  # the probe at rest in its holder: seconds before a zero by itself (../fit.cpp: dock_rezero_s; unset, Hubba's own 20; 0: never)
         lines += "dock rezero=%g\n" % max(number("probe_rezero", 20), 0)
+    if "probe_rezero_again" in settings:  # ...and from one such zero to the next, in its holder or with the probe away (../fit.cpp: dock_again_s; unset, Hubba's own 60; 0: the first only)
+        lines += "dock again=%g\n" % max(number("probe_rezero_again", 60), 0)
     if "tilt_turn" in settings:  # how the tilt sensor lies behind the panel, 0 to 7 (../tilt.h; unset, Hubba's own 4: on the back, its x to the picture's right)
         lines += "tilt=%d\n" % min(max(int(number("tilt_turn", 4)), 0), 7)
     # the glass as a map of the calibration's rests (Hubba's "tap=": Testolomew's SurfaceMap), where there are three or
@@ -306,6 +310,18 @@ def half_turn(settings):
         lies = 4
     new["tilt_turn"] = str(lies & 4 | (lies + 2) & 3)
     return new
+
+
+BALL_TOP = "right"  # the picture's top Kevin's ball is right at as it is wired (deskd.py has how that was found; the setting `ball_top`)
+
+
+def ball_map_at(settings, top):
+    """The ball's lines while the picture's top is `top`: `ball_map` as it is at the top it is right for (`ball_top`:
+    left or right; BALL_TOP as it comes), each line the other way at the other top, so that a roll up goes up the
+    picture whichever way up the thing is held. `ball_top=none` (or any other word): never turned."""
+    lines = settings.get("ball_map", "udlr")
+    lines = lines if re.fullmatch(r"[udlr-]{4}", lines) else "udlr"
+    return lines.translate(str.maketrans("udlr", "durl")) if settings.get("ball_top", BALL_TOP) in ("left", "right") and top != settings.get("ball_top", BALL_TOP) else lines
 
 
 def socket_says(states):
@@ -377,29 +393,39 @@ CLICK_RELAYS = {"a": "both", "b": "both", "step": "main", "drum": "both", "roll"
 # most (../click.h: short_ms, which starts with the same 4: a guess until he has heard it. The Clicks page's last row).
 CLICK_WORDS = ("main", "soft", "softer", "both", "off")
 CLICK_SHORT = "3"  # (Kevin's own choice on 2026-12-27; it came as 4)
-CLICK_SHORTS = [str(n) for n in range(1, 11)]  # (the ball's roll is 8 ms as it is, the presses 14)
+# The lengths' range (Kevin, 2026-12-27, with Soft at the 6 its row began at: "for soft and softer clicks, let's allow a
+# larger range for timing"): both rows have every millisecond to 20 and then steps to ../click.h's MOST_MS, the
+# longest the coil is held in. (Until that day Softer was 1 to 10 and Soft 6 to 30.)
+CLICK_MS = [str(n) for n in range(1, 21)] + ["24", "30", "40", "50", "60"]
+CLICK_SHORTS = CLICK_MS
 # ...and "soft" has a length too (Kevin, 2026-12-27, having heard the two: "widen the spread a bit between the 2
 # strengths"): click_long, every pulse of a kind on Soft (../click.h: long_ms). The row before "Softer ms".
 CLICK_LONG = "12"
-CLICK_LONGS = ["6", "8", "10", "12", "14", "16", "18", "20", "24", "30"]
+CLICK_LONGS = CLICK_MS
+# ...and the ball's roll is in for longer the faster it rolls (Kevin, 2026-12-27: "make some speed dependency, so a
+# softer ball roll gets longer the faster its moving"): click_fast, the milliseconds MORE that the fastest roll's
+# click is in for than a slow one's (../click.h: fast_ms; ../toy.h has what fast is). 0: every roll's click alike.
+CLICK_FAST = "6"
+CLICK_FASTS = [str(n) for n in range(0, 21)] + ["24", "30"]
 
 
 def click_relays(settings):
-    """-> {kind: its relay, "long": the milliseconds of "soft", "short": those of "softer"} by the settings, a word that is none of them as it comes."""
+    """-> {kind: its relay, "long": the milliseconds of "soft", "short": those of "softer", "fast": those more of the fastest roll} by the settings, a word that is none of them as it comes."""
     now = {kind: settings.get("click_" + kind) if settings.get("click_" + kind) in CLICK_WORDS else relay for kind, relay in CLICK_RELAYS.items()}
-    return {**now, "long": settings.get("click_long") if settings.get("click_long") in CLICK_LONGS else CLICK_LONG, "short": settings.get("click_short") if settings.get("click_short") in CLICK_SHORTS else CLICK_SHORT}
+    return {**now, "long": settings.get("click_long") if settings.get("click_long") in CLICK_LONGS else CLICK_LONG, "short": settings.get("click_short") if settings.get("click_short") in CLICK_SHORTS else CLICK_SHORT,
+            "fast": settings.get("click_fast") if settings.get("click_fast") in CLICK_FASTS else CLICK_FAST}
 
 
 def click_lines(now, said):
     """The lines for Hubba's `say` file when the relays are `now` (click_relays) and it was last told `said` (None:
-    never, or it is to be told again whatever it was told): the lengths of "soft" and "softer", which play nothing,
-    the relays, all of them in one line, and then a click of each kind that was changed, so that a choice made in the
+    never, or it is to be told again whatever it was told): the lengths of "soft" and "softer" and the fast roll's
+    more, which play nothing, the relays, all of them in one line, and then a click of each kind that was changed, so that a choice made in the
     menu is felt on the relay chosen; a length changed is heard as 14 ms asked of its word. [] when nothing is to be
     said."""
     if said == now:
         return []
-    relays = {kind: relay for kind, relay in now.items() if kind not in ("long", "short")}
-    lines = ["click %s %s" % (length, now[length]) for length in ("long", "short") if length in now]
+    relays = {kind: relay for kind, relay in now.items() if kind not in ("long", "short", "fast")}
+    lines = ["click %s %s" % (length, now[length]) for length in ("long", "short", "fast") if length in now]
     for word in ("%s=%s" % item for item in relays.items()):  # (as many lines as it takes: Hubba's `say` takes 80 letters a line)
         if lines and lines[-1].startswith("click relays ") and len(lines[-1]) + 1 + len(word) < 80:
             lines[-1] += " " + word
@@ -666,6 +692,12 @@ def check():
     as_map = lambda top: ",".join("%g" % v for c, ax, ay in [(pixel(0, 0, top, "x"), pixel(1, 0, top, "x"), pixel(0, 1, top, "x"))] for v in (ax[0] - c[0], ay[0] - c[0], c[0], ax[1] - c[1], ay[1] - c[1], c[1]))
     turned = half_turn({"probe_map": as_map("left"), "ball_map": "ruld", "tilt_turn": "7"})
     assert [float(v) for v in turned["probe_map"].split(",")] == [float(v) for v in as_map("right").split(",")] and turned["ball_map"] == "ldru" and turned["tilt_turn"] == "5"
+    # the ball's lines follow the picture: as kept at the top they are right for, the other way at the other; set up at
+    # the other top (`ball_top`) it is the other way about; `none` never turns; a map that is no map is the plain one
+    assert BALL_TOP == "right" and ball_map_at({}, "right") == "udlr" and ball_map_at({}, "left") == "durl" and ball_map_at({"ball_map": "ruld"}, "left") == "ldru"
+    assert ball_map_at({"ball_map": "ruld", "ball_top": "left"}, "left") == "ruld" and ball_map_at({"ball_map": "ruld", "ball_top": "left"}, "right") == "ldru"
+    assert ball_map_at({"ball_top": "none"}, "left") == ball_map_at({"ball_top": "none"}, "right") == "udlr" and ball_map_at({"ball_map": "u-l?"}, "left") == "durl"
+    assert rolled(ball_map_at({}, "right"), [3, 0, 0, 0]) == (0, -3) and rolled(ball_map_at({}, "left"), [3, 0, 0, 2]) == (-2, 3)  # (the line called up: up the picture at "right", down it at "left")
     assert half_turn({}) == {"ball_map": "durl", "tilt_turn": "6"} and half_turn({"probe_map": "x", "ball_map": "u-l?", "tilt_turn": "x"}) == {"ball_map": "durl", "tilt_turn": "6"}
     assert half_turn({**turned, "probe_map": turned["probe_map"]}) == {"probe_map": ",".join("%.10g" % float(v) for v in as_map("left").split(",")), "ball_map": "ruld", "tilt_turn": "7"}
 
@@ -680,6 +712,7 @@ def check():
         assert to_picture((0.3, -0.5, 0.8), int(half_turn({"tilt_turn": str(lies)})["tilt_turn"])) == (-dx, -dy, dz)
     # Auto rotate: held the other way up for AUTO_S it turns, once, and not again while the new top's reading is on its way; flat, a shake, no sensor or a chip that misreads turn nothing
     way = {"top": "right", "at": -9.0, "other": 0.0}
+    assert "dock again" not in levers({}) and "dock again=30\n" in levers({"probe_rezero_again": "30"}) and "dock again=0\n" in levers({"probe_rezero_again": "-5"})  # ...and how often after the first (2026-12-27)
     assert "dock rezero" not in levers({}) and "dock rezero=0\n" in levers({"probe_rezero": "0"}) and "dock rezero=45\n" in levers({"probe_rezero": "45"})  # the holder's zero by itself: Hubba's own unless the setting says
     # Off after: only past the time, never at 0, never with a computer on the socket (a charger's states do not count)
     assert socket_says(["not attached\n", "configured\n"]) == "configured" and socket_says(["configured\n"]) == "configured" and socket_says(["not attached\n", "default\n"]) == "" and socket_says([]) == ""
@@ -691,14 +724,18 @@ def check():
     # The clicker's relays: as they come; a setting's word; a word that is none of the four is as it comes. The line for
     # Hubba has all five, under its 80 letters, and a kind that was changed is played after it (not one turned off, not
     # at the first telling); told the same again, nothing is said
-    as_it_comes = {**CLICK_RELAYS, "long": CLICK_LONG, "short": CLICK_SHORT}
+    as_it_comes = {**CLICK_RELAYS, "long": CLICK_LONG, "short": CLICK_SHORT, "fast": CLICK_FAST}
     assert click_relays({}) == as_it_comes and click_relays({"click_tap": "both", "click_step": "loud", "click_short": "0"}) == {**as_it_comes, "tap": "both"} and CLICK_RELAYS["tap"] == "main"
     # "softer" is a word as the other four; its length is said first and plays nothing; changed, it is heard once, on "softer"
     assert click_relays({"click_roll": "softer", "click_short": "6"}) == {**as_it_comes, "roll": "softer", "short": "6"} and CLICK_SHORT in CLICK_SHORTS and "softer" not in CLICK_RELAYS.values()
-    assert click_lines(as_it_comes, None) == ["click long 12", "click short 3", "click relays a=both b=both step=main drum=both roll=off ball=both tap=main", "click relays ask=main"]
+    assert click_lines(as_it_comes, None) == ["click long 12", "click short 3", "click fast 6", "click relays a=both b=both step=main drum=both roll=off ball=both tap=main", "click relays ask=main"]
     assert click_lines({**as_it_comes, "roll": "softer"}, as_it_comes)[-2:] == ["click relays ask=main", "click roll"] and click_lines({**as_it_comes, "short": "2"}, as_it_comes) == ["click long 12", "click short 2"] + click_lines(as_it_comes, None)[2:] + ["click softer 14"]
+    # the lengths' wider range (2026-12-27): 1 to 60 for both, Kevin's own 6 and 3 among them; the fast roll's more, 0 for none, said with them and playing nothing
+    assert CLICK_SHORTS == CLICK_LONGS and {"1", "3", "6", "20", "60"} <= set(CLICK_LONGS) and "0" not in CLICK_LONGS and click_relays({"click_long": "6", "click_short": "40"})["long"] == "6" and click_relays({"click_short": "40"})["short"] == "40"
+    assert click_relays({"click_fast": "0"})["fast"] == "0" and click_relays({"click_fast": "99"})["fast"] == CLICK_FAST and CLICK_FAST in CLICK_FASTS
+    assert click_lines({**as_it_comes, "fast": "10"}, as_it_comes) == ["click long 12", "click short 3", "click fast 10"] + click_lines(as_it_comes, None)[3:]
     # "soft" has its length likewise: a word of the row's, else as it comes; changed, it is heard once, on "soft"
-    assert click_relays({"click_long": "20"})["long"] == "20" and click_relays({"click_long": "7"})["long"] == CLICK_LONG and CLICK_LONG in CLICK_LONGS and int(CLICK_LONG) > 2 * int(CLICK_SHORT)
+    assert click_relays({"click_long": "20"})["long"] == "20" and click_relays({"click_long": "22"})["long"] == CLICK_LONG and CLICK_LONG in CLICK_LONGS and int(CLICK_LONG) > 2 * int(CLICK_SHORT)
     assert click_lines({**as_it_comes, "long": "20"}, as_it_comes) == ["click long 20", "click short 3"] + click_lines(as_it_comes, None)[2:] + ["click soft 14"]
     assert click_lines(as_it_comes, dict(as_it_comes)) == []
     assert click_lines(CLICK_RELAYS, None) == ["click relays a=both b=both step=main drum=both roll=off ball=both tap=main", "click relays ask=main"] and "soft" not in CLICK_RELAYS.values()
