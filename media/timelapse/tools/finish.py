@@ -5,7 +5,8 @@ The master is decoded once into plain frames, and each frame is handed to the fi
 again (smaller files than the master), the 1 minute and the 30 seconds (the frames cuts.json names: counted, so
 that each is exactly as long as it says). ffmpeg's own select filter gave 3011 frames where 1799 were asked.
 
-    finish.py   -> out/guyghtphone-timelapse-{3min,1min,30s}-1080p.mp4, and for the web out/web/{3min,1min,30s}.mp4
+    finish.py             -> out/guyghtphone-timelapse-{3min,1min,30s}-1080p.mp4, and for the web out/web/{3min,1min,30s}.mp4
+    finish.py 3min        -> that film alone (its two files); the others are not written
 """
 import json, os, subprocess, sys
 
@@ -22,8 +23,25 @@ place = {p: i for i, p in enumerate(long)}
 # The master file itself still has them; these films do not. cut.py leaves them out by itself at its next run.
 OUT_AFTER = [("2026-12-16", "224504", "235959"), ("2026-12-17", "000000", "010014")]
 skip = {i for i, (day, seg, frame) in enumerate(long) if any(day == d and a <= seg <= b for d, a, b in OUT_AFTER)}
-want = {"3min": set(range(len(long))) - skip, "1min": {place[tuple(p)] for p in cuts["60"]} - skip, "30s": {place[tuple(p)] for p in cuts["30"]} - skip}
-print("left out of the master's %d frames: %d (%s)" % (len(long), len(skip), "%d to %d" % (min(skip), max(skip)) if skip else "none"), flush=True)
+# Kevin, 2026-12-27, having watched the 3 minutes: "let's shorten the part where I'm eating food (keep them in, just a
+# few frames) in the 3 minute one, and take out the part where I'm filming the joystick closeups". Of the 3 minutes
+# only: the two shorter films still have these stretches until he says. Each line: the master's frames FIRST to LAST
+# go, but for those in KEPT; then what FIRST and LAST are in the recordings. A master made anew has other frames at
+# these places: the assert fails then, and nothing is cut.
+TRIMS = [
+    (1931, 1955, [1932, 1941, 1945, 1947, 1950], ("2026-12-13", "222526", 274), ("2026-12-13", "232113", 602)),  # a meal
+    (3012, 3021, [3014, 3018, 3019], ("2026-12-17", "192737", 28), ("2026-12-17", "192737", 185)),  # a meal
+    (4072, 4108, [4074, 4083, 4091, 4099, 4106], ("2026-12-22", "195821", 171), ("2026-12-22", "205824", 64)),  # a meal
+    (4310, 4420, [], ("2026-12-23", "131827", 68), ("2026-12-23", "141005", 321)),  # the camera taken down for close-ups of the joystick
+]
+trim = set()
+for a, b, kept, first, last in TRIMS:
+    assert long[a] == first and long[b] == last and all(a <= k <= b for k in kept), "the master is not the one these trims were made for"
+    trim |= set(range(a, b + 1)) - set(kept)
+want = {"3min": set(range(len(long))) - skip - trim, "1min": {place[tuple(p)] for p in cuts["60"]} - skip, "30s": {place[tuple(p)] for p in cuts["30"]} - skip}
+want = {name: frames for name, frames in want.items() if not sys.argv[1:] or name in sys.argv[1:]}
+print("left out of the master's %d frames: %d (%s); of the 3 minutes alone, %d more" % (len(long), len(skip), "%d to %d" % (min(skip), max(skip)) if skip else "none", len(trim)), flush=True)
+print("making: %s" % ", ".join("%s %d frames" % (name, len(frames)) for name, frames in want.items()), flush=True)
 os.makedirs(os.path.join(OUT, "web"), exist_ok=True)
 
 

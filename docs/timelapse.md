@@ -9,18 +9,18 @@ the first eight days of December show other work on the same bench; the panel fi
 |---|---|---|
 | [30 seconds](../media/timelapse/30s.mp4) | 0:29 | the liveliest stretches only |
 | [1 minute](../media/timelapse/1min.mp4) | 0:58 | the same, with more of each day |
-| [3 minutes](../media/timelapse/3min.mp4) | 2:58 | the whole build, a day mark in the corner |
+| [3 minutes](../media/timelapse/3min.mp4) | 2:52 | the whole build, a day mark in the corner |
 | every frame | 2:24:29 | everything the camera took, in order: 260,073 frames, counted against the recordings. Not in this repo and not looked through: see below |
 
 The copies here are small ones for the web (1280 x 720, and 960 x 540 for the long one). Full-size copies
 (1920 x 1080) are kept with the device.
 
-Each shorter film is made of the longer one's own frames, so nothing appears in the 30 seconds that is not in
-the 3 minutes.
+Each shorter film is made of frames chosen for the 3 minutes. The 3 minutes was then trimmed by hand (below);
+the two shorter films have not been yet, so for now they hold a few seconds that it no longer has.
 
 ## How the frames were chosen
 
-Nobody sat and edited this. Each frame got a weight:
+Nobody sat and edited the first version. Each frame got a weight:
 
 - more where the picture was changing (somebody working);
 - less where it is mostly the top of a head close to the lens;
@@ -28,14 +28,20 @@ Nobody sat and edited this. Each frame got a weight:
   when it has no input;
 - days balanced, so that the three long days of soldering sensors do not drown the days of an hour's work;
 - and a handful of stretches marked by hand after looking at one picture of each day: the panel's first
-  patterns, the desktop's first appearance, the Jeep's radio coming apart, the trackball held up to the lens.
+  patterns, the desktop's first appearance, an old JVC video camera coming apart on the bench, the morning
+  after it.
 
 The 3-minute film takes frames at equal steps of weight along the whole build. The shorter two keep its
 liveliest stretches, each day keeping about its share.
 
+Then the builder watched the 3 minutes and asked for two trims, which is all the editing by eye there has
+been: the meals eaten at the bench cut down to a few frames each, and a stretch left out in which the camera
+was taken off its arm to film close-ups of a joystick.
+
 The scripts are in [media/timelapse/tools/](../media/timelapse/tools/): `sparse.py` (reads one frame in twenty
 of every recording, by seeking, because the drive the recordings are on is slow), `sheets.py` (a day as one
-picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks).
+picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks), `finish.py` (the
+three films to keep, and the trims by hand).
 
 ## What is not in it
 
@@ -49,6 +55,11 @@ picture), `cut.py` (the weights and the choice), `render.py` (the films), `label
 - **Two and a half hours of the night of 2026-12-16:** the bench was used for something else. Left out of the
   three cuts after the finished film was looked through, which is why they are a second or two short of their
   names.
+- **Early afternoon of 2026-12-23:** the camera was off its arm, filming close-ups of a joystick (and, for a
+  few frames, a circuit board with a clock display, which looks like the Jeep radio's, and the PocketBeagle). Left out of the 3-minute film; still in
+  the two shorter ones.
+- **Meals:** three eaten at the bench (2026-12-13, 17 and 22) are three to five frames each in the 3-minute
+  film; the two shorter films still have two of them at length.
 - **2026-12-10,** the day the PocketBeagle work began: no recording exists.
 - **November.** The panel was first driven on 2026-11-14, from a microcontroller. The recorder was not running
   in the second half of November: none of that is on film.
