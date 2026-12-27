@@ -1,0 +1,8 @@
+#!/bin/sh
+# Semi: a semiconductor and electrodynamics simulator on the whole screen, after Brandon Li's SemiSim, reading
+# and writing his web version's files (../../semi/semi.cpp; built there with `make`). Materials are painted
+# with the wand; fields, charge and current show as they are worked out. Escape, or the arrow in the top left
+# corner, leaves it; saved designs are in ~/Semis.
+[ -x "$DESK/../semi/semi" ] && exec "$DESK/../semi/semi" "$@"
+echo "semi: not built yet (make -C $DESK/../semi)" >&2
+exit 1

@@ -1,0 +1,26 @@
+/* XPM */
+static char *semi[] = {
+"16 16 6 1",
+". c None",
+"M c #A0A0A0",
+"R c #FF3020",
+"B c #2060FF",
+"Y c #FFE020",
+"W c #F0F0F0",
+"................",
+"................",
+"................",
+".MMRRRRRBBBBBMM.",
+".MMRRRRRBBBBBMM.",
+".MMRRYRRBBBBBMM.",
+".MMRRRRRBBWBBMM.",
+".MMRRRRRBBBBBMM.",
+".MMRRRRRBBBBBMM.",
+".MMRYRRRBBBBBMM.",
+".MMRRRRRBWBBBMM.",
+".MMRRRRRBBBBBMM.",
+".MMRRRRRBBBBBMM.",
+"................",
+"................",
+"................"
+};

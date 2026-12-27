@@ -1,0 +1,4 @@
+#!/bin/sh
+# Bricks: a brick-breaker on the whole screen (../bricks.py). The paddle follows the pointer, a touch
+# launches the ball. Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/bricks.py" "$@"

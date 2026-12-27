@@ -1,0 +1,6 @@
+#!/bin/sh
+# tell WORDS...: a line for the desktop's input program (deskd.py: from_computer), sent as Hubba sends its own.
+#   tell sleep                  the panel out now
+#   tell step desk_mode off     a setting of sleep and off (sleep_after, off_after, desk_mode) for this run only;
+#                               with no value, its next step
+exec python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM).sendto(" ".join(sys.argv[2:]).encode(), sys.argv[1])' "${HUBBA_RUN:-/run/hubba}/input" "$@"

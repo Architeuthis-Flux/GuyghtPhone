@@ -1,0 +1,130 @@
+# Adding to it
+
+The device is a Linux computer with an X screen 135 pixels wide and 160 high. Anything that draws in an X
+window runs on it. This page is the map; [TOOLS.md](../Beagle/TOOLS.md) and
+[desk/README.md](../Beagle/desk/README.md) are the full references, and they are on the device too.
+
+## Three ways in, smallest first
+
+### 1. A tool
+
+A folder in `~/tools` with a manifest. Modelled on the Light SDK on purpose.
+
+```sh
+cd ~/GuyghtPhone/Beagle
+python3 desk/tools.py new you.name.thing "Thing"      # a working two-screen tool
+python3 desk/tools.py install tools-examples/phone.guyght.level
+python3 desk/tools.py list | check | run ID | remove ID
+```
+
+`lighttool.toml` has five lines: `id`, `label`, `versionCode`, `versionName`, `exec`. The Python kit is
+`desk/lightsdk.py`: `LightScreen`, `LightViewModel`, `Text`, `Button`, `Choice`, `Slider`, `TextField`, a kept
+store, and `light.click()`, `light.probe()`, `light.motion()`, `light.tilt()`. Tools show up under Tools.
+
+### 2. A list app
+
+Most built-in apps (Settings, Files, Help) are a list of rows. `desk/listapp.py` does the drawing, the paging,
+the wand's tap, the drum, A and B:
+
+```python
+import listapp
+def rows(): return [("Hello", "world"), ("Level", "3")]
+def tap(row, steps): ...
+listapp.run("Mine", rows, tap)
+```
+
+[files.py](../Beagle/desk/files.py) is 80 lines and a good one to copy.
+
+### 3. Any X program
+
+Python with Xlib (as the games are), C++ with Xlib (Sand, Circuit, Semi), or anything else. To put it on the
+desktop:
+
+- `desk/apps/NAME`: an executable starter, usually two lines: `exec python3 "$DESK/NAME.py" "$@"`
+- `desk/apps/NAME.xpm`: a 16 x 16 picture. Without it the app is in no list.
+- `desk/help/NAME.md`: its help page (below).
+
+It is in the list at the desktop's next start, under Apps. Which folder it is in, and the order, are `FOLDERS`
+and `ORDER` in `desk/deskd.py`; Settings, Desktop, "Top menu" puts any app on the first list.
+
+## What the controls send
+
+| Control | Your window gets |
+|---|---|
+| Wand hovering, touching | pointer motion; button 1 down and up |
+| Trackball | pointer motion; its press is button 1 |
+| Drum | buttons 4 and 5 (the wheel) |
+| A, B | Return and Escape, one tap each as the button is let go |
+| Drum's push | as A |
+
+A window can ask for more by setting a property on itself (any value):
+
+| Property | Effect |
+|---|---|
+| `_HUBBA_DRUM_KEYS` | the drum comes as the keys Up and Down, to the window in front wherever the pointer is |
+| `_HUBBA_DRUM_PUSH` | the drum's push comes as KP_Enter instead of as A |
+| `_HUBBA_OWN_AB` | A and B come as F1 and F2, down for as long as they are held (a paddle, a held action) |
+| `_HUBBA_BALL_KEYS` | the trackball comes as KP_Left, KP_Right, KP_Up, KP_Down and its press as KP_Begin; it does not move the pointer |
+| `_HUBBA_BOTH_HANDS` | the drum does not take the pointer from the wand (two players) |
+| `_HUBBA_NO_DWELL` | no hold-to-click over this window (a canvas) |
+| `_HUBBA_GLOW` | the wand's glow: 0 off, 1 dim |
+| `_HUBBA_NO_ARROW`, `_HUBBA_NO_CORNER` | the app has its own way out |
+
+What every control should do in every app is a table in TOOLS.md. The rule of the house: every button does
+something on every screen.
+
+## Files instead of an API
+
+Hubba publishes what it knows as small text files in `/run/hubba`, and takes commands as lines appended to one.
+
+| File | What |
+|---|---|
+| `magnet` | the wand: place, height, lean, strength |
+| `pointer` | where the desktop has the pointer, and whether it is down |
+| `controls` | every control: pins, level now, count |
+| `tilt`, `motion` | which way is down; spin, shakes, temperature |
+| `tmag` | the sixteen sensors' readings |
+| `level` | the brightness, and whether the knob or a setting set it |
+| `click` | the click patterns and relays (after `click list`) |
+| `say` | **commands in**, one a line |
+
+```sh
+echo "click tap" >> /run/hubba/say              # a haptic click: tap, step, a, b, drum, ball, roll, ask
+echo "click 15 40 15" >> /run/hubba/say         # your own: milliseconds in, out, in
+echo "click soft 12" >> /run/hubba/say          # on the second, softer relay
+echo "re-init panel" >> /run/hubba/say          # set the LED chips up again
+echo "panel off" >> /run/hubba/say              # the panel's supply off ("panel on": back)
+echo "reboot" >> /run/hubba/say
+```
+
+Settings are `name=value` lines in `~/.guyghtos`; `desk/set NAME VALUE` writes one safely. A new row on a
+Settings page is one tuple in `desk/settings.py` (`table()`, `magnets()`, `controls()`, `clicks()`).
+
+## Help pages
+
+One file an app, `desk/help/NAME.md`, in a small subset of Markdown: `# Name`, a sentence, then `## How it
+works`, `## Controls`, `## Tips`, `## Leaving` with paragraphs and `- ` bullets. No tables, links or
+formatting, ASCII only: the panel's pager shows nothing else. The same files become the pages in
+[docs/apps/](apps/) and on the web. `python3 desk/help.py --check` fails if an app has no page.
+
+## Trying things without the device
+
+- `make check` in `Beagle/` builds Hubba against a model of the PRUs and runs every check on any computer.
+- `HUBBA_MODEL=1 ./hubba` runs the whole program on that model.
+- [tablet.sh](../Beagle/tablet.sh) runs the model, the desktop on a hidden X screen and a window that stands in
+  for the panel, on a PC.
+- On the device, a second hidden screen keeps a test off the live one:
+  `first-run/try_app.sh NAME` starts an app on `Xvfb :7` and sweeps a pointer over it.
+- `python3 desk/fake_probe.py 30,62,40,0.5` is a pretend wand.
+- Every app answers `--check` with its own asserts; `make check-desk-apps` runs them all.
+
+## Changing Hubba itself
+
+`cd ~/GuyghtPhone/Beagle && make hubba` takes eight to ten minutes on the board and the panel lags meanwhile.
+`sh first-run/build_board.sh NAME` is the safe way (it keeps the old program and only swaps a checked one in);
+`./cross.sh` from a Mac is the fast way. Restart Hubba with the wand in its holder or away.
+
+Hubba's sources are split: [src/](../src/) is shared with the microcontroller build
+([rp2350-build.md](rp2350-build.md)); `Beagle/` holds what is the PocketBeagle's: the PRU link
+(`board/link.h`), the sensors (`tmag.h`, `fit.cpp`), the controls (`toy.h`), the clickers (`click.h`), the
+desktop's side (`desk.h`).

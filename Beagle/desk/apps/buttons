@@ -1,0 +1,3 @@
+#!/bin/sh
+# Buttons: a test page for every control: press, turn or roll a thing and its row lights (../buttons.py).
+exec python3 "$DESK/buttons.py" "$@"

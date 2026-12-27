@@ -1,0 +1,53 @@
+# What is not known
+
+A hand-built one-off has gaps in its record. These are the ones that matter to anyone copying it, collected
+from the working notes on 2026-12-27. "Not seen" means the code or the wiring exists but nobody watched it work
+on the device.
+
+## Hardware
+
+- **Panel current.** What the panel draws at full white was never measured. Do not find out on a battery.
+- **The relay coils.** 25 ohm and 120 mA are datasheet figures from memory, not measurements. Every series
+  resistor value for the clickers rests on them, and which value is fitted on either relay was not written down.
+- **The clickers' transistor.** The notes say BC337; a photo of the unit shows a 2N3904. The base resistor is
+  680 ohm on three pages and 1 k on two.
+- **The cell.** The drawings say "cells"; the notes have one 3.7 V 10 Ah pouch, two pouches and two 18650s at
+  different dates. Measure yours.
+- **The fuse.** Drawn in the cell's positive lead; whether it is fitted was asked and not answered.
+- **The battery cutoff switch.** Fitted (a photo shows it) and on no drawing. This guide places it in the lead
+  to the board's battery pin from the builder's description; it has not been traced.
+- **Series resistors in the panel lines.** Recommended on the wiring page; whether fitted is not recorded.
+- **The cell tap's resistors.** "Two equal resistors"; 100 k each appears only in an older plan.
+- **Trackball "right" line** flickers at some rests. Cause not found. The drum's middle leg and the ball's press
+  were moved to new pins by the builder's word and not re-checked by the software's pin test.
+- **The power button and the bank board's key.** Whether the case button still also presses the bank's own
+  button was not said after the board moved onto the cell.
+- **A 1.5 F supercapacitor** across the battery cured restarts for a day; whether it stayed after the MOSFET
+  switch went in is not recorded.
+- **Sensor numbering against the photo:** two possibilities; no wire was traced.
+
+## Software and behaviour
+
+- **Not seen on the device:** sleeping by itself after the idle time; turning itself off by itself; waking by
+  being picked up, in a hand; the eight-second hard cut; the low-battery cut (`cells_low`, off unless set); the
+  menu's Power off row (seen on a hidden screen only).
+- **Help** (the app, the A-and-B press, the pages) was added the night this was written and had been run only
+  by its checks.
+- **The clicks' lengths.** "Softer" at 3 ms was chosen by ear; "Soft" at 12 ms was not heard before this was
+  written. Both will change as the cells run down.
+- **A full charge and a full run-down** in the case: not timed.
+- **The draw while asleep:** never measured.
+- **Whether the picture always comes back whole after a sleep:** not known. Holding a button five seconds sets
+  the LED chips up again if it does not.
+- **The rename script** (`guyghtphone.sh --go`): its root part has not been run.
+- **From a blank card in one sitting:** never done. Which Debian image file the card began as is not recorded.
+- **Windows:** the USB side was written for it and never tried.
+- **One check** (`check_desk`, the wand's light) fails about once in several runs on the loaded board and
+  passes at the second try. Not looked into.
+
+## Licences
+
+No licence has been chosen for this repo yet. It includes or builds on other people's work, which keeps its
+own terms: the mlvwm window manager's sources (`Beagle/desk/mlvwm-src`), the Testolomew repo (a sibling, not
+copied here), and two apps written after existing simulators (Circuit after circuitjs1, Semi after SemiSim;
+their example files from those projects are not in this repo).

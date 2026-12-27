@@ -1,0 +1,27 @@
+/* XPM */
+static char *settings[] = {
+"16 16 7 1",
+". c None",
+"# c #C8C8C8",
+"K c #101010",
+"T c #909090",
+"R c #ED1C5B",
+"G c #C1D82F",
+"B c #00AEEF",
+"................",
+".##############.",
+".#KKRRKKKKKKKK#.",
+".#KTRRTTTTTTTK#.",
+".#KKRRKKKKKKKK#.",
+".#KKKKKKKKKKKK#.",
+".#KKKKKKKKGGKK#.",
+".#KTTTTTTTGGTK#.",
+".#KKKKKKKKGGKK#.",
+".#KKKKKKKKKKKK#.",
+".#KKKKKBBKKKKK#.",
+".#KTTTTBBTTTTK#.",
+".#KKKKKBBKKKKK#.",
+".#KKKKKKKKKKKK#.",
+".##############.",
+"................"
+};

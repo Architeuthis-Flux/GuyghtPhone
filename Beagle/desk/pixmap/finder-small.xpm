@@ -1,0 +1,26 @@
+/* XPM */
+static char *finder_small[] = {
+"8 9 13 1",
+". c None",
+"a c #666666",
+"b c #444444",
+"c c #000000",
+"d c #888888",
+"e c #888899",
+"f c #CCCCFF",
+"g c #DDDDFF",
+"h c #AAAAAA",
+"i c #DDDDDD",
+"j c #998866",
+"k c #CCCCCC",
+"l c #777777",
+"........",
+"..aaaab.",
+".cdeeea.",
+".cdffga.",
+".cdffga.",
+".chiiia.",
+".cjkaaa.",
+"..llaab.",
+"..cccc.."
+};

@@ -1,0 +1,125 @@
+	tracking	submenu	0	0	0			
+tracking	state	info	0	0	0			The track's state: none; rough (a far fix with a wide bar); coasting (no fix for a moment, carried on from the last ones); tracking. Info only.
+tracking	fix	info	0	0	0			The latest raw fix: where the magnet is and its error bar, before any smoothing. Info only.
+tracking	tracker on	toggle	0	0	0		on,off	The Kalman tracker between the fits and everything shown. On: fixes are weighed by their error bars, a jump is gated, a gap is coasted through for 0.4 s. Off: every fix passes straight through (for comparing): the cursor, view and height filters still apply; the shaft's, accel, gate and far hold do not, and the speed the LEDs read is 0.
+tracking	cursor	choice	0	0	0		under,aim	What the LED cursor marks. under: straight below the tip. aim: where the tip points on the surface, down the shaft, never further than reach.
+tracking	surface	number	0	60	0.5	mm		How high the breadboard's surface sits above the sensors at the taps' centre, mm. The height shown, where the aim cursor lands and the touch come from it. The 12-tap calibration also learns how the surface runs across the board (a tilt, a bow), so the height reads the same in every hole; forget anchors flattens it.
+tracking	tip	number	0	60	0.5	mm		The magnet's centre sits this far up the shaft from the probe's point, mm. Wrong here and the point lands off along the lean - a row off at 40 degrees for 3 mm. The lean calibration (tools) measures it, with the fix's own lean bias; editing this by hand drops that model.
+tracking	reach	number	0	100	5	mm		The aim cursor never lands further from under the tip than this, mm. 0: no cap - the aim runs to wherever the shaft meets the surface, off the board too. A cap freezes the cursor where the lean and the height reach it.
+tracking	accel	number	250	20000	250			The tracker's process noise, mm/s2: how jerky a hand may be. Lower: steadier at rest, more lag when moving. Higher: follows a fast hand, jitters more at rest. Tracker on only.
+tracking	rest jitter	number	0	3	0.1			How much of the fix's own error bar is taken out of the speed the readings' smoothing follows. 0: the smoothing opens at rest and the fix jitters. 2: it stays closed at rest, for 10 ms more lag.
+tracking	view Hz	number	0.1	5	0.1			The 3D scene's smoothing of the magnet: where its filter sits at rest, Hz. Lower is calmer and later - 0.1 is well over 100 ms behind.
+tracking	view beta	number	0	2	0.02			How fast the scene's filter opens with speed, per mm/s. 0: the same lag at any speed. Higher: fast moves are followed at once, and the rest jitter opens it too.
+tracking	cursor Hz	number	0.1	5	0.1			The LED cursor's smoothing: where its filter sits at rest, Hz. Lower: a calmer cursor that lags more. 1 Hz is about 160 ms to settle.
+tracking	cursor beta	number	0	2	0.02			How fast the cursor's filter opens with speed, per mm/s. Higher: a fast hand is followed with less lag - but the rest jitter's own speed opens it too, so more jitter at rest.
+tracking	smoothing	toggle	0	0	0		on,off	The cursor's, the scene's and the shaft's smoothing filters (the Hz, beta and height levers around it). Off: what is shown is the track's own output - with the tracker off too, the bare fix, raw, for comparing.
+tracking	height Hz	number	0.1	5	0.1			The height's own smoothing (what the LEDs color and size by, and the View shows): where its filter sits at rest, Hz. Lower: a calmer height that lags more.
+tracking	height beta	number	0	2	0.02			How fast the height's filter opens with speed, per mm/s. Higher follows a lift or a landing at once; more jitter at rest.
+tracking	Hz halved at	number	0	150	5	mm		The height above the surface, mm, at which the cursor's, the height's and the scene's Hz are halved - a smooth gradient, flat at the board: hardly any change below a third of it, half at it, a fifth at twice it. A far fix is a noisy one. 0: the same at any height.
+tracking	beta halved at	number	0	150	5	mm		The height, mm, at which the cursor's, the height's and the scene's beta is halved - the same smooth gradient: flat at the board, a fifth at twice it. Low: responsive close to the board, very smooth far up. 0: the same at any height.
+tracking	rest lock	toggle	0	0	0		on,off	Holds the cursor still while the probe rests: a soft dead zone about a slow average, so at rest a tenth of the jitter gets through, and a real move past the band is followed at once with no jump. A slow creep is followed a band behind.
+tracking	rest band	number	1	6	0.5	sd		The rest lock's band, in standard deviations of the scatter it measures at rest (0.3 mm at the least, 12 at most): wider holds through more tremor and needs a bigger move before it follows.
+tracking	shaft Hz	number	0.1	5	0.1			The shaft direction's own filter at rest, Hz. The aim cursor and the tail follow the shaft; lower is calmer and later. Tracker on only.
+tracking	shaft beta	number	0	10	0.25			How fast the shaft's filter opens as the pencil turns. Higher follows a turn at once. Tracker on only.
+tracking	floor	number	0.1	3	0.1	mm		The array's systematic error, mm, added to every fix's error bar. The tracker's gate and weights use it, and the LED spot's width.
+tracking	gate	number	2	8	0.5	sd		A fix further than this many error bars from the track counts for less; past 11 it is dropped. Lower: more fixes ignored on a jump. Tracker on only.
+tracking	presence	number	0.005	0.2	0.005	mT		The strongest reading, mT, above which a magnet is there - two TMAGs must read it, or the MMC. Lower reaches further out; too low and a sensor's zero drift passes as a magnet (the toggles on :load say). The LEDs fade in over the band from half of this to one and a half times it, so the far edge is soft.
+tracking	fit chi	number	1	6	0.5			The fit's acceptance: its leftover residuals over the sensors' own errors. About 1 is a fit as good as the readings. Higher accepts more frames, wrong ones included; lower refuses more, and a refused frame is a gap.
+tracking	far hold	number	0.5	10	0.5	s		How long a track whose last fix was a wide one (the probe far up, its bar over 5 mm) outlives it, s: the fit's next answer far out comes at the cold start's pace. Near the board a track coasts 0.4 s. Tracker on only.
+tracking	fit load	toggle	0	0	0		steady,burst	burst: the fit costs what it costs each frame. steady: exactly fit iters iterations every frame, so the supply current does not swing (the backlight showed the bursts).
+tracking	fit iters	number	2	16	1			Under the steady load, iterations a frame, about 0.85 ms each. 2 tracks as well as burst; more only makes the pulse bigger.
+	camera	submenu	0	0	0			
+camera	mode	choice	0	0	0		fixed,sway,spin,top,follow,POV,compass	fixed, sway, spin, top, follow, POV, compass (north up, by the Earth's field as the array reads it): how the scene's camera moves. In the View the joystick orbits and zooms, the nav press steps this. Not saved: the View always starts fixed.
+camera	zoom	choice	0	0	0		x1/4,x0.35,x1/2,x0.7,x1,x1.4,x2,x2.8,x4	The View's zoom as a ladder of steps of its home (the board across the panel), each 1.4 x the last: x1/4 to x4. The joystick's press held zooms freely between them. Bind the slider to this (controls / slider: camera/zoom) for a zoom knob. Not saved: the View starts at home.
+camera	reset view	action	0	0	0			
+camera	glide	number	0.02	2	0.02	s		The camera's time constant for every change of view, s. Lower snaps, higher glides.
+camera	POV turn	number	0.02	3	0.05	s		In POV mode, how slowly the view's direction follows the shaft, s.
+camera	POV move	number	0.02	3	0.05	s		In POV mode, how slowly the view's position follows the point, s.
+	LEDs	submenu	0	0	0			
+LEDs	layout	toggle	0	0	0		V5,V6	V6: 16 x 30 holes and rails. V5: 5 + 5 holes across the channel, 4 x 25 rail LEDs. A wired V5 chain forces V5.
+LEDs	bright	number	0.05	1	0.05			The cursor's peak level, 0-1. Everything else scales under it.
+LEDs	strip	number	0.02	1	0.02			A lever on everything sent to the chain, 0-1, after the cursor's own bright.
+LEDs	budget mA	number	100	800	100			The chain's current budget per frame. A frame that would draw more is dimmed whole. Never above the compiled ceiling of 800: the rail browned out at 900-1100.
+LEDs	full peak	toggle	0	0	0		on,off	On: the brightest LED is always the peak, whatever the spot's width. Off: the total light is held, so a wide spot is a dim one.
+LEDs	spot	number	0.1	4	0.1			The size of the spot: 1 is one hole lit with its neighbours faint, 0.3 a pin, 2 twice as wide. The fix's error bar can widen it (error width). The LED nearest the cursor is always lit.
+LEDs	spot by height	number	0	4	0.1			How much wider the spot grows per 10 mm of the point's lift: at 1 it is twice as wide 10 mm up and three times at 20. 0: the same at any height. A cone, the peak kept.
+LEDs	spot by speed	number	0	4	0.1			How much wider the spot grows per 100 mm/s of the probe's speed: at 1 it is twice as wide at 100 mm/s and three times at 200 (writing speed). 0: the same at any speed. A comet's head, the peak kept; the tracker's speed, so nothing with it off.
+LEDs	error width	number	0	3	0.1			How much of the fix's error bar shows as the spot's width: 0 none (the spot is always spot wide, whatever the fit knows), 1 the bar as it is, 2 twice. The wider of this and spot is drawn.
+LEDs	falloff	number	0.3	3	0.1			The spot's edge: 1 is a Gaussian bell; higher a flatter top with a sharper edge (3 is nearly a disc); lower a bright centre with a wide dim skirt.
+LEDs	bloom	number	0	1	0.1			A soft halo three times as wide as the spot, at this fraction of its light.
+LEDs	sparkle	number	0	1	0.1			Random near-white flashes in the glow, 0-1. What raises their density is the colors page's sparkle by.
+LEDs	pulse	number	0	1	0.1			The cursor breathes: how deeply, 0-1.
+LEDs	fade	number	0.05	2	0.05	s		How long a lit LED takes to go dark, s. Longer: a longer comet behind a moving cursor.
+LEDs	touch ring	toggle	0	0	0		on,off	A ring runs out from the point when it lands on the board.
+LEDs	ring repeat	toggle	0	0	0		on,off	...and again at every new hole the point slides to while it is down.
+LEDs	V5 stream	toggle	0	0	0		on,off	The cursor as CSV on the console, 25 a second, for a V5 to follow. A mode: not saved.
+	colors	submenu	0	0	0			
+colors	scheme	choice	0	0	0		classic,height,sure,aim,rainbow	What drives the hue. classic: white on the board, blue in the air. height: the wheel from the board to height scale. sure: from a toss-up row to a certain one. aim: the direction the probe leans. rainbow: along the board, turning with time. Every scheme is white with the point on the board.
+colors	turns	number	0.1	4	0.05			Turns of the wheel over the scheme's scale. Under 1 a chunk of the spectrum, 1 the whole spectrum once, over 1 several rainbows.
+colors	hue start	number	0	355	5	deg		Where the wheel starts, degrees: 0 red, 120 green, 240 blue.
+colors	height scale	number	5	150	1	mm		The height, mm, the height scheme's wheel runs to. Classic's color is all blue there, and the spot's, the sparkle's and the dimming's height data end there too.
+colors	on board	choice	0	0	0		white,fade,color	How a wheel scheme meets the board. white: white below 1.5 mm, then the color comes in by color from. fade: the color at color from fading smoothly to white at the board itself. color: the scheme's color at every height. The tap ring is white whichever; classic keeps its own ramp.
+colors	color from	number	0	100	0.5	mm		The height, mm, at which a wheel scheme's color is all in (on board: white or fade); below it the cursor is white, or blended toward white.
+colors	bright by	choice	0	0	0		none,unsure,height,tilt,speed	What dims the cursor: unsure (how far the row is from certain), height, tilt, speed (0 with the tracker off), or none.
+colors	bright amount	number	-1	1	0.05			How much the chosen data changes the cursor at its far end, signed: +1 doubles the peak there (by speed: twice as bright when fast - never past full), -1 takes it to nothing. -0.5 by unsure: a coin-toss row at half.
+colors	sparkle by	choice	0	0	0		none,unsure,height,tilt,speed	What raises the sparkle's density from a tenth of the lever to all of it: height, unsure, tilt, speed (0 with the tracker off), or none.
+colors	tail	toggle	0	0	0		on,off	In aim mode, a tail from the cursor back toward the point, along the lean, in the cursor's color fading to tail hue. Off: the spot alone (at full length and brightness it read as a bar).
+colors	tail length	number	0.1	1	0.05			In aim mode a tail runs from the cursor back toward the point, this fraction of the way. 1 reaches the point.
+colors	tail bright	number	0.1	1	0.05			The tail's near end, as a fraction of the cursor's peak.
+colors	tail hue	number	0	355	5	deg		The tail's color at its far end, degrees round the wheel. Its near end is the cursor's own color.
+colors	poles	toggle	0	0	0		on,off	The View's magnet bar: its north and south halves colored, or a thin plain bar.
+colors	pole size	number	1	15	0.5	mm		The bar's half length, mm.
+colors	north hue	number	0	355	5	deg		The bar's north half, degrees round the wheel.
+colors	south hue	number	0	355	5	deg		The bar's south half, degrees round the wheel.
+colors	field arrows	number	0	1	0.1			The sensors' field arrows in the View: their length as a fraction, 0 for none. They grow with the field.
+colors	LEDs on view	number	0	1	0.1			The LED chain's colours on the View's rows, added in at this opacity: 1 as bright as the LEDs, 0 not at all.
+	tools	submenu	0	0	0			
+tools	strength	info	0	0	0			The magnet's strength the fit holds, mT*mm3: learned from the near fixes and kept across boots. Info only.
+tools	learn strength	action	0	0	0			
+tools	forget strength	action	0	0	0		confirm	
+tools	re-zero (away!)	action	0	0	0		confirm	
+tools	orientation check	action	0	0	0			
+tools	latest fix	action	0	0	0			
+tools	sensors	info	0	0	0			How many sensors answer, and the frame rate. Info only.
+tools	sensors	choice	0	0	0		tmag,mmc,both,far	Which sensors the locator uses. tmag: the nine Hall sensors on the back. mmc: the eight AMR parts on the front, 30-50x quieter but saturated within ~14 mm of the magnet. both: every one, throughout. far: both, the MMCs in the fit only as the TMAGs' error bar opens up (from 8 mm, all in at 16) and out near the board; their word counts for presence, so a far probe is met sooner.
+tools	idle gain	number	1.1	10	0.1	x		The sensors the mode above leaves out of the fit (mmc: the TMAGs) are still read. The View says so, bottom right, when having them IN the fit would tighten its error bar by this factor or more - in practice when an MMC under the magnet saturates - or when they read a magnet and the fit has no fix at all. The console's l prints the factor.
+tools	mmc out	number	0	4	0.1	mT		An MMC with the magnet a few mm to its side reads next to nothing and says nothing of it (2026-12-05). So an MMC the fit's own model puts past this field is left out of the fit, and when the fit has gone wrong near the board each MMC is tried left out in turn. 2.4 is under every collapse the bench saw; 0 turns both off. The console's l says which parts are out.
+tools	array status	action	0	0	0			
+tools	bus check	action	0	0	0			
+tools	power-cycle	action	0	0	0		confirm	
+tools	service table	action	0	0	0			
+tools	saved settings	action	0	0	0			
+tools	bus watch	toggle	0	0	0		on,off	Always on, beside the sampling: the sensor bus's two lines, each sensor's supply line and the rail are read all the time, and a banner over any app says what is wrong - red a line held low or not pulled up, a shorted supply, the rail; orange sensors not answering - then green for three seconds when it comes right. The console gets a line when it changes; m has its state.
+tools	wiring check	toggle	0	0	0		on,off	The bench's wiring check: every TMAG supply line alone, as a grid on the screen - green answers, red nothing, orange shorted, magenta the wire on SDA/SCL. Off re-addresses the array.
+tools	row mode	toggle	0	0	0		on,off	Which breadboard row the probe is over, on the LCD and the console. A mode: not saved.
+tools	row	info	0	0	0			The counted row and how sure. Info only.
+tools	calibrate 12 taps	action	0	0	0			
+tools	calibrate lean	action	0	0	0			
+tools	forget lean	action	0	0	0		confirm	
+tools	anchor at row	number-action	1	60	1			
+tools	forget anchors	action	0	0	0		confirm	
+tools	reset calibration	action	0	0	0		confirm	
+tools	hold-still test	action	0	0	0			
+	play	submenu	0	0	0			
+play	mode	choice	0	0	0		off,paint,target	off, paint, target. The Draw and Target apps set this on entry and clear it on leaving.
+play	hue	number	0	359	5	deg		The brush color: degrees round the wheel.
+play	sat	number	0	1	0.05			The brush color's saturation: 0 white, 1 the rim of the wheel.
+play	paint bright	number	0.05	1	0.05			The brush's level. What is painted keeps the level it got.
+play	brush	number	0	3	1	rows		0-3 rows around the LED under the point, with a soft edge.
+play	touch	number	0.2	5	0.2	mm		The height, mm, below which the point paints, with 0.7 mm of hysteresis.
+play	clear	action	0	0	0			
+play	target	info	0	0	0			The target game's tally. Info only.
+	controls	submenu	0	0	0			
+controls	direction ms	number	0	150	5			How long a nav contact must hold before it is a direction, and the push contact alone before it is the press. Lower is quicker, with more false directions.
+controls	push guard ms	number	0	200	5			The same for a direction while the push contact is closed too - it closes on every tilt. Raise it if a press ever moves the cursor, lower it for speed.
+controls	joy menu at	number	0.1	0.9	0.05			How far the joystick goes, 0-1 of its travel, before it counts as a menu direction.
+controls	joy menu off	number	0.05	0.9	0.05			...and how far back before that direction is over. Kept under joy menu at.
+controls	joy dead	number	0.02	0.3	0.02			The analog stick's inner dead zone, as a fraction of its travel. Inside it the stick is nothing.
+controls	cursor repeat	number	100	800	50	ms		A held up/down on a page steps the cursor no faster than this, ms.
+controls	joystick	toggle	0	0	0		absolute,relative	relative: the stick steps the cursor. absolute: while the stick is going out, its position is the cursor on Home and the pages.
+controls	panel	toggle	0	0	0		on,off	The panel's controls along the bottom of the screen: each a glyph with what it does now under it, the pressed one lit, the joystick and the slider live. Off gives the apps the whole screen; the panes then show their own hint lines.
+controls	red led	choice	0	0	0		off,hint,on	The red button's LED: off; hint - lit while the button has a job (it is the joystick's press: lit where that does something); on - always.
+controls	red led %	number	5	100	5	%		How bright the red button's LED is when lit.
+controls	slider	choice	0	0	0		none,tracking/tracker on,tracking/cursor,tracking/surface,tracking/tip,tracking/reach,tracking/accel,tracking/rest jitte,tracking/view Hz,tracking/view beta,tracking/cursor Hz,tracking/cursor bet,tracking/smoothing,tracking/height Hz,tracking/height bet,tracking/Hz halved ,tracking/beta halve,tracking/rest lock,tracking/rest band,tracking/shaft Hz,tracking/shaft beta,tracking/floor,tracking/gate,tracking/presence,tracking/fit chi,tracking/far hold,tracking/fit load,tracking/fit iters,camera/mode,camera/zoom,camera/glide,camera/POV turn,camera/POV move,LEDs/layout,LEDs/bright,LEDs/strip,LEDs/budget mA,LEDs/full peak,LEDs/spot,LEDs/spot by height,LEDs/spot by speed,LEDs/error width,LEDs/falloff,LEDs/bloom,LEDs/sparkle,LEDs/pulse,LEDs/fade,LEDs/touch ring,LEDs/ring repeat,LEDs/V5 stream,colors/scheme,colors/turns,colors/hue start,colors/height scale,colors/on board,colors/color from,colors/bright by,colors/bright amoun,colors/sparkle by,colors/tail,colors/tail length,colors/tail bright,colors/tail hue,colors/poles,colors/pole size,colors/north hue,colors/south hue,colors/field arrows,colors/LEDs on view,tools/sensors,tools/idle gain,tools/mmc out,tools/bus watch,tools/wiring check,tools/row mode,play/mode,play/hue,play/sat,play/paint bright,play/brush,play/touch,controls/direction ,controls/push guard,controls/joy menu a,controls/joy menu o,controls/joy dead,controls/cursor rep,controls/joystick,controls/panel,controls/red led,controls/red led %	Which setting the mini slider pot controls: none, or any number, choice or toggle of these pages, as page/label. The slider takes the value once it has moved a little (so a saved value is not overwritten by where the knob rests), and again after the value is changed from anywhere else; left/right walk the list.
+	commands	submenu	0	0	0			
+	reset settings	action	0	0	0		confirm	

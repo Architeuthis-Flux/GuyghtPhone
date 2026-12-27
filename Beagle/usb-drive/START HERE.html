@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guyght Phone: start here</title>
+<style>
+  :root { --ink: #15171c; --dim: #5d6472; --line: #d5d9e0; --bg: #fbfbfc; --card: #ffffff; --go: #1f5fbf; --mark: #a86200; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e9ebf0; --dim: #9aa3b2; --line: #343a47; --bg: #111418; --card: #1a1e25; --go: #77adff; --mark: #ffb84d; } }
+  body { background: var(--bg); color: var(--ink); font: 17px/1.55 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; max-width: 760px; margin: 0 auto; padding: 36px 22px 70px; }
+  h1 { font-size: 34px; margin: 0 0 6px; letter-spacing: -0.5px; } h2 { font-size: 21px; margin: 40px 0 10px; }
+  .lead { color: var(--dim); font-size: 19px; margin: 0 0 26px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 14px 0; }
+  .card h3 { margin: 0 0 6px; font-size: 19px; } .card p { margin: 6px 0; }
+  .n { display: inline-block; width: 28px; height: 28px; line-height: 28px; text-align: center; border-radius: 50%; background: var(--go); color: var(--card); font-weight: 700; font-size: 15px; margin-right: 8px; }
+  a { color: var(--go); } a.big { display: inline-block; font-size: 20px; font-weight: 650; margin: 4px 0; }
+  code, kbd { font: 15px ui-monospace, Consolas, Menlo, monospace; background: rgba(127,127,127,.14); padding: 2px 6px; border-radius: 5px; }
+  pre { font: 15px/1.5 ui-monospace, Consolas, Menlo, monospace; background: rgba(127,127,127,.14); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  .dim { color: var(--dim); font-size: 15px; } .mark { color: var(--mark); font-weight: 650; }
+  table { border-collapse: collapse; width: 100%; } td { border-top: 1px solid var(--line); padding: 8px 10px 8px 0; vertical-align: top; } td:first-child { white-space: nowrap; font-weight: 600; }
+  ul { padding-left: 22px; } li { margin: 5px 0; }
+</style>
+</head>
+<body>
+<h1>Guyght Phone</h1>
+<p class="lead">It is plugged into your computer, and this little drive is how it says hello. Everything on it is ordinary files, and it is meant to be changed. Three ways in:</p>
+
+<div class="card">
+<h3><span class="n">1</span>Open it in your browser</h3>
+<p><a class="big" href="https://@HOST@.local:3000/?folder=@TREE@">https://@HOST@.local:3000</a></p>
+<p>A code editor, running on the phone, on the phone's own files. No password. The browser will warn about the certificate the first time, because the phone made its own: choose <b>Advanced</b>, then <b>Continue</b>.</p>
+<p class="dim">If that name does not answer, by number: on Windows <a href="https://192.168.7.2:3000/?folder=@TREE@">https://192.168.7.2:3000</a>, on a Mac or Linux <a href="https://192.168.6.2:3000/?folder=@TREE@">https://192.168.6.2:3000</a>. The first time on a Windows computer, give it up to a minute to set the new network card up.</p>
+<p>Start with the file <code>START-HERE.md</code> in the folder that opens: it is the full guide.</p>
+</div>
+
+<div class="card">
+<h3><span class="n">2</span>Open a terminal on it</h3>
+<pre>ssh @USER@@@HOST@.local</pre>
+<p>@PASS@ It works from PowerShell on Windows and from Terminal on a Mac or Linux. That account can <code>sudo</code>. <span class="dim">By number: <code>ssh @USER@@192.168.7.2</code> on Windows, <code>ssh @USER@@192.168.6.2</code> on a Mac or Linux.</span></p>
+</div>
+
+<div class="card">
+<h3><span class="n">3</span>Or just use it</h3>
+<table>
+<tr><td>The wand</td><td>is the pointer. Hover and the pointer follows; touch the glass and that is a tap. It lives in its holder, and the edge of the picture bulges as it goes in and out.</td></tr>
+<tr><td>The drum</td><td>moves a mark down or up the list.</td></tr>
+<tr><td>The trackball</td><td>moves an arrow; press it to tap.</td></tr>
+<tr><td>A and B</td><td>A taps what is marked. B goes back. Held together for five seconds they bring back the first list if anything looks wrong.</td></tr>
+<tr><td>The top line</td><td>in an app is the way out: tap it.</td></tr>
+<tr><td>Settings</td><td>has brightness, which way up the picture is, the look, the wand, Reboot and Power off.</td></tr>
+</table>
+</div>
+
+<h2>Power</h2>
+<ul>
+<li><b>The button starts it:</b> hold it a little over half a second. Six seconds to the first picture, half a minute to the list.</li>
+<li><b>A press while it runs is sleep:</b> the panel goes dark, the computer stays up. Another press, the wand, the drum, the ball, A or B wakes it.</li>
+<li><b>To turn it off:</b> hold the button two seconds (a click says so), or Settings, System, Power off. Left alone it sleeps and later turns itself off, but never while a computer is plugged in.</li>
+<li><span class="mark">If nothing answers:</span> hold A and B together five seconds. Then: hold the button eight seconds, which cuts the power as pulling a plug would. Last, the small slide switch inside the case beside the two blue relays takes the battery off the computer board: off, ten seconds, on. It may start by itself then; if not, hold the button. (Not tried yet.)</li>
+<li><b>The socket on the case</b> charges it and is the way in for a computer. It can be used while it charges.</li>
+<li><b>Keep pictures mostly dark.</b> A whole bright panel draws more than the battery gives, and it restarts.</li>
+</ul>
+
+<h2>If nothing answers</h2>
+<ul>
+<li>Wait half a minute after the list shows on the panel, then try the address by number.</li>
+<li>On Windows, look in Device Manager under Network adapters for a "Remote NDIS" or "USB Ethernet" device. One unknown device called "CDC ECM" beside it is normal: that one is for Macs.</li>
+<li>Restart the phone: Settings, System, Reboot.</li>
+</ul>
+
+<h2>What it is</h2>
+<p>A 135 by 160 LED panel, a magnet wand tracked by sixteen magnetometers behind the panel, and a small Linux computer (a PocketBeagle 2, Debian 13) that draws a desktop on the LEDs: guyghtOS. The apps are Python files in <code>~/GuyghtPhone/Beagle/desk/</code>; an app you change is its new self the next time it starts. The Tools list on the panel is yours to fill: <code>TOOLS.md</code>, beside the guide, says how.</p>
+<p class="dim">This drive is read-only and holds only this page. It is the phone talking, not storage.</p>
+</body>
+</html>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Testolomew's screens (Beagle/testolomew), its probe where Hubba's fit has the real one (the file
+# `magnet` Hubba keeps of it). Escape leaves.
+exec "$DESK/../testolomew/testolomew" --probe "${HUBBA_RUN:-/run/hubba}/magnet" "$@"

@@ -1,0 +1,51 @@
+#!/bin/sh
+# guyghtOS on a PC's own screen, for want of the panel and the wand (the tablet, 2026-12-21; Kevin: "use the installed
+# display as the led panel and the touch panel as the probe for now"). Hubba runs on its model of the PRUs, the desktop
+# on a hidden X screen exactly as on the board, and tablet_view.py's window on the PC's screen is the panel: it shows
+# what Hubba would put on the LEDs, and a finger on it is the probe: a magnet over Hubba's sensors, which are made of
+# software here (--fit tmag on the model), so the fit, the pointer and the probe's light are the device's own.
+# A finger OVER the glass is the probe held over it where tablet_touch.py can read the touch chip itself (the tablet's
+# Goodix; root, through `sudo -n`: without that it is touch only), and the phone's buttons are keys and a second small
+# window. tablet_view.py's top has both.
+#
+#   Beagle/tablet.sh        start all of it. Closing the window, Ctrl-C, or this ending stops all of it
+#
+# Once, on the PC:  make hubba desk  in this folder (README.md has the packages: `make desk-packages` names them, and g++)
+# NEVER AS ROOT, and never the README's `sudo ./hubba` lines there: tmag.h takes any Linux whose /dev/mem opens for the
+# board, and a PC's /dev/mem is the PC's own memory.
+[ "$(id -u)" = 0 ] && { echo "Not as root: see the top of $0." >&2; exit 1; }
+here=$(cd "$(dirname "$0")" && pwd)
+export HUBBA_MODEL=1 HUBBA_REBOOT=true HUBBA_POWEROFF=true # the model; Settings' Reboot and Power off do nothing here
+export HUBBA_RUN="${XDG_RUNTIME_DIR:-/tmp}/hubba" DESK_DISPLAY=:7
+export VIEW_DISPLAY="${DISPLAY:-:0}" # the PC's own screen (the desktop itself is on the hidden one)
+mkdir -p "$HUBBA_RUN" "$HOME/hubba-data" || exit 1
+cd "$here" || exit 1
+# A Python of guyghtOS's own, where there is one beside this tree (../python: tablet_touch_data/tools/get_python.sh
+# builds it). The apps are written for the board's (Debian 13: 3.13), and a PC's own may be older: Mint 20's is 3.8,
+# on which the Tools app ends once any tool is installed (it reads their files with tomllib, 3.11) and two of the
+# apps' own checks fail. Everything started from here finds it first, as `python3`.
+[ -x "$here/../python/bin/python3" ] && PATH="$here/../python/bin:$PATH"
+[ -x ./hubba ] && [ -x desk/mlvwm ] || { echo "Not built yet: make hubba desk (in $here)" >&2; exit 1; }
+if pgrep -u "$(id -u)" -x hubba > /dev/null; then echo "It is running already." >&2; exit 0; fi
+# mlvwm ends at once (a crash while it draws its complaint) without Adobe's 12-pixel fonts, its built-in default, and the
+# menu bar's own is Adobe's Helvetica too: the packages xfonts-75dpi and xfonts-100dpi, which the board has and this PC
+# may not. Until they are installed, a stand-in: one more font folder for the hidden X server, in which those two names
+# are fonts of xfonts-base. Xvfb is desk/session's to start, so a wrapper of that name is met first.
+if [ ! -d /usr/share/fonts/X11/75dpi ] || [ ! -d /usr/share/fonts/X11/100dpi ]; then
+  mkdir -p "$HUBBA_RUN/fonts" "$HUBBA_RUN/bin" || exit 1
+  echo 0 > "$HUBBA_RUN/fonts/fonts.dir"
+  printf '"%s" "%s"\n' \
+    -adobe-helvetica-medium-r-normal--12-120-75-75-p-67-iso8859-1 -misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso8859-1 \
+    -adobe-helvetica-bold-r-normal--11-80-100-100-p-60-iso8859-1 -misc-fixed-bold-r-semicondensed--13-120-75-75-c-60-iso8859-1 > "$HUBBA_RUN/fonts/fonts.alias"
+  fonts=/usr/share/fonts/X11/misc
+  for f in /usr/share/fonts/X11/100dpi /usr/share/fonts/X11/75dpi; do [ -d $f ] && fonts=$fonts,$f; done
+  printf '#!/bin/sh\nexec /usr/bin/Xvfb "$@" -fp %s,%s,built-ins\n' "$fonts" "$HUBBA_RUN/fonts" > "$HUBBA_RUN/bin/Xvfb"
+  chmod +x "$HUBBA_RUN/bin/Xvfb"
+  PATH="$HUBBA_RUN/bin:$PATH"
+fi
+trap 'trap - EXIT INT TERM; kill 0' EXIT INT TERM # everything this started goes with it
+rm -f "$HUBBA_RUN/pretend" # (no magnet left over from the last time)
+./hubba --port pty --data "$HOME/hubba-data" --fit tmag > "$HUBBA_RUN/hubba.log" 2>&1 &
+# The desktop, begun again whenever it ends: on the board systemd does that (guyghtos.service), and desk/session counts on it
+(while :; do desk/session >> "$HUBBA_RUN/session.log" 2>&1; sleep 2; done) &
+python3 tablet_view.py # (it shows whatever Hubba shows, and ends when its window is closed)

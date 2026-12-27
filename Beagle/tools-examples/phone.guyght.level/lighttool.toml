@@ -1,0 +1,6 @@
+# A tool made of what the panel offers one: the motion sensor and the clicker. (tools.py install Beagle/tools-examples/phone.guyght.level)
+[tool]
+id = "phone.guyght.level"
+label = "Level"
+versionCode = 1
+versionName = "1.0.0"

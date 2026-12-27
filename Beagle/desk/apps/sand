@@ -1,0 +1,6 @@
+#!/bin/sh
+# Sand: a falling-sand toy of several materials on the whole screen (../../sand/sand.cpp; built there with
+# `make`). A touch pours; the top right corner chooses what. Escape, or the arrow in the top left corner,
+# leaves it; nothing is kept. Without the built program: the first Sand, of sand alone (../sand.py).
+[ -x "$DESK/../sand/sand" ] && exec "$DESK/../sand/sand" "$@"
+exec python3 "$DESK/sand.py" "$@"

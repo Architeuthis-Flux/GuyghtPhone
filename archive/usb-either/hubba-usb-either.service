@@ -1,0 +1,9 @@
+[Unit]
+Description=Guyght Phone: a computer on either USB socket
+After=bb-usb-gadgets.service
+
+[Service]
+ExecStart=/usr/local/sbin/hubba-usb-either
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+/* XPM */
+/* The name on the Light skin's line (deskd.py: draw_line): guyght in strokes of one pixel, OS in strokes of two,
+   two clear pixels between letters. Eight rows to the letters' foot, two under it for the tails of g and y.
+   Set by hand, a pixel a character, since the board's own faces are outlines scaled badly to this size
+   (Kevin, 2026-12-18). To change it, change a character here: . is nothing, # is lit. */
+static char *guyghtos[] = {
+"58 10 2 1",
+". c None",
+"# c #FFFFFF",
+"............................#..............####.....######",
+"............................#.......#.....######...#######",
+".####..#...#..#...#...####..#.##...####..###..###..##.....",
+"#...#..#...#..#...#..#...#..##..#...#....##....##..######.",
+"#...#..#...#..#...#..#...#..#...#...#....##....##...######",
+"#...#..#...#...#.#...#...#..#...#...#....###..###.......##",
+"#...#..#...#...#.#...#...#..#...#...#.....######...#######",
+".####...####....#.....####..#...#....##....####....######.",
+"....#..........#.........#................................",
+".###..........#.......###................................."
+};

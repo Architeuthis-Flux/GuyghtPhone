@@ -1,0 +1,1484 @@
+// The magnet fit, on a thread of its own, beside the panel.
+//
+// Imported, not rewritten: everything of Testolomew's here is compiled where it lies (Makefile:
+// TESTOLOMEW). Nothing of Hubba's board layer is included here: Testolomew's names and Hubba's
+// would clash (locator/Arduino.h).
+//
+// The readings come from one of two places.
+//
+// The sixteen TMAG5273s on the back of the panel, read by this thread itself (tmag.h: "tmag"),
+// go through Testolomew's LOCATOR, whole (magfit/MagLocator.cpp; its MagLocator.h says what it does
+// and why): a magnet's presence; the readings smoothed by their strength and by the probe's speed;
+// each sensor's zero a filter that follows its drift and holds under a magnet, and audited, with
+// its gain, against the fit of the others; the magnet's strength learned over places; the fit
+// started from the track, held to that strength with the last near fit's lean to go by far out,
+// and accepted by its misfit (as before), its bar, and its residuals against the sensors' own
+// noise; and the tracker. What this file
+// adds is the array the locator reads (locator/MagArray.h: tmag_round, below), the levers by
+// Hubba's names (fit_say), and where the probe is on the picture.
+//
+// The eight MMC5603s of Testolomew's magnetometer board, as frames on a serial port, go through
+// the simple fit that was here before the locator (fields_in): a round of readings, less a zero
+// taken with the magnet away, into magFitSolveStep; once a good near fit has measured the
+// magnet's strength, each fit is refined with the strength held.
+#include "fit.h"
+
+#include "MagLocator.h" // (first: it brings locator/Arduino.h, the time and the port Testolomew's code is given here)
+#include "MagArray.h"   // (locator/MagArray.h: the sixteen as the locator's array)
+#include "MMC56x3Codes.h"
+#include "MagFit.h"
+#include "MagTracker.h"
+#include "SurfaceMap.h"
+#include "MmcFrame.h"
+#include "ProbeLeds.h" // (probeled/ProbeLeds.h: Testolomew's, copied by the Makefile with room for the picture's cells)
+#include "tmag.h"
+#include "tilt.h"
+
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <random>
+#include <string>
+#include <thread>
+#include <vector>
+
+#include <fcntl.h>
+#include <sched.h>
+#include <termios.h>
+#include <unistd.h>
+
+namespace {
+
+// Where the eight MMC5603s sit, mm: copied from Testolomew's src/magarray/MagArrayConfig.h
+// (the WigLEDmag's rows, channels 0 to 7, with MAG_MMC_BOARD_DX/DY/DZ at 0: the board by
+// itself). That header cannot be compiled off its own board (it pulls in BoardPins.h, Wire.h
+// and the sensor drivers), so these are a copy: if the board changes, change them here.
+// Each part is on the top side turned 180 degrees: its (x, y, z) is the board's (-x, -y, z).
+// (With "tmag" the places are the sixteen of tmag_pins.h instead, for the made-up sensors: tmag_begin.)
+constexpr int MOST = 16;
+int SENSORS = MMCBENCH_CHANNELS;
+Vec3 PLACE[MOST] = {{-31.75f, 19.05f, 0.2f}, {-15.24f, 19.05f, 0.2f}, {15.24f, 19.05f, 0.2f}, {31.75f, 19.05f, 0.2f},
+                    {-31.75f, -19.05f, 0.2f}, {-15.24f, -19.05f, 0.2f}, {15.24f, -19.05f, 0.2f}, {31.75f, -19.05f, 0.2f}};
+
+// The serial board's fit: its limits, as Testolomew's src/magfit/MagLocator.h has them (the names there are MAGLOC_...).
+constexpr float MAX_MISFIT = 0.40f;       // MAX_MISFIT: residual over signal, above which a fit is refused
+constexpr float MAX_ERROR_MM = 30.0f;     // MAX_ERROR_MM: ...and the fit's own position bar
+constexpr int REFINE_ITERATIONS = 8;      // REFINE_ITERATIONS
+constexpr float FAST_MT = 2.0f;           // FAST_MT: the strongest reading at which the readings are not smoothed at all
+// LEARN_MAX_MISFIT, LEARN_MIN_SENSORS, STRENGTH_MAX_ERROR_MM, LEARN_MAX_HEIGHT_MM: a fit this good, this near, by this
+// many sensors, measures the strength. The misfit is 0.10 there, where a ring of such fits must also agree to a
+// tenth; here there is no ring, and on the sixteen TMAGs (2026-12-12, the recorded passes) fits of 9 to 10 %
+// said 12,000 to 22,000 of a magnet that the fits of 3 to 5 % all put at 4,700 to 6,400. So only those teach.
+constexpr float LEARN_MAX_MISFIT = 0.06f;
+constexpr int LEARN_MIN_SENSORS = 4;
+constexpr float LEARN_SHARE = 0.02f; // each such fit moves the held strength this far toward its own (half a second of them and it is there)
+constexpr float LEARN_MAX_ERROR_MM = 3.0f;
+constexpr float LEARN_MAX_HEIGHT_MM = 30.0f;
+constexpr int ZERO_ROUNDS = 50; // the zero: the mean of this many rounds (a second of them)
+
+// The levers (fit_say: the Settings app's Magnets page sets them). The fit's thread reads them every round.
+// PRESENT_MT: no sensor reads this much: there is no magnet. In mT as the sensors read it, for the serial board and for
+// the sixteen alike. The locator has its own terms (a reading of these sensors counts 0.011 / 0.019 of its mT with it:
+// locator/MagArray.h, NOISE_MT), so for the sixteen the lever is turned into those where it is handed over (tmag_round:
+// LEVEL_PER_MT): the settings file, the desktop's Sensitivity and the tracking page's "presence" mean what they did.
+// SMOOTH, QUICK, FLOOR_MM: the serial board's fit's alone. The locator smooths the sixteen's readings by its own rule
+// (MagLocator.h: an eighth of a second at the weak end, none from 2 mT, and none while the probe moves: "rest jitter"), and
+// has no floor: a fit under the glass is a fit unless its misfit, its bar or its chi refuses it.
+std::atomic<float> PRESENT_MT{0.03f};
+// No presence level under the sixteen's own noise. Testolomew's menu goes down to 0.005 (its MMCs are that quiet); these
+// read 0.019 mT of noise a round, and with the level in it a magnet is "there" all the time. (2026-12-12: Kevin set it
+// there and the pointer was dead for twenty minutes; with no pointer there was no way back to the setting.) The quiet
+// recording of that day (9,698 rounds of the real sixteen) through the locator: a magnet "there" in 1,018 rounds at 0.015,
+// in 16 at 0.018, in none from 0.019. So 0.025: that and a third over, for a warmer day.
+constexpr float PRESENT_LEAST_TMAG = 0.025f;
+bool sixteen; // the sixteen are what is read (tmag_begin), not the serial board
+void set_present(float v) { PRESENT_MT = sixteen ? fmaxf(v, PRESENT_LEAST_TMAG) : v; }
+// The least share a new round has in the readings the fit gets: 1 is all of it (no smoothing, the fit as it was).
+// Less averages weak readings over rounds (0.1: some ten of them, a tenth of a second behind), and the share
+// rises with the strongest reading to all of it at FAST_MT, MagLocator's way: a near magnet is followed at once.
+std::atomic<float> SMOOTH{1.0f};
+// ...and the same for the readings the FIT gets, which need not be the ones a magnet's presence is judged by: the
+// presence wants the noise gone (a low lever is only safe on well averaged readings), the fit wants the readings
+// new (averaged over sixteen rounds, the fit of a probe in the middle of the panel is a sixth of a second old;
+// its scatter is the tracker's to take out). 0: the same readings for both, as it was.
+std::atomic<float> QUICK{0.0f};
+std::atomic<float> FLOOR_MM{0.0f}; // a fit lower than this is refused: the glass is in the way there (0: no floor)
+// Where the probe is on the picture, and how high over the glass. The desktop's calibration makes these
+// (desk/calibrate.py, handed over in the `fit` file); as they start, the picture's top is at the panel's
+// left edge, nothing is calibrated, and the glass is 10 mm in front of the sensors.
+std::atomic<float> MAP[6] = {0.0f, 0.8f, 67.0f, 0.8f, 0.0f, 79.5f}; // pixel x = M0 x + M1 y + M2, pixel y = M3 x + M4 y + M5
+std::atomic<float> PLANE[3] = {10.0f, 0.0f, 0.0f};                  // the glass: z = P0 + P1 x + P2 y
+// The sixteen's locator (Testolomew's: the one there is), and the probe over time: its tracker (locator.track; magfit/
+// MagTracker.cpp), which the locator tells about every round. It is what the pointer and the light follow: a Kalman
+// filter through the fits (one that cannot be right is left out, a gap of a few rounds is coasted through), the probe's
+// point `tip` mm down the shaft from the magnet, the CURSOR on the glass either straight under that point or where the
+// shaft points ("aim"), steadied by a "1 euro" filter whose pace falls off smoothly with the point's height over the
+// glass, and held still at rest by a lock whose band is the scatter it measures itself. Every lever of it is
+// Testolomew's, by its menu's names (TRACK, below); MagTracker.h says what each does and why.
+MagLocator &locator = MagLocator::getInstance();
+std::mutex levers_lock; // guards `locator` and `magArray`: the fit's thread holds it for its round, a lever while it is set
+void track_defaults() {
+  // Testolomew's own, but for three: no tip (the magnet itself; Testolomew's own probe's is 6.7 mm) and the cursor
+  // straight under the point, as the pointer was before there was a tracker here: "aim" wants the probe's tip length,
+  // which is the probe's to say.
+  locator.tipOffsetMm = 0;
+  magTrackInit(&locator.track, locator.boardZ, 0.0f);
+  locator.track.cursorMode = MAGCURSOR_UNDER;
+  // ...and the rest lock's band, 2 of its sigmas where Testolomew has 3. On the recorded session of 16:05 (a hundred
+  // rounds a second of the real sensors, replayed, through the fit as it was before the locator): 3 held a resting
+  // cursor to 0.09 pixel but ran 2.4 pixels, 57 ms, behind a moving one; 2 holds it to 0.21 and runs 0.2 pixel, 4 ms, behind.
+  locator.track.restBandSigma = 2.0f;
+  locator.fitMaxChi = MAGLOC_FIT_MAX_CHI, locator.steadyFit = false, locator.steadyIterations = MAGLOC_STEADY_ITERATIONS, locator.speedJitterK = MAGLOC_SPEED_JITTER_K; // the locator's own levers of that page
+}
+// A lever a program on the board sets by its name: the tracking's (TRACK, below) and the light's (GLOW, further down).
+struct Lever {
+  const char *name;
+  enum { NUMBER, CHOICE, TOGGLE } kind;
+  void *at; // a float, an int or a bool
+  float lo, hi, step;
+  const char *const *words;
+};
+const char *const OFF_ON_WORDS[] = {"off", "on"};
+// "NAME=VALUE", "NAME=+", "NAME=-" (a step: a number stops at its ends, a choice goes round)
+void lever_set(const Lever *table, size_t count, const char *line) {
+  const char *eq = strchr(line, '=');
+  if (!eq) return;
+  const int way = !strcmp(eq + 1, "+") ? 1 : !strcmp(eq + 1, "-") ? -1 : 0;
+  for (const Lever *l = table; l < table + count; l++) {
+    if (strlen(l->name) != (size_t)(eq - line) || strncmp(l->name, line, eq - line)) continue;
+    if (l->kind == Lever::NUMBER) {
+      const float v = way ? roundf(*(float *)l->at / l->step + way) * l->step : (float)atof(eq + 1);
+      *(float *)l->at = fminf(l->hi, fmaxf(l->lo, v));
+    } else if (l->kind == Lever::CHOICE) {
+      const int n = (int)l->hi + 1;
+      int v = way ? (*(int *)l->at + way + n) % n : -1;
+      for (int w = 0; w < n && !way; w++)
+        if (!strcmp(eq + 1, l->words[w])) v = w;
+      if (v >= 0) *(int *)l->at = v;
+    } else *(bool *)l->at = way ? !*(bool *)l->at : !strcmp(eq + 1, "on");
+  }
+}
+// "name=value # its least, its most, its step" or "name=value # every word it can be", a line a lever: the Settings app makes a slider of each
+void lever_list(const Lever *table, size_t count, FILE *to) {
+  for (const Lever *l = table; l < table + count; l++) {
+    if (l->kind == Lever::NUMBER) fprintf(to, "%s=%g # %g %g %g\n", l->name, roundf(*(float *)l->at / l->step) * l->step, l->lo, l->hi, l->step);
+    else {
+      const char *const *words = l->kind == Lever::CHOICE ? l->words : OFF_ON_WORDS;
+      fprintf(to, "%s=%s #", l->name, words[l->kind == Lever::CHOICE ? *(int *)l->at : (int)*(bool *)l->at]);
+      for (int w = 0; w <= (l->kind == Lever::CHOICE ? (int)l->hi : 1); w++) fprintf(to, " %s", words[w]);
+      fputc('\n', to);
+    }
+  }
+}
+const char *const CURSOR_WORDS[] = {"under", "aim"};
+static_assert(sizeof(MagCursorMode) == sizeof(int), "the cursor's lever takes the tracker's mode for an int");
+float presence_lever; // PRESENT_MT as the tracking page's "presence" (a plain number for the table; track_say and fit_track_list keep the two the same)
+float surface_lever;  // ...and its "surface": the glass over the sensors at the middle, as the locator has it (boardZ). Set, it is the plane's (plane=); a map of taps keeps its own
+const Lever TRACK[] = { // Testolomew's tracking page (src/apps/SettingsMenu.cpp; desk/testolomew.menu), its names, ranges and steps, less its 3D view's levers
+    {"tracker_on", Lever::TOGGLE, &locator.track.enabled},
+    {"cursor", Lever::CHOICE, &locator.track.cursorMode, 0, 1, 1, CURSOR_WORDS},
+    {"surface", Lever::NUMBER, &surface_lever, 0.0f, 60.0f, 0.5f},
+    {"tip", Lever::NUMBER, &locator.tipOffsetMm, 0.0f, 60.0f, 0.5f}, // (the locator's: it hands it to its tracker every round)
+    {"reach", Lever::NUMBER, &locator.track.maxReachMm, 0.0f, 100.0f, 5.0f},
+    {"accel", Lever::NUMBER, &locator.track.accelSigma, 250.0f, 20000.0f, 250.0f},
+    {"rest_jitter", Lever::NUMBER, &locator.speedJitterK, 0.0f, 3.0f, 0.1f}, // how much of the fit's own bar is taken out of the speed the readings' smoothing follows
+    {"smoothing", Lever::TOGGLE, &locator.track.smooth},
+    {"cursor_hz", Lever::NUMBER, &locator.track.oneEuroMinCutoff, 0.1f, 5.0f, 0.1f},
+    {"cursor_beta", Lever::NUMBER, &locator.track.oneEuroBeta, 0.0f, 2.0f, 0.02f},
+    {"height_hz", Lever::NUMBER, &locator.track.heightMinCutoff, 0.1f, 5.0f, 0.1f},
+    {"height_beta", Lever::NUMBER, &locator.track.heightBeta, 0.0f, 2.0f, 0.02f},
+    {"hz_halved_at", Lever::NUMBER, &locator.track.hzHalfMm, 0.0f, 150.0f, 5.0f},
+    {"beta_halved_at", Lever::NUMBER, &locator.track.betaHalfMm, 0.0f, 150.0f, 5.0f},
+    {"rest_lock", Lever::TOGGLE, &locator.track.restLock},
+    {"rest_band", Lever::NUMBER, &locator.track.restBandSigma, 1.0f, 6.0f, 0.5f},
+    {"shaft_hz", Lever::NUMBER, &locator.track.shaftMinCutoff, 0.1f, 5.0f, 0.1f},
+    {"shaft_beta", Lever::NUMBER, &locator.track.shaftBeta, 0.0f, 10.0f, 0.25f},
+    {"floor", Lever::NUMBER, &locator.track.sigmaFloorMm, 0.1f, 3.0f, 0.1f},
+    {"gate", Lever::NUMBER, &locator.track.gate, 2.0f, 8.0f, 0.5f},
+    {"presence", Lever::NUMBER, &presence_lever, PRESENT_LEAST_TMAG, 0.20f, 0.005f}, // (Testolomew's goes down to 0.005: not on these sensors, PRESENT_LEAST_TMAG)
+    {"fit_chi", Lever::NUMBER, &locator.fitMaxChi, 1.0f, 6.0f, 0.5f}, // the fit's acceptance: its residuals over the sensors' own errors
+    {"far_hold", Lever::NUMBER, &locator.track.roughHoldS, 0.5f, 10.0f, 0.5f},
+    {"fit_load", Lever::TOGGLE, &locator.steadyFit},                          // on: "steady", exactly fit_iters iterations every round; off: "burst", what each round costs
+    {"fit_iters", Lever::NUMBER, &locator.steadyIterations, 2.0f, 16.0f, 1.0f},
+};
+void glass_set();
+void track_say(const char *line) { // "NAME=VALUE", "NAME=+", "NAME=-", "defaults"
+  std::lock_guard<std::mutex> held_lock(levers_lock);
+  presence_lever = PRESENT_MT, surface_lever = locator.boardZ;
+  if (!strcmp(line, "defaults")) track_defaults();
+  else lever_set(TRACK, sizeof TRACK / sizeof *TRACK, line);
+  if (presence_lever != PRESENT_MT) set_present(presence_lever);
+  if (surface_lever != locator.boardZ) PLANE[0] = surface_lever, glass_set();
+}
+std::atomic<float> PINNED{0.0f}; // the magnet's strength, held at this and not learned (0: the serial board's fit learns it from the good near fits; the sixteen's is free)
+std::atomic<bool> ask_zero{false}, ask_learn{false};
+int SEEN_BY = 1; // the serial board's fit: this many sensors must read the lever's field for a magnet to be there (2 for the sixteen while they had this fit, which check_tmag still sets them against)
+// With no magnet there the zero follows the readings, a thousandth of the way a round (ten seconds): a
+// TMAG's rest reading wanders by 0.003 mT in a minute, measured on 2026-12-12, and more as the panel warms.
+constexpr float ZERO_FOLLOW = 0.001f;
+std::atomic<int> log_rounds{0}; // "log N": the next N rounds of the TMAGs' readings go to the file tmag.log
+// The serial board's fit: a magnet that seems to be there, fits nothing and does not move for this long is the zero gone
+// wrong (taken with a magnet near, as at a start with the probe lying by the panel): a new zero is taken by itself.
+// (For the sixteen the locator has its own way with readings no fit explains: held half a minute, then followed.)
+// The sixteen: a magnet that IS fitted, but hangs still in the air for half a minute, is no probe in a hand either: one
+// left lying by the panel, or the image of one that was near when the zero was taken and has gone since (2026-12-12:
+// it held the pointer at one place, 26 mm over the glass, for as long as nobody was there). A new zero then, too.
+// (Hubba's own rule, kept beside the locator: Testolomew holds every zero under a fit that two sensors make for as
+// long as the fit lasts, and its boards keep a saved zero where Hubba takes one at every start.)
+constexpr int PARK_ROUNDS = 3000;   // thirty seconds
+constexpr float PARK_MM = 12.0f, PARK_MOVED_MM = 4.0f; // this far over the glass or more, and not moved this far
+constexpr int STUCK_ROUNDS = 300;   // three seconds of rounds
+constexpr float STEADY_MT = 0.10f;  // no reading has moved this much: five times a TMAG's noise
+
+std::mutex lock; // guards `shown`
+FitNow shown;
+std::string zero_trigger;
+
+Vec3 zero[MOST], zero_sum[MOST];
+int zero_left[MOST]; // rounds still to go into this sensor's zero (0: it has one). Each its own: a sensor wired later takes its zero then
+bool zero_begun;
+MagFitResult result;
+float held; // the magnet's strength, once measured
+
+uint64_t replay_us; // (a recording replayed, tools: its own time, set by the replayer, in the clock's place)
+uint64_t now_us() { return replay_us ? replay_us : std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch()).count(); }
+
+// The glass, for the locator: a height at the middle (its "surface", boardZ) and a MAP of how it runs elsewhere, not one
+// plane (Testolomew's SurfaceMap, compiled where it lies; its notes of 2026-09-28, Kevin then: "the reported height seems
+// to change across the surface"; here, 2026-12-12: "the z height doesn't read equally across the panel's surface"). The
+// calibration's rests, the point's x y z on each cross, are its taps ("taps=0", then a "tap=X Y Z" each): a plane from
+// three, a surface with a bow in it from six, held at its edge beyond the taps' box. It takes in a tilt, a bow, and the
+// fit's own height bias, which is not the same over a sensor as between the rows. With fewer than three taps the plane
+// of `plane=` stands (and the nominal level glass before any calibration), as the map of the panel's own four corners.
+constexpr int MOST_TAPS = 16;
+Vec3 taps[MOST_TAPS];
+int tap_count, glass_terms; // ...and what the taps made: 0 nothing (the plane of "plane=" stands), 3 their plane, 6 a surface with a bow
+void glass_set() { // (under levers_lock)
+  bool mapped = surfaceMapFit(&locator.surfaceMap, taps, tap_count);
+  // A surface with a bow in it only from taps that say something about the middle: along x and along y, each third
+  // of the taps' stretch must hold a tap. (2026-12-12, live for a quarter of an hour: Kevin left the calibration
+  // after six crosses, all six on the two rows of sensors. Six taps and six terms fit exactly, nothing held the
+  // curve across between the rows, and the map had the glass at 14.0 mm in the middle of the panel for 9.5 on the
+  // rows: a touch 4 mm up in the air there.) Without that, no map: the calibration's plane, which is the same taps.
+  for (int axis = 0; axis < 2 && mapped && locator.surfaceMap.terms > 3; axis++) {
+    float lo = 1e9f, hi = -1e9f;
+    for (int n = 0; n < tap_count; n++) lo = fminf(lo, axis ? taps[n].y : taps[n].x), hi = fmaxf(hi, axis ? taps[n].y : taps[n].x);
+    bool third[3] = {};
+    for (int n = 0; n < tap_count; n++) third[std::min(2, (int)(3 * ((axis ? taps[n].y : taps[n].x) - lo) / fmaxf(hi - lo, 1e-3f)))] = true;
+    mapped = third[0] && third[1] && third[2];
+  }
+  glass_terms = mapped ? locator.surfaceMap.terms : 0;
+  if (!mapped) {
+    Vec3 corner[4];
+    for (int n = 0; n < 4; n++) corner[n].x = n & 1 ? 100.0f : -100.0f, corner[n].y = n & 2 ? 84.0f : -84.0f, corner[n].z = PLANE[0] + PLANE[1] * corner[n].x + PLANE[2] * corner[n].y;
+    surfaceMapFit(&locator.surfaceMap, corner, 4);
+  }
+  locator.boardZ = surfaceMapCentreZ(&locator.surfaceMap);
+}
+
+// The glass, dense. The calibration's rests make a smooth bowl of what is not one: the fit reads the height low over each
+// row of sensors and high between and beyond them, and where the tip lands ran from 2.6 mm under that bowl to 3 mm over
+// it (2026-12-13: nine of Kevin's 58 landings made no press, with a touch at 2 mm). So the calibration has a second
+// step, the tip slid over all of the glass, and what the bowl is off by, at a grid of points, is added to the surface
+// the locator goes by (its surfaceAt: the tracker's height, and with it the touch and the light). Between the points it
+// is the four around, each by its nearness; beyond the grid, its edge. It comes as the rests do, in the `fit` file:
+//     grid=NX NY X0 Y0 STEP   a new one begun, beside the one in use: NX by NY points, the first at X0 Y0 mm, STEP apart
+//     g=IY IX V V V ...       its row IY from point IX on, mm (lines stay short: `say` takes 80 letters, the file 200)
+//     grid=on                 the new one in use, at one stroke: no round of the fit sees half of one
+//     grid=0                  none
+constexpr int GRID_MOST = 48;       // points a side at the most
+constexpr float GRID_MOST_MM = 6;   // no point adds more than this, either way (a figure gone wrong is not a hole in the glass)
+struct GlassGrid {
+  int nx = 0, ny = 0;
+  float x0 = 0, y0 = 0, step = 1, more[GRID_MOST][GRID_MOST] = {};
+};
+GlassGrid glass_grid, glass_coming; // the one in use (the locator's round reads it under levers_lock), and the one being handed over
+float glass_more(float x, float y) {
+  const GlassGrid &g = glass_grid;
+  if (g.nx < 2 || g.ny < 2) return 0;
+  const float fx = fminf(fmaxf((x - g.x0) / g.step, 0.0f), g.nx - 1.001f), fy = fminf(fmaxf((y - g.y0) / g.step, 0.0f), g.ny - 1.001f);
+  const int ix = (int)fx, iy = (int)fy;
+  const float ax = fx - ix, ay = fy - iy;
+  return (1 - ay) * ((1 - ax) * g.more[iy][ix] + ax * g.more[iy][ix + 1]) + ay * ((1 - ax) * g.more[iy + 1][ix] + ax * g.more[iy + 1][ix + 1]);
+}
+const bool glass_asked = (locator.surfaceMore = glass_more, true); // (the locator's surfaceAt asks it from here on)
+bool grid_say(const char *line) { // a line of the grid's, taken; any other, not
+  std::lock_guard<std::mutex> held_lock(levers_lock);
+  int nx, ny, iy, ix, used;
+  float x0, y0, step;
+  if (!strcmp(line, "grid=0")) glass_grid = GlassGrid{};
+  else if (!strcmp(line, "grid=on")) glass_grid = glass_coming;
+  else if (sscanf(line, "grid=%d %d %f %f %f", &nx, &ny, &x0, &y0, &step) == 5) {
+    glass_coming = GlassGrid{};
+    if (nx >= 2 && ny >= 2 && nx <= GRID_MOST && ny <= GRID_MOST && step > 0) glass_coming.nx = nx, glass_coming.ny = ny, glass_coming.x0 = x0, glass_coming.y0 = y0, glass_coming.step = step;
+  } else if (sscanf(line, "g=%d %d%n", &iy, &ix, &used) == 2) {
+    for (float v; iy >= 0 && iy < glass_coming.ny && ix >= 0 && ix < glass_coming.nx && sscanf(line += used, "%f%n", &v, &used) == 1; ix++)
+      glass_coming.more[iy][ix] = fminf(fmaxf(v, -GRID_MOST_MM), GRID_MOST_MM);
+  } else return false;
+  return true;
+}
+
+void lean_in_picture(FitNow &now) { // lx, ly of mx, my: through the map's turning and mirroring, less its scale
+  const float a = MAP[0], b = MAP[1], d = MAP[3], e = MAP[4], scale = sqrtf(fabsf(a * e - b * d));
+  now.lx = scale > 0 ? (a * now.mx + b * now.my) / scale : 0, now.ly = scale > 0 ? (d * now.mx + e * now.my) / scale : 0;
+}
+// A round begins: what was shown, with the round counted.
+FitNow round_begins(int sensors, int answering) {
+  static uint64_t counted_at = now_us();
+  static unsigned counted;
+  FitNow now;
+  {
+    std::lock_guard<std::mutex> held_lock(lock);
+    now = shown;
+  }
+  now.frames = true, now.rounds++, now.sensors = sensors, now.answering = answering;
+  if (const uint64_t t = now_us(); t - counted_at >= 1000000) now.rounds_per_s = (now.rounds - counted) * 1e6f / (t - counted_at), counted = now.rounds, counted_at = t;
+  return now;
+}
+
+// The serial board's fit. A round of readings in the fit's frame (mT), `use` saying which sensors have one.
+void fields_in(Vec3 *field, bool *use) {
+  FitNow now = round_begins(0, 0);
+  const float present_mt = PRESENT_MT;
+  if (ask_learn.exchange(false)) held = 0; // the next good near fits measure the strength again
+  if (const bool asked = ask_zero.exchange(false); !zero_begun || asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) { // at the start, and when asked for a new zero
+    zero_begun = true;
+    for (int n = 0; n < MOST; n++) zero_left[n] = ZERO_ROUNDS;
+  }
+  static bool was_present;
+  float strongest = 0;
+  int plain = 0, ready = 0, seen = 0; // sensors that read the magnet plainly; that have their zero; that read the lever's field (half of it once a magnet is there: MagLocator's PRESENT_LOW, so it does not flap at the edge)
+  for (int n = 0; n < SENSORS; n++) {
+    if (!use[n]) continue;
+    if (zero_left[n] > 0) { // this one's zero is still being taken: the mean of its next rounds
+      if (zero_left[n] == ZERO_ROUNDS) zero_sum[n] = {0, 0, 0};
+      zero_sum[n].x += field[n].x, zero_sum[n].y += field[n].y, zero_sum[n].z += field[n].z;
+      if (!--zero_left[n]) zero[n] = {zero_sum[n].x / ZERO_ROUNDS, zero_sum[n].y / ZERO_ROUNDS, zero_sum[n].z / ZERO_ROUNDS};
+      use[n] = false;
+      continue;
+    }
+    ready++;
+    field[n] = {field[n].x - zero[n].x, field[n].y - zero[n].y, field[n].z - zero[n].z};
+    if (!was_present) zero[n] = {zero[n].x + ZERO_FOLLOW * field[n].x, zero[n].y + ZERO_FOLLOW * field[n].y, zero[n].z + ZERO_FOLLOW * field[n].z};
+    strongest = fmaxf(strongest, sqrtf(field[n].x * field[n].x + field[n].y * field[n].y + field[n].z * field[n].z));
+  }
+  // The smoothing (SMOOTH and QUICK above): each sensor's reading is its old one moved toward the new by a share:
+  // `calm` for the readings the presence is judged by, `share` for the ones the fit gets.
+  static Vec3 smooth[MOST], quick[MOST];
+  static bool smoothed[MOST]; // (one that had no reading this round begins again)
+  const float calm = fminf(1.0f, fmaxf(SMOOTH.load(), strongest / FAST_MT)), share = fmaxf(calm, fminf(1.0f, QUICK.load()));
+  strongest = 0;
+  for (int n = 0; n < SENSORS; n++) {
+    if (!use[n]) {
+      smoothed[n] = false;
+      continue;
+    }
+    if (!smoothed[n]) smooth[n] = quick[n] = field[n], smoothed[n] = true;
+    smooth[n] = {smooth[n].x + calm * (field[n].x - smooth[n].x), smooth[n].y + calm * (field[n].y - smooth[n].y), smooth[n].z + calm * (field[n].z - smooth[n].z)};
+    quick[n] = {quick[n].x + share * (field[n].x - quick[n].x), quick[n].y + share * (field[n].y - quick[n].y), quick[n].z + share * (field[n].z - quick[n].z)};
+    field[n] = quick[n];
+    const float size = sqrtf(smooth[n].x * smooth[n].x + smooth[n].y * smooth[n].y + smooth[n].z * smooth[n].z);
+    strongest = size > strongest ? size : strongest, plain += size > present_mt, seen += size >= (was_present ? 0.5f : 1.0f) * present_mt;
+  }
+  if (!ready) now.zeroed = false, now.present = now.valid = false, result = {};
+  else {
+    now.zeroed = true, now.present = was_present = seen >= SEEN_BY, now.valid = false;
+    if (!now.present) result = {};
+    else {
+      const uint64_t t0 = now_us();
+      // With enough sensors reading it plainly the readings pin the strength themselves: no
+      // hint, and a good answer measures the magnet. With fewer, the held strength is the hint.
+      const bool free_fit = plain >= LEARN_MIN_SENSORS;
+      const float pinned = PINNED;
+      if (pinned > 0) held = pinned; // (the calibration's: one magnet, measured at several places; a run of fits by one sensor does not move it)
+      bool good = magFitSolveStep(PLACE, field, use, SENSORS, MAX_MISFIT, &result, 0, nullptr, free_fit ? 0.0f : held);
+      if (result.coldStage == 0 && result.signal > 0 && result.strength > 0) {
+        const float bar = sqrtf(result.sigma.x * result.sigma.x + result.sigma.y * result.sigma.y + result.sigma.z * result.sigma.z);
+        if (pinned <= 0 && good && free_fit && result.residual / result.signal < LEARN_MAX_MISFIT && bar < LEARN_MAX_ERROR_MM && result.position.z < LEARN_MAX_HEIGHT_MM)
+          held = held > 0 ? held + LEARN_SHARE * (result.strength - held) : result.strength;
+        if (held > 0) good = magFitRefineKnownStrength(PLACE, field, use, SENSORS, MAX_MISFIT, held, &result, nullptr, nullptr, 0.0f, REFINE_ITERATIONS);
+      }
+      now.fit_us = now_us() - t0, now.fit_us_most = now.fit_us > now.fit_us_most ? now.fit_us : now.fit_us_most, now.fits++;
+      if (result.coldStage == 0) { // (a cold start is still in its slices otherwise: the next round carries on)
+        now.error_mm = sqrtf(result.sigma.x * result.sigma.x + result.sigma.y * result.sigma.y + result.sigma.z * result.sigma.z);
+        now.valid = good && now.error_mm < MAX_ERROR_MM && result.position.z >= FLOOR_MM;
+        now.x = result.position.x, now.y = result.position.y, now.z = result.position.z;
+        now.strength = result.strength, now.misfit = result.signal > 0 ? result.residual / result.signal : 0;
+        now.px = MAP[0] * now.x + MAP[1] * now.y + MAP[2], now.py = MAP[3] * now.x + MAP[4] * now.y + MAP[5]; // (the magnet as each round has it: no tracker here)
+        now.height_mm = now.z - (PLANE[0] + PLANE[1] * now.x + PLANE[2] * now.y);
+        now.mx = result.moment.x / result.strength, now.my = result.moment.y / result.strength, now.mz = result.moment.z / result.strength, lean_in_picture(now);
+      }
+    }
+  }
+  now.tracking = now.present && now.valid;
+  static Vec3 stuck[MOST];
+  static int stuck_rounds;
+  if (now.present && !now.valid) {
+    bool moved = !stuck_rounds;
+    for (int n = 0; n < SENSORS && !moved; n++)
+      moved = use[n] && (fabsf(field[n].x - stuck[n].x) > STEADY_MT || fabsf(field[n].y - stuck[n].y) > STEADY_MT || fabsf(field[n].z - stuck[n].z) > STEADY_MT);
+    if (moved) memcpy(stuck, field, sizeof stuck), stuck_rounds = 1;
+    else if (++stuck_rounds > STUCK_ROUNDS) ask_zero = true, stuck_rounds = 0;
+  } else stuck_rounds = 0;
+  now.presence = fminf(1.0f, fmaxf(0.0f, strongest / present_mt - 0.5f));
+  now.held = held, now.present_mt = present_mt, now.smooth = SMOOTH, now.floor_mm = FLOOR_MM;
+  std::lock_guard<std::mutex> held_lock(lock);
+  shown = now;
+}
+
+// A round from the magnetometer board.
+void round_in(const MmcRound &round) {
+  Vec3 field[MOST];
+  bool use[MOST];
+  for (int n = 0; n < SENSORS; n++) {
+    use[n] = (round.mask >> n & 1) && !mmcRoundAllZero(round.raw[n]);
+    float x, y, z;
+    mmc56x3DecodeBytes(round.raw[n], &x, &y, &z);
+    field[n] = {-x, -y, z};
+  }
+  fields_in(field, use);
+}
+
+void on_core(int core) {
+#ifdef __linux__
+  if (core >= 0) {
+    cpu_set_t set;
+    CPU_ZERO(&set);
+    CPU_SET(core, &set);
+    sched_setaffinity(0, sizeof set, &set);
+  }
+#else
+  (void)core;
+#endif
+}
+
+// ---- the sixteen TMAG5273s (tmag.h) ----
+// The fit's frame for them: millimetres from the middle of the panel SEEN FROM THE FRONT, x to
+// the right, y up, z out of the display toward the magnet (the solver looks only on that side
+// of the sensors, which lie in z = 0 behind the panel). tmag_pins.h has the places and turns
+// in its view of the back: that frame turned half round about y, so x and z change sign.
+// (That view is the back's mirror image, as tmag_pins.h says, so this frame is the front's
+// mirrored. Nothing here minds: the calibration's map takes it to the picture either way.)
+tmag::Board tmag_board;
+tmag::Model tmag_model;
+// The tilt sensor's lines: the board's, or (anywhere else) none, unless a check puts a chip made of software there.
+tilt::BoardPins tilt_pins(tmag_board);
+tilt::Nothing tilt_nothing;
+tilt::Pins *tilt_model = &tilt_nothing;
+tilt::Now tilt_now;
+bool tmag_real;
+float model_offset[tmag::N][3]; // what each made-up sensor reads with no magnet, mT, its own axes
+
+void model_field(int n, const Vec3 *magnet, Vec3 moment) { // into the made-up sensor n, as counts
+  const Vec3 b = magnet ? magFitDipoleField(PLACE[n], *magnet, moment) : Vec3{0, 0, 0};
+  const float back[3] = {-b.x, b.y, -b.z};
+  float own[3];
+  tmag::to_sensor(back, tmag::TURN[n], own);
+  tmag::Model::Sensor &s = tmag_model.sensor[n];
+  s.x = (int16_t)lroundf((own[0] + model_offset[n][0]) * 32768 / 40), s.y = (int16_t)lroundf((own[1] + model_offset[n][1]) * 32768 / 40);
+  s.z = (int16_t)lroundf((own[2] + model_offset[n][2]) * 32768 / 40);
+}
+
+void write_table(const tmag::Array &array, const float last[tmag::N][3], int khz) {
+  const char *dir = getenv("HUBBA_RUN");
+  const std::string path = std::string(dir ? dir : "/run/hubba") + "/tmag";
+  // Kept from one writing to the next: what each line was doing (a change goes on the list under the table,
+  // with its time), and the counts a second ago (for readings and misses a second).
+  static std::string was[tmag::N];
+  static std::vector<std::pair<uint64_t, std::string>> changes;
+  static uint64_t counted_at;
+  static uint32_t fresh_was[tmag::N], missed_was[tmag::N];
+  static int fresh_s[tmag::N], missed_s[tmag::N];
+  const uint64_t now = now_us();
+  if (now - counted_at >= 1000000) {
+    for (int n = 0; n < tmag::N; n++) {
+      fresh_s[n] = (int)lround((array.fresh_n[n] - fresh_was[n]) * 1e6 / (now - counted_at)), missed_s[n] = (int)lround((array.missed_n[n] - missed_was[n]) * 1e6 / (now - counted_at));
+      fresh_was[n] = array.fresh_n[n], missed_was[n] = array.missed_n[n];
+    }
+    counted_at = now;
+  }
+  FILE *f = fopen((path + ".new").c_str(), "w");
+  if (!f) return; // (no such folder: Hubba makes it, on the board)
+  fprintf(f, "%d of %d TMAG5273 sensors answer (%s, clock %d kHz; the missing are looked for %s). Field in mT, each in its own axes.\n", __builtin_popcount(array.there),
+          tmag::N, tmag_real ? "on the board's pins" : "made of software", khz, array.there == tmag::ALL ? "once a second" : "ten times a second");
+  if (array.clock_high || array.clock_low)
+    fprintf(f, "THE CLOCK (pad %d, %s) STAYS %s WHEN DRIVEN %s: joined to %s. No sensor can answer.\n", tmag::pad_of(tmag::SCL), tmag::SCL.header, array.clock_high ? "HIGH" : "LOW",
+            array.clock_high ? "LOW" : "HIGH", array.clock_high ? "3V3 or 5 V" : "ground");
+  for (int n = 0; n < tmag::N; n++) {
+    const bool there = array.there >> n & 1;
+    char words[200] = "answers";
+    if (!there) array.describe(n, words, sizeof words);
+    if (was[n] != words) {
+      if (!was[n].empty()) changes.push_back({now, "S" + std::to_string(n + 1) + " " + (there ? "ANSWERS" : std::string(was[n] == "answers" ? "NO LONGER ANSWERS: " : "still no answer, now: ") + words) + "   (before: " + was[n] + ")"});
+      if (changes.size() > 12) changes.erase(changes.begin());
+      was[n] = words;
+    }
+    fprintf(f, "S%-2d  pad %2d  %s  ", n + 1, tmag::pad_of(tmag::SDA[n]), tmag::SDA[n].header);
+    if (there)
+      fprintf(f, "answers at 0x%02X  x %8.3f  y %8.3f  z %8.3f  |B| %7.3f   %3d readings/s, %d missed/s, found %u time%s\n", array.address[n], last[n][0], last[n][1], last[n][2],
+              sqrtf(last[n][0] * last[n][0] + last[n][1] * last[n][1] + last[n][2] * last[n][2]), fresh_s[n], missed_s[n], array.found_n[n], array.found_n[n] == 1 ? "" : "s");
+    else fprintf(f, "NO: %s%s\n", words, array.found_n[n] ? "  (it has answered before)" : "");
+  }
+  if (!changes.empty()) fprintf(f, "\nchanges, the newest first:\n");
+  for (size_t k = changes.size(); k--;) fprintf(f, "%5llu s ago  %s\n", (unsigned long long)((now - changes[k].first) / 1000000), changes[k].second.c_str());
+  fclose(f);
+  rename((path + ".new").c_str(), path.c_str());
+}
+
+// ---- the probe's light ----
+// Testolomew's cursor on the breadboard's LEDs (probeled/ProbeLeds.cpp, compiled as it is but for room for more
+// LEDs), with the picture as the breadboard: a "hole" is CELL x CELL pixels (2.5 mm, as a breadboard's holes
+// are 2.54 apart), the rows run down the picture. Every pixel its own LED took 2.4 ms a round on the board
+// (2026-12-12); the cells a quarter of it. The fit's thread renders it each round; desk.h lays it over the
+// X screen in place of the arrow.
+constexpr int CELL = 2, GW = (FIT_W + CELL - 1) / CELL, GH = (FIT_H + CELL - 1) / CELL;
+constexpr float PIXEL_MM = 1.25f, ROW_MM = 2.54f; // the panel's pitch; a breadboard row, the renderer's unit along
+static_assert(GW * GH <= PROBELED_MAX, "the Makefile's copy of ProbeLeds.h has room for fewer cells than the picture has");
+LedLayout glow_layout;
+ProbeLedFrame glow_frame;
+ProbeLedStyle glow_style;
+bool glow_on = true;
+std::mutex glow_lock;         // guards the four above and the three below
+uint8_t glow_cells[GW * GH * 4]; // each cell: red, green, blue as picture values, and how much of it (what desk.h takes is these as pixels with the sparkles over them: fit_glow)
+std::atomic<unsigned> glow_version; // counts the rounds in which a cell changed
+bool glow_lit;
+
+// ---- The sparkles: Hubba's own, about a pixel each ----
+// Testolomew's renderer flashes whole cells of its grid, here two pixels by two, every one to the same brightness, in
+// the same near-white, for the light's one fade. Kevin, 2026-12-13: "make sparkles more random with a gaussian
+// distribution. Make the size (right now they're all 4 pixels and they should be roughly 1), brightness, tint, fade
+// times, falloff all be randomly assigned within some range and make a submenu to change those. default to 1-4 (mostly
+// 1 and bright)". So the renderer is told no sparkle (glow_round), and these are laid over its cells where the cells
+// become pixels. WHERE and HOW OFTEN one is born stays the renderer's rule (any cell of the glow, three in a hundred of
+// them a round at sparkle 1, more by what "sparkle by" names), so "sparkle", "sparkle by" and "speed scale" mean what
+// they did; it lands on one of that cell's pixels. WHAT each one is, is drawn at its birth: for each of five things one
+// lever says what most are and another what the fewest are, and the draw is one side of a bell from the first toward
+// the second (either may be the larger: most at 1 pixel and the fewest at 4, most at full brightness and the fewest at
+// three tenths).
+struct SparkRange {
+  float most, fewest;
+};
+SparkRange spark_size, spark_bright, spark_tint, spark_fade, spark_falloff; // pixels across; of the light's "bright"; how much of a hue of its own is in its white; seconds to fall to 1/e; the power its light falls off by, out from its middle (glow_defaults has the values)
+constexpr float SPARK_BELL = 2.5f; // the fewest are this many of the bell's widths from the most: one draw in eighty is that far out, and is taken for it
+constexpr int SPARKS = 4096, SPARK_ACROSS_MOST = 6; // alive at once at the most (the bound on this work and on its light: were each one pixel, a fifth of the panel); the widest one
+struct Spark {
+  uint8_t x, y, across, r, g, b; // its middle pixel; how many pixels across; its colour (linear light)
+  uint8_t fall[13];              // its light so far from its middle, of 255, by the pixels across times themselves plus the pixels down times themselves: worked out once, at its birth
+  float level, rate, falloff;    // how bright its middle is now, linear, of 1; one over its fade's seconds; the power fall[] was made by
+};
+static_assert(SPARK_ACROSS_MOST <= 6, "fall[] holds a sparkle's light to 3.5 pixels from its middle and no further");
+Spark sparks[SPARKS];
+int spark_count;
+std::minstd_rand spark_dice;
+// One draw. `whole`: in whole steps from `most`, each as wide a share of the way as any other (1 to 4: six in ten are
+// 1, three are 2, one is 3, one in eighty 4).
+float spark_draw(const SparkRange &of, bool whole = false) {
+  static std::normal_distribution<float> bell;
+  const float part = fminf(1.0f, fabsf(bell(spark_dice)) / SPARK_BELL), span = of.fewest - of.most;
+  return of.most + (whole ? copysignf(floorf(fabsf(span) * part), span) : span * part);
+}
+void spark_born(int x, int y, float peak) { // at that pixel, the light's "bright" being `peak`; none when there are SPARKS of them
+  if (spark_count == SPARKS) return;
+  Spark &s = sparks[spark_count++];
+  s.x = (uint8_t)x, s.y = (uint8_t)y, s.across = (uint8_t)fminf(fmaxf(spark_draw(spark_size, true), 1), SPARK_ACROSS_MOST);
+  s.level = peak * spark_draw(spark_bright), s.rate = 1 / fmaxf(spark_draw(spark_fade), 0.01f), s.falloff = spark_draw(spark_falloff);
+  s.fall[0] = 255;
+  for (int d2 = 1; d2 < 13 && s.across > 1; d2++) {
+    const float out = sqrtf((float)d2) / (s.across / 2.0f + 0.5f);
+    s.fall[d2] = out >= 1 ? 0 : (uint8_t)(255 * powf(1 - out, s.falloff) + 0.5f);
+  }
+  const float tint = spark_draw(spark_tint);
+  uint8_t hue[3];
+  probeLedHue((float)(spark_dice() % 360), 1.0f, hue, hue + 1, hue + 2);
+  s.r = (uint8_t)(255 - tint * (255 - hue[0])), s.g = (uint8_t)(255 - tint * (255 - hue[1])), s.b = (uint8_t)(255 - tint * (255 - hue[2]));
+}
+// Each dt seconds on; the ones gone dark, gone. (Not expf, nor a power and a root for every pixel of every one at every
+// round, as it first was: with 4096 of them alive that was 5 ms of the board's round. A round's fading is a few
+// hundredths of a fade, where this fraction is expf to four places; over a long gap it only fades a little slower.)
+void sparks_fade(float dt) {
+  for (int n = 0; n < spark_count;) {
+    const float x = dt * sparks[n].rate;
+    sparks[n].level /= 1 + x + 0.5f * x * x;
+    if (sparks[n].level < 0.004f) sparks[n] = sparks[--spark_count];
+    else n++;
+  }
+}
+// Each over the light's picture (FIT_W by FIT_H: red, green, blue as picture values, and how much of it), wherever it
+// is the brighter of the two. One across is its middle pixel alone; a wider one falls off from the middle to nothing
+// half a pixel past its edge.
+void sparks_over(uint8_t *rgba, const uint8_t curve[256]) {
+  for (const Spark *s = sparks; s < sparks + spark_count; s++)
+    for (int reach = s->across / 2, dy = -reach; dy <= reach; dy++)
+      for (int dx = -reach; dx <= reach; dx++) {
+        const int x = s->x + dx, y = s->y + dy, d2 = dx * dx + dy * dy;
+        if (x < 0 || y < 0 || x >= FIT_W || y >= FIT_H || d2 > 12 || !s->fall[d2]) continue;
+        const uint8_t much = curve[(int)(fminf(s->level * s->fall[d2] * (1 / 255.0f), 1.0f) * 255 + 0.5f)];
+        if (uint8_t *p = rgba + (y * FIT_W + x) * 4; much && much >= p[3]) p[0] = curve[s->r], p[1] = curve[s->g], p[2] = curve[s->b], p[3] = much;
+      }
+}
+const uint8_t *glow_curve() { // a linear light as the picture value that shows it (the panel's gamma, near enough: 2.2)
+  static uint8_t curve[256];
+  static const bool made = [] {
+    for (int v = 0; v < 256; v++) curve[v] = (uint8_t)(255 * powf(v / 255.0f, 1 / 2.2f) + 0.5f);
+    return true;
+  }();
+  return (void)made, curve;
+}
+
+float glow_speed = 1; // how many times the probe's own speed the light is told (the lever "speed_scale"): everything of it that goes by speed, the spot's width, the brightness and the sparkle, comes that much sooner. Kevin, 2026-12-13: "a speed setting in the sparkle and spot by menus that controls the scaling"
+void glow_defaults() {
+  probeLedDefaultStyle(&glow_style); // Testolomew's own: the height scheme, a comet by speed, a ring at a touch
+  // Two that differ, for a cursor over a picture and not on dark LEDs: the scheme's colour at the glass too (white there
+  // is not seen on a white window), and a spot of one hole with its neighbours faint (a fifth of that is one cell alone).
+  glow_style.onBoard = PROBELED_ONBOARD_COLOR, glow_style.spot = 1.0f;
+  spark_size = {1, 4}, spark_bright = {1, 0.3f}, spark_tint = {0.25f, 1}, spark_fade = {0.15f, 0.6f}, spark_falloff = {1, 3}; // (Kevin's "1-4 (mostly 1 and bright)"; the tint and the fade begin at what the renderer's sparkles had)
+}
+void glow_begin() {
+  for (int y = 0; y < GH; y++)
+    for (int x = 0; x < GW; x++) {
+      const int i = glow_layout.count++;
+      glow_layout.along[i] = 1 + (y * CELL + (CELL - 1) / 2.0f) * PIXEL_MM / ROW_MM, glow_layout.acrossMm[i] = (x * CELL + (CELL - 1) / 2.0f - (FIT_W - 1) / 2.0f) * PIXEL_MM;
+      glow_layout.kind[i] = PROBELED_HOLE, glow_layout.row[i] = 0, glow_layout.hole[i] = 0;
+    }
+  glow_defaults(), probeLedClear(&glow_frame, glow_layout.count);
+}
+// The light's work is bounded: it is done in the fit's own thread, between two rounds of the sensors 10 ms apart, and
+// with the spot as wide as the levers now let it be (the Makefile's limits, 2026-12-13) one round of it is every cell
+// of the panel some ten times over: 12 ms on the board with every lever at its end and the wand at 1.5 m/s, 5 ms with
+// "spot by speed" alone at 40 (probe/glowcost.cpp; 0.8 to 1.8 ms with Kevin's own values that day). So a round that
+// took GLOW_SHARE_MS or more is followed by as many rounds without one as it took of those, nine at the most: the light
+// then moves 33 or 20 times a second and not 100, and takes a quarter of this thread at the most. Under that, as ever.
+constexpr float GLOW_SHARE_MS = 2.5f;
+constexpr int glow_rest(float took_ms) { return took_ms < GLOW_SHARE_MS ? 0 : took_ms >= 9 * GLOW_SHARE_MS ? 9 : (int)(took_ms / GLOW_SHARE_MS); }
+static_assert(glow_rest(0.8f) == 0 && glow_rest(1.8f) == 0 && glow_rest(2.5f) == 1 && glow_rest(5.4f) == 2 && glow_rest(12.4f) == 4 && glow_rest(1000) == 9, "the light's rest after a long round");
+// One round of it: the cursor from the fit as it is now, dt seconds after the last.
+void glow_round(float dt) {
+  static int rest;     // the rounds still to go without the light's work
+  static float owed_s; // ...and the time they were, which the next one that is done is told
+  if (rest > 0) {
+    rest--, owed_s += dt;
+    return;
+  }
+  dt += owed_s, owed_s = 0;
+  const auto began = std::chrono::steady_clock::now();
+  const uint8_t *const curve = glow_curve();
+  ProbeLedInput in = {};
+  const auto at_pixel = [](Vec3 p, float *along, float *across) { // the fit's x, y -> the renderer's rows down the picture and millimetres across it
+    const float px = MAP[0] * p.x + MAP[1] * p.y + MAP[2], py = MAP[3] * p.x + MAP[4] * p.y + MAP[5];
+    *along = 1 + py * PIXEL_MM / ROW_MM, *across = (px - (FIT_W - 1) / 2.0f) * PIXEL_MM;
+  };
+  const FitNow f = fit_now();
+  std::lock_guard<std::mutex> held_lock(glow_lock);
+  {
+    std::lock_guard<std::mutex> track_lock(levers_lock);
+    if (glow_on && f.frames && !f.in_holder && locator.track.state != MAGTRACK_NONE) { // the tracker's states are the renderer's own (lying in its holder the probe has no light: the locator tracks it there all the same; Kevin, 2026-12-20: "it still keeps a cursor there when it's in the holder")
+      in.state = locator.track.state == MAGTRACK_TRACKING ? PROBELED_TRACKING : locator.track.state == MAGTRACK_COASTING ? PROBELED_COASTING : PROBELED_ROUGH;
+      in.confidence = 1, in.presence = f.presence;
+      at_pixel(locator.track.cursor, &in.along, &in.acrossMm);
+      in.sigmaAcrossMm = locator.track.cursorSigmaMm, in.sigmaRows = in.sigmaAcrossMm / ROW_MM;
+      in.heightMm = fmaxf(locator.track.heightMm, 0.0f), in.tiltDeg = locator.track.tiltDeg;
+      in.aimDeg = atan2f(MAP[0] * locator.track.shaft.x + MAP[1] * locator.track.shaft.y, MAP[3] * locator.track.shaft.x + MAP[4] * locator.track.shaft.y) * 57.29578f; // which way it leans, round the picture
+      in.speedMmS = glow_speed * hypotf(locator.track.velocity.x, locator.track.velocity.y);
+      if (locator.track.cursorMode == MAGCURSOR_POINTED && locator.track.reachMm > 1) in.haveUnder = true, at_pixel(locator.track.tip, &in.underAlong, &in.underAcrossMm); // the cursor is where the probe points: the point itself is elsewhere (the tail runs back to it)
+    }
+  }
+  if (in.state == PROBELED_NONE && !glow_lit) return; // dark, and nothing to light: no work (it was half a millisecond a round, a twentieth of this core, with nobody at the panel)
+  ProbeLedStyle style = glow_style;
+  style.sparkle = 0; // (the sparkles are Hubba's own, below)
+  probeLedRender(&glow_layout, &in, &style, dt, &glow_frame);
+  bool lit = false, changed = false;
+  int glowing = 0; // the cells a sparkle may be born in (the renderer's own rule: lit at all)
+  for (int i = 0; i < glow_layout.count; i++) {
+    glowing += glow_frame.target[i] >= 0.02f;
+    float level;
+    uint8_t r, g, b;
+    probeLedShown(&glow_frame, i, &level, &r, &g, &b);
+    const uint8_t cell[4] = {curve[r], curve[g], curve[b], level < 0.004f ? (uint8_t)0 : curve[level >= 1 ? 255 : (int)(level * 255 + 0.5f)]};
+    lit |= cell[3] != 0, changed |= memcmp(glow_cells + 4 * i, cell, cell[3] ? 4 : 0) || glow_cells[4 * i + 3] != cell[3];
+    memcpy(glow_cells + 4 * i, cell, 4);
+  }
+  const bool sparks_were = spark_count > 0;
+  sparks_fade(dt);
+  if (glow_style.sparkle > 0 && in.state != PROBELED_NONE && glowing) { // the renderer's own odds, of a cell of the glow, a round
+    const int by = glow_style.sparkleBy; // (its dataOf, which it keeps to itself)
+    const float data = by == PROBELED_DATA_SURE ? 1 - in.confidence : by == PROBELED_DATA_HEIGHT ? in.heightMm / glow_style.liftFullMm : by == PROBELED_DATA_TILT ? in.tiltDeg / PROBELED_TILT_FULL_DEG : by == PROBELED_DATA_SPEED ? in.speedMmS / PROBELED_SPEED_FULL_MM_S : 0;
+    const float odds = fminf(1.0f, glow_style.sparkle * (by == PROBELED_DATA_NONE ? 1.0f : PROBELED_SPARKLE_FLOOR + (1 - PROBELED_SPARKLE_FLOOR) * fminf(1.0f, fmaxf(0.0f, data))) * 0.03f);
+    // No more of them than there is room for, and those from all over the glow: when more would be born than SPARKS
+    // holds, every cell's odds are less by as much, and the cells are gone through from another one every round. (At
+    // the full odds and in the cells' own order the ones born were all from the picture's top rows; in a fixed stride
+    // through the cells they stood in slanting lines. Both seen in pictures of sparkle 30 with every lever at its
+    // end, 2026-12-13.)
+    const float wanted = glowing * odds, room = SPARKS - spark_count;
+    const unsigned chance = (unsigned)(odds * (wanted > room ? room / wanted : 1.0f) * (float)spark_dice.max());
+    const int first = (int)(spark_dice() % glow_layout.count);
+    for (int part = 0; part < 2; part++) // (from `first` to the end, then from the beginning to it)
+      for (int i = part ? 0 : first, end = part ? first : glow_layout.count; i < end && spark_count < SPARKS; i++)
+        if (glow_frame.target[i] >= 0.02f && spark_dice() < chance) {
+          const unsigned dice = spark_dice();
+          spark_born(std::min(FIT_W - 1, i % GW * CELL + (int)(dice % CELL)), std::min(FIT_H - 1, i / GW * CELL + (int)(dice / CELL % CELL)), glow_style.peak);
+        }
+  }
+  if (changed || spark_count || sparks_were) glow_version++; // (sparks_were: the picture without the last of them)
+  glow_lit = lit || spark_count; // (the sparkles outlive the probe by their fades: the rounds go on until the last is dark)
+  rest = glow_rest(std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - began).count());
+}
+
+// The light's levers: Testolomew's, by its menu's names, ranges and steps (src/apps/SettingsMenu.cpp, the LEDs and
+// colours pages), and `on`, which is Hubba's.
+float glow_boost = 1; // the light over the screen's own brightness (the lever "boost": desk.h lays the light over the picture by it)
+const Lever GLOW[] = {
+    {"on", Lever::TOGGLE, &glow_on},
+    {"scheme", Lever::CHOICE, &glow_style.scheme, 0, PROBELED_SCHEME_COUNT - 1, 1, probeLedSchemeNames},
+    {"bright", Lever::NUMBER, &glow_style.peak, 0.05f, 1.0f, 0.05f},
+    {"boost", Lever::NUMBER, &glow_boost, 1.0f, 8.0f, 0.5f}, // Hubba's own (desk.h): how many times the screen's white the light may be; the panel's own brightness is the ceiling
+    {"spot", Lever::NUMBER, &glow_style.spot, 0.1f, 4.0f, 0.025f}, // (in fortieths since 2026-12-13, Testolomew's own being tenths. Kevin: "at 0.1 a lot of the effects don't seem to apply well, but 0.2 is too big")
+    {"spot_by_height", Lever::NUMBER, &glow_style.spotByHeight, 0.0f, 40.0f, 0.1f}, // (to 40, and the next: Testolomew's stop at 4. The spot itself may be four times as wide as Testolomew's widest: the Makefile, at the copy)
+    {"spot_by_speed", Lever::NUMBER, &glow_style.spotBySpeed, 0.0f, 40.0f, 0.1f},
+    {"speed_scale", Lever::NUMBER, &glow_speed, 0.1f, 20.0f, 0.1f}, // Hubba's own: glow_speed, above
+    {"error_width", Lever::NUMBER, &glow_style.errorWidth, 0.0f, 3.0f, 0.1f},
+    {"falloff", Lever::NUMBER, &glow_style.falloff, 0.3f, 3.0f, 0.1f},
+    {"full_peak", Lever::TOGGLE, &glow_style.fullPeak},
+    {"bloom", Lever::NUMBER, &glow_style.bloom, 0.0f, 1.0f, 0.1f},
+    {"sparkle", Lever::NUMBER, &glow_style.sparkle, 0.0f, 30.0f, 0.1f}, // (to 30: Testolomew's stops at 1, where three in a hundred of the lit LEDs twinkle at a frame. At 30 nine in ten do; at 33 the renderer's odds would be past what its number holds)
+    {"pulse", Lever::NUMBER, &glow_style.pulse, 0.0f, 1.0f, 0.1f},
+    {"fade", Lever::NUMBER, &glow_style.decayS, 0.05f, 2.0f, 0.05f},
+    {"touch_ring", Lever::TOGGLE, &glow_style.touchRing},
+    {"ring_repeat", Lever::TOGGLE, &glow_style.ringRepeat},
+    {"turns", Lever::NUMBER, &glow_style.hueTurns, 0.1f, 4.0f, 0.05f},
+    {"hue_start", Lever::NUMBER, &glow_style.hueStartDeg, 0.0f, 355.0f, 5.0f},
+    {"height_scale", Lever::NUMBER, &glow_style.liftFullMm, 5.0f, 150.0f, 1.0f},
+    {"on_board", Lever::CHOICE, &glow_style.onBoard, 0, PROBELED_ONBOARD_COUNT - 1, 1, probeLedOnBoardNames},
+    {"color_from", Lever::NUMBER, &glow_style.colourByMm, 0.0f, 100.0f, 0.5f},
+    {"bright_by", Lever::CHOICE, &glow_style.brightBy, 0, PROBELED_DATA_COUNT - 1, 1, probeLedDataNames},
+    {"bright_amount", Lever::NUMBER, &glow_style.brightAmount, -1.0f, 1.0f, 0.05f},
+    {"sparkle_by", Lever::CHOICE, &glow_style.sparkleBy, 0, PROBELED_DATA_COUNT - 1, 1, probeLedDataNames},
+    // Hubba's own sparkles ("The sparkles", above): of each thing, what most of them are, and "_to", what the fewest are
+    {"sparkle_size", Lever::NUMBER, &spark_size.most, 1.0f, SPARK_ACROSS_MOST, 1.0f},
+    {"sparkle_size_to", Lever::NUMBER, &spark_size.fewest, 1.0f, SPARK_ACROSS_MOST, 1.0f},
+    {"sparkle_bright", Lever::NUMBER, &spark_bright.most, 0.05f, 1.0f, 0.05f}, // (of the light's "bright": never over it)
+    {"sparkle_bright_to", Lever::NUMBER, &spark_bright.fewest, 0.05f, 1.0f, 0.05f},
+    {"sparkle_tint", Lever::NUMBER, &spark_tint.most, 0.0f, 1.0f, 0.05f},
+    {"sparkle_tint_to", Lever::NUMBER, &spark_tint.fewest, 0.0f, 1.0f, 0.05f},
+    {"sparkle_fade", Lever::NUMBER, &spark_fade.most, 0.05f, 2.0f, 0.05f},
+    {"sparkle_fade_to", Lever::NUMBER, &spark_fade.fewest, 0.05f, 2.0f, 0.05f},
+    {"sparkle_falloff", Lever::NUMBER, &spark_falloff.most, 0.3f, 3.0f, 0.1f},
+    {"sparkle_falloff_to", Lever::NUMBER, &spark_falloff.fewest, 0.3f, 3.0f, 0.1f},
+    {"tail", Lever::TOGGLE, &glow_style.tail}, // (with the cursor "aim": from the cursor back toward the probe's point)
+    {"tail_length", Lever::NUMBER, &glow_style.tailLength, 0.1f, 1.0f, 0.05f},
+    {"tail_bright", Lever::NUMBER, &glow_style.tailBright, 0.1f, 1.0f, 0.05f},
+    {"tail_hue", Lever::NUMBER, &glow_style.tailHueDeg, 0.0f, 355.0f, 5.0f},
+};
+void glow_say(const char *line) { // "NAME=VALUE", "NAME=+", "NAME=-", "defaults"
+  std::lock_guard<std::mutex> held_lock(glow_lock);
+  if (!strcmp(line, "defaults")) glow_on = true, glow_speed = 1, glow_defaults();
+  else lever_set(GLOW, sizeof GLOW / sizeof *GLOW, line);
+}
+
+// ---- the probe's holder ----
+// The probe has a holder at the panel's corner (Kevin, 2026-12-18, with the probe laid where it will be). There the
+// sensors read it by 0.05 mT at the most: no fit makes anything of that, and after its hold (two minutes at the most)
+// the locator takes it into every zero. That is right while the probe lies there, and wrong by that field from the
+// moment it is taken up, for as long as it is then in use: a zero holds under a magnet. In the glass's middle, 55 mm
+// from the nearest sensor, the probe itself reads 0.05 to 0.1 mT, and so little wrong in the zeros moves the fit by
+// millimetres (check_tmag measures it).
+// So the holder's field is TAUGHT, once ("dock learn": the probe held far off while a zero is taken, then put in its
+// holder and read against that zero), kept in a file, and KEPT OUT OF THE ZEROS: as much of it as they have taken
+// (`dock_share`, counted: whatever the zeros move by along the holder's field while something no fit explains is
+// there, and for five minutes after a fit) comes out again at any sign of a magnet. A start counts as the probe in
+// its holder (the first zero has all of it in it); a zero asked for, as the probe away (none of it). (A start with
+// the probe NOT in its holder is therefore wrong by the holder's field, until the probe has next rested in it.) Not
+// taught, none of this runs. NOT TRIED ON THE PANEL: it has met the sensors made of software only.
+constexpr float DOCK_SETTLE_S = 300;
+// Under this at every sensor there is no holder to speak of. (Taught on the panel with nothing moved, 2026-12-18, the
+// "holder" was 0.010 mT at S6: the noise of a zero of 50 rounds against 100 readings. So both are now 200 rounds of
+// their own, 0.005 mT at the most between them, and the floor is four times that; the holder measured 0.05.)
+constexpr float DOCK_LEAST_MT = 0.02f;
+constexpr int DOCK_ROUNDS = 200;
+constexpr float DOCK_STEP_S[7] = {0, 6, 0, 12, 0, 10, 10}; // the teaching's steps, seconds: the probe is taken away; (the zero); it is put in its holder; (it is read); the outcome stays up
+// THE PROBE AT REST IN ITS HOLDER GETS A ZERO BY ITSELF (Kevin, 2026-12-20: "we need to make sure the probe can zero in
+// its dock ... we may need to rezero occasionally automatically"). Laid there after use, the zeros are the probe-away
+// ones and its field is in the readings (`like` about 1, nothing fitted): after `dock_rezero_s` of that a zero is taken
+// as a start takes it, all of the holder's field in it. Lying on, another every DOCK_REZERO_EVERY times as long: ten
+// minutes (and so after a start with the probe in it, whose zero has the holder's field and nothing shows). So what the sensors drift by in a night is not in the zeros
+// when the probe is next taken up. "dock rezero=SECONDS" sets the first wait (0: never). What it cannot tell: a probe
+// lying still far from the panel after a start made without it in its holder reads the same (the holder's comment).
+// NOT TRIED ON THE PANEL: written with the board away; check_tmag has it on the sensors made of software.
+std::atomic<float> dock_rezero_s{20};
+constexpr float DOCK_REZERO_EVERY = 30;
+// The holder's move (Kevin, 2026-12-20: "a set animation for it (kinda like how an iphone has the bevel expand when
+// you press the camera control button)"): as the probe goes into its holder or comes out of it, the picture's edge
+// nearest the holder bulges in, dark as the bezel, and goes flat again (dock_bulge, drawn with the probe's light).
+// Which edge and how far along it: where the locator fits the probe LYING there (dock_round keeps it as it is seen,
+// and in the file beside the holder's, for the starts and the zeros after which nothing is fitted). The sensors'
+// places weighed by what each reads of the holder put it on the wrong edge (Kevin, 2026-12-20: "on the bottom and
+// not the side": they stand in two rows, and a holder beside a row's end is as near the end as the side): that is
+// only what is used while no fit of it has ever been seen.
+// "In its holder" for this is either way it shows: its field in the readings, or in the zeros with nothing showing.
+// A zero by itself and the field coming out of the zeros change which, not where the probe is: no move then.
+constexpr float DOCK_MOVE_S = 0.9f, DOCK_BULGE_PX = 8, DOCK_BULGE_HALF = 26; // how long it takes; how deep it comes in (going in; coming out 5/8 of it); half its length along the edge
+std::atomic<uint64_t> dock_move_at{0}; // when the probe last went in or came out (0: not yet)
+std::atomic<uint64_t> holder_busy_until{0}; // fit_holder_busy (fit.h): until when, on the fit's clock
+std::atomic<bool> dock_move_in{false};
+std::atomic<int> dock_edge{-1}, dock_along{0}; // the edge (0 the picture's left, 1 right, 2 top, 3 bottom; -1: none known) and the pixel along it
+std::string dock_file();
+static void dock_place(float x, float y, bool keep) { // the holder is where the fit's (x, y) is: the picture's edge nearest that, kept in the file when it is another place
+  const float px = MAP[0] * x + MAP[1] * y + MAP[2], py = MAP[3] * x + MAP[4] * y + MAP[5];
+  const float to[4] = {px, FIT_W - 1 - px, py, FIT_H - 1 - py}; // (a place outside the picture is under 0 from its edge: the nearest still)
+  int edge = 0;
+  for (int k = 1; k < 4; k++)
+    if (to[k] < to[edge]) edge = k;
+  const int along = (int)lroundf(fminf(fmaxf(edge < 2 ? py : px, 0.0f), (float)((edge < 2 ? FIT_H : FIT_W) - 1)));
+  if (edge == dock_edge && abs(along - dock_along) < 6) return; // (the fit of it lying there wanders a few pixels)
+  dock_edge = edge, dock_along = along;
+  const std::string to_file = dock_file();
+  if (!keep || to_file.empty()) return;
+  if (FILE *f = fopen((to_file + ".at.new").c_str(), "w")) fprintf(f, "%d %d\n", edge, along), fclose(f), rename((to_file + ".at.new").c_str(), (to_file + ".at").c_str());
+}
+constexpr float DOCK_UNLIKE = 0.15f; // a fitted magnet is the probe in its holder when no more than this of its readings (squared, against the holder's field) is not that field
+int dock_zeros; // such zeros since the start
+Vec3 dock_field[tmag::N], dock_from[tmag::N], dock_zero[tmag::N], dock_sum[tmag::N]; // the holder's field at each sensor (mT, the fit's frame); the zeros when the counting began; the teaching's zero and readings
+bool dock_taught, dock_counting;
+float dock_share, dock_share_from, dock_pace = 1, dock_most_mt;
+uint64_t dock_from_us, dock_step_us;
+int dock_step, dock_read, dock_most_at; // the teaching: 0 none; 1 the probe is being taken away; 2 the zero; 3 it is being put in its holder; 4 it is read; then 5 kept, or 6 nothing felt
+std::atomic<int> ask_dock{0}; // 1: teach it; 2: forget it
+std::atomic<float> ask_dock_pace{1}, ask_dock_share{-1};
+std::string dock_file() { // (a check names its own; sensors made of software keep none)
+  const char *const named = getenv("HUBBA_DOCK");
+  return named ? named : getenv("HUBBA_MODEL") ? "" : "data/dock";
+}
+void dock_keep() {
+  dock_edge = -1; // (a holder taught anew, or forgotten: where it is on the picture is learned again, dock_place)
+  const std::string to = dock_file();
+  if (to.empty()) return;
+  unlink((to + ".at").c_str());
+  if (!dock_taught) return void(unlink(to.c_str()));
+  if (FILE *f = fopen((to + ".new").c_str(), "w")) {
+    for (int n = 0; n < tmag::N; n++) fprintf(f, "%.4f %.4f %.4f\n", dock_field[n].x, dock_field[n].y, dock_field[n].z);
+    fclose(f), rename((to + ".new").c_str(), to.c_str());
+  }
+}
+void dock_load() { // at a start: the holder's field as it was taught, and the probe taken to be in it
+  dock_taught = false, dock_share = 0;
+  const std::string from = dock_file();
+  FILE *f = from.empty() ? nullptr : fopen(from.c_str(), "r");
+  if (!f) return;
+  int got = 0;
+  while (got < tmag::N && fscanf(f, "%f %f %f", &dock_field[got].x, &dock_field[got].y, &dock_field[got].z) == 3) got++;
+  fclose(f);
+  dock_taught = got == tmag::N, dock_share = dock_taught ? 1 : 0;
+  int edge = -1, along = 0; // where the holder is on the picture, as a fit of the probe lying there last had it (dock_place)
+  if (FILE *at = fopen((from + ".at").c_str(), "r")) {
+    if (fscanf(at, "%d %d", &edge, &along) == 2 && edge >= 0 && edge < 4 && along >= 0 && along < (edge < 2 ? FIT_H : FIT_W)) dock_edge = edge, dock_along = along;
+    fclose(at);
+  }
+}
+// The zero kept from one start to the next (Kevin, 2026-12-20: "at startup, the probe doesn't seem to keep its zero,
+// it's equally likely to turn on with or without the probe in the holder"). A start's zero is whatever the sensors
+// read in its first second, and until now it was TAKEN to have the probe in its holder: begun with the probe out,
+// or lying on the glass, the fit was wrong by the holder's field or blind to the probe. So the probe-away zero is
+// kept in a file beside the holder's (dock_file() + ".zero"; written when a zero is known to be one: the probe has
+// been in use over it, or lies in its holder told by its field over it, and nothing else has shown for five seconds), and
+// a start's fresh zero is held against it (start_zero). What all the sensors moved by alike since it was kept is
+// the earth's field as the thing is now held, and comes off first (their median, no more than 0.12 mT an axis).
+//   0  the rest is nothing (under 0.3 mT in all): the probe is away, the fresh zero is right, and has none of the
+//      holder's field in it.
+//   1  the rest is the holder's field (0.6 to 1.4 of it, and what is not it under 0.4 of its size or 0.3 mT): the
+//      probe is in its holder, the fresh zero has all of that field: as a start was always taken to be.
+//   2  something else is there, the probe on the glass or in a hand: the KEPT zero, moved by what all moved by,
+//      takes the fresh one's place, and the probe is seen at once.
+// With no zero kept yet (a first start, or a check) a start is taken as it always was.
+Vec3 zero_kept[tmag::N];
+bool zero_have;
+struct StartZero {
+  int what;
+  Vec3 common;
+  float holder, rest;
+};
+StartZero start_zero(const Vec3 *fresh, const Vec3 *kept, const Vec3 *dock, bool taught) {
+  const auto there = [&](int n) { return kept[n].x != 0 || kept[n].y != 0 || kept[n].z != 0; }; // (a sensor that did not answer when the zero was kept has none)
+  // What all moved by alike: the mean over the third of the sensors that moved LEAST (a magnet moves those near it
+  // most, and the far ones hardly: the earth's field moves all alike), no more than 0.12 mT an axis.
+  int order[tmag::N], used = 0;
+  float size[tmag::N];
+  for (int n = 0; n < tmag::N; n++)
+    if (there(n)) {
+      const float x = fresh[n].x - kept[n].x, y = fresh[n].y - kept[n].y, z = fresh[n].z - kept[n].z;
+      size[n] = x * x + y * y + z * z, order[used++] = n;
+    }
+  if (used < 4) return {0, {0, 0, 0}, 0, 0};
+  std::sort(order, order + used, [&](int a, int b) { return size[a] < size[b]; });
+  const int least = std::max(3, used / 3);
+  Vec3 c = {0, 0, 0};
+  for (int k = 0; k < least; k++) c.x += (fresh[order[k]].x - kept[order[k]].x) / least, c.y += (fresh[order[k]].y - kept[order[k]].y) / least, c.z += (fresh[order[k]].z - kept[order[k]].z) / least;
+  c = {fminf(0.12f, fmaxf(-0.12f, c.x)), fminf(0.12f, fmaxf(-0.12f, c.y)), fminf(0.12f, fmaxf(-0.12f, c.z))};
+  float along = 0, whole = 0, all = 0;
+  for (int n = 0; n < tmag::N; n++) {
+    if (!there(n)) continue;
+    const float x = fresh[n].x - kept[n].x - c.x, y = fresh[n].y - kept[n].y - c.y, z = fresh[n].z - kept[n].z - c.z;
+    along += x * dock[n].x + y * dock[n].y + z * dock[n].z, whole += dock[n].x * dock[n].x + dock[n].y * dock[n].y + dock[n].z * dock[n].z, all += x * x + y * y + z * z;
+  }
+  const float s = taught && whole > 0 ? along / whole : 0, not_it = sqrtf(fmaxf(0.0f, all - s * s * whole));
+  if (taught && s > 0.6f && s < 1.4f && not_it < fmaxf(0.3f, 0.4f * sqrtf(whole))) return {1, c, s, not_it};
+  if (sqrtf(all) < 0.3f) return {0, c, s, sqrtf(all)};
+  return {2, c, s, sqrtf(all)};
+}
+static std::string zero_file() {
+  const std::string beside = dock_file();
+  return beside.empty() ? "" : beside + ".zero";
+}
+void zero_load() {
+  zero_have = false;
+  const std::string from = zero_file();
+  FILE *f = from.empty() ? nullptr : fopen(from.c_str(), "r");
+  if (!f) return;
+  int got = 0;
+  while (got < tmag::N && fscanf(f, "%f %f %f", &zero_kept[got].x, &zero_kept[got].y, &zero_kept[got].z) == 3) got++;
+  fclose(f);
+  zero_have = got == tmag::N;
+}
+static void zero_keep(const Vec3 *zero) {
+  for (int n = 0; n < tmag::N; n++) zero_kept[n] = zero[n];
+  zero_have = true;
+  const std::string to = zero_file();
+  if (to.empty()) return;
+  if (FILE *f = fopen((to + ".new").c_str(), "w")) {
+    for (int n = 0; n < tmag::N; n++) fprintf(f, "%.4f %.4f %.4f\n", zero[n].x, zero[n].y, zero[n].z);
+    fclose(f), rename((to + ".new").c_str(), to.c_str());
+  }
+}
+int zero_start = -1; // what the start's zero was taken for (start_zero's 0, 1, 2); -1: no zero was kept to hold it against
+void dock_round(FitNow &now, bool fits, bool present) {
+  static bool was_fitting, was_present;
+  static bool begun, proven; // the start's zero has been looked at; the zero in use is known to be right (the kept one's kind): it may be kept
+  static uint64_t quiet_since, kept_at;
+  static int docked = -1; // in its holder (1) or out of it (0), for the move (below); -1: not known yet
+  static float like, unlike = 1; // how much of the holder's field the readings have had of late (about 1 is the probe in its holder), and how much of them is not that field (below)
+  static uint32_t zeros_seen;
+  const uint64_t t = fit_clock_us();
+  const auto from_here = [&] { // the zeros' way is counted from here
+    for (int n = 0; n < tmag::N; n++) dock_from[n] = magArray.baselineOf(n);
+    dock_from_us = t, dock_share_from = dock_share, dock_counting = true;
+  };
+  static Vec3 itself_from[tmag::N]; // a zero taken by itself (below): the zeros as it began, how much of the holder's field they had, and when (0: none is being taken)
+  static float itself_share, itself_p, itself_low, itself_high; // (..._p: the readings along the holder's field while it is taken, against the zeros of before, smoothed; its least and most)
+  static uint64_t itself_at;
+  if (magArray.baselineReady() && magArray.baselineCount != zeros_seen) { // a new zero of them all: whatever it has of the holder's field (dock_share: a start's, all; one asked for, none), counted on from it
+    zeros_seen = magArray.baselineCount;
+    proven = false;
+    if (!begun && zero_have) { // the start's: held against the zero that was kept (start_zero, above)
+      Vec3 fresh[tmag::N];
+      for (int n = 0; n < tmag::N; n++) fresh[n] = magArray.baselineOf(n);
+      const StartZero is = start_zero(fresh, zero_kept, dock_field, dock_taught);
+      zero_start = is.what, proven = is.what != 2;
+      if (is.what != 1) dock_share = 0; // (the probe is not in its holder: none of that field is in this zero)
+      if (is.what == 2)
+        for (int n = 0; n < tmag::N; n++)
+          if (zero_kept[n].x != 0 || zero_kept[n].y != 0 || zero_kept[n].z != 0) magArray.shiftBaseline(n, {fresh[n].x - zero_kept[n].x - is.common.x, fresh[n].y - zero_kept[n].y - is.common.y, fresh[n].z - zero_kept[n].z - is.common.z});
+      if (!getenv("HUBBA_MODEL")) fprintf(stderr, "The start's zero against the one kept: %s (%.2f of the holder's field in it, %.2f mT that is neither).\n", is.what == 1 ? "the probe is in its holder" : is.what == 0 ? "the probe is away" : "something magnetic is there: the kept zero is used", is.holder, is.rest);
+    }
+    begun = true;
+    if (itself_at && dock_taught) { // ...and one taken by itself, as much as the zeros have moved by along the holder's field: all of it with the probe lying there throughout, less if it was taken up meanwhile
+      float along = 0, whole = 0;
+      for (int n = 0; n < tmag::N; n++) {
+        const Vec3 b = magArray.baselineOf(n), d = dock_field[n];
+        along += (b.x - itself_from[n].x) * d.x + (b.y - itself_from[n].y) * d.y + (b.z - itself_from[n].z) * d.z, whole += d.x * d.x + d.y * d.y + d.z * d.z;
+      }
+      // The readings stood still along the holder's field while it was taken: the probe lay there throughout, and the
+      // zero has all of that field (what else the zeros moved by is the sensors' drift, which belongs in them). They
+      // moved: it was taken up meanwhile, and the zero has as much of the field as the zeros moved by along it.
+      dock_share = itself_high - itself_low > 0.5f ? fminf(1.0f, fmaxf(0.0f, itself_share + along / whole)) : 1.0f;
+      like -= dock_share - itself_share; // (the readings have as much less of it as the zeros have more: no second in which it is neither there nor in the zeros)
+      proven = itself_high - itself_low <= 0.5f; // (it lay in its holder throughout: this zero is the holder's, known)
+    }
+    from_here();
+  }
+  if (itself_at && t - itself_at > 8000000) itself_at = 0; // (the locator may take a zero again, 2 s later, three times: each is reckoned so)
+  if (itself_at && dock_taught && !magArray.baselineReady()) {
+    float there = 0, whole = 0;
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 d = dock_field[n], r = magArray.raw[n];
+      there += (r.x - itself_from[n].x) * d.x + (r.y - itself_from[n].y) * d.y + (r.z - itself_from[n].z) * d.z, whole += d.x * d.x + d.y * d.y + d.z * d.z;
+    }
+    itself_p += 0.2f * (there / whole - itself_p), itself_low = fminf(itself_low, itself_p), itself_high = fmaxf(itself_high, itself_p);
+  }
+  if (const int asked = ask_dock.exchange(0); asked == 1) dock_step = 1, dock_step_us = t, dock_pace = ask_dock_pace;
+  else if (asked == 2) dock_taught = false, dock_share = 0, dock_step = 0, dock_keep();
+  if (const float share = ask_dock_share.exchange(-1); share >= 0 && dock_taught) dock_share = fminf(share, 1.0f), from_here(); // (told by hand: "dock share=1", the probe is in its holder and the zeros have it)
+  const float waited = (t - dock_step_us) / 1e6f / dock_pace; // seconds of this step, as the teaching counts them
+  if (dock_step == 1 && waited >= DOCK_STEP_S[1]) magArray.startBaseline(), dock_step = 2, dock_step_us = t, dock_read = 0; // far off by now: a zero
+  else if (dock_step == 2 && magArray.baselineReady()) { // ...and DOCK_ROUNDS readings of the probe away, as they are read
+    if (!dock_read)
+      for (int n = 0; n < tmag::N; n++) dock_zero[n] = {0, 0, 0};
+    for (int n = 0; n < tmag::N; n++) dock_zero[n] = {dock_zero[n].x + magArray.raw[n].x / DOCK_ROUNDS, dock_zero[n].y + magArray.raw[n].y / DOCK_ROUNDS, dock_zero[n].z + magArray.raw[n].z / DOCK_ROUNDS};
+    if (++dock_read == DOCK_ROUNDS) dock_step = 3, dock_step_us = t;
+  } else if (dock_step == 3 && waited >= DOCK_STEP_S[3]) {
+    for (int n = 0; n < tmag::N; n++) dock_sum[n] = {0, 0, 0};
+    dock_step = 4, dock_read = 0;
+  } else if (dock_step == 4) { // as many of it in its holder, against those (not against the live zero, which may be following it already)
+    for (int n = 0; n < tmag::N; n++) dock_sum[n] = {dock_sum[n].x + magArray.raw[n].x - dock_zero[n].x, dock_sum[n].y + magArray.raw[n].y - dock_zero[n].y, dock_sum[n].z + magArray.raw[n].z - dock_zero[n].z};
+    if (++dock_read == DOCK_ROUNDS) {
+      dock_most_mt = 0;
+      for (int n = 0; n < tmag::N; n++) {
+        dock_field[n] = {dock_sum[n].x / DOCK_ROUNDS, dock_sum[n].y / DOCK_ROUNDS, dock_sum[n].z / DOCK_ROUNDS};
+        if (const float size = sqrtf(dock_field[n].x * dock_field[n].x + dock_field[n].y * dock_field[n].y + dock_field[n].z * dock_field[n].z); size > dock_most_mt) dock_most_mt = size, dock_most_at = n;
+        dock_from[n] = magArray.baselineOf(n);
+      }
+      dock_taught = dock_most_mt >= DOCK_LEAST_MT; // (less is a reading's own noise: the holder is out of the sensors' reach, and there is nothing to take out)
+      dock_share = dock_share_from = 0, dock_from_us = t, dock_counting = dock_taught; // it lies in its holder now: what the zeros take of it is counted from here
+      dock_keep();
+      dock_step = dock_taught ? 5 : 6, dock_step_us = t;
+    }
+  } else if (dock_step >= 5 && (t - dock_step_us) / 1e6f >= DOCK_STEP_S[5]) dock_step = 0;
+  bool in_holder = false;
+  if (dock_taught && !(dock_step >= 1 && dock_step <= 4)) {
+    if ((!fits && was_fitting) || (present && !was_present && !fits)) from_here(); // put down, or a field no fit explains has come
+    float along = 0, there = 0, whole = 0, off = 0; // the zeros' way since then, and this round's readings, along the holder's field; that field's own size; what of the readings is not that field
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n), d = dock_field[n], r = magArray.raw[n];
+      along += (b.x - dock_from[n].x) * d.x + (b.y - dock_from[n].y) * d.y + (b.z - dock_from[n].z) * d.z;
+      there += (r.x - b.x) * d.x + (r.y - b.y) * d.y + (r.z - b.z) * d.z, whole += d.x * d.x + d.y * d.y + d.z * d.z;
+    }
+    if (!fits && (present || dock_counting)) { // (for as long as something no fit explains is there, and five minutes after a fit: not for ever, or a day's drift would be counted)
+      dock_share = fminf(1.0f, fmaxf(0.0f, dock_share_from + along / whole));
+      if (!present && (t - dock_from_us) / 1e6f > DOCK_SETTLE_S) dock_counting = false;
+    }
+    // With any sign of a magnet, what the zeros have of the holder's field comes out of them at once. So while the
+    // probe lies in its holder its field stays in the READINGS, a magnet no fit explains, and the zeros stay those of
+    // the probe away: nothing has to notice the probe being taken up, which in the glass's middle no fit would (the
+    // wrong zero is what keeps the fit from holding there). With no sign of one (a start with the probe in its
+    // holder: the first zero has it all) it comes out at the first sign.
+    if ((fits || present) && dock_share > 0.02f) {
+      for (int n = 0; n < tmag::N; n++) magArray.shiftBaseline(n, {dock_field[n].x * dock_share, dock_field[n].y * dock_share, dock_field[n].z * dock_share});
+      like += dock_share, there += dock_share * whole; // (the readings have that much more of it from this round on)
+      dock_share = 0, from_here();
+    }
+    like += 0.02f * (there / whole - like);
+    // ...and how much of them is NOT that field, against its size. The holder Kevin taught on 2026-12-20 is 0.4 mT at
+    // the nearest sensors, and the locator FITS the probe lying in it, at the picture's edge: it was the pointer
+    // there, and the ball and the drum had no say. So a fit does not rule the holder out any more: one whose
+    // readings are the holder's field in shape as well as in size is the probe lying there (fit_round, the caller,
+    // then shows no pointer). With nothing fitted the rule is as it was: a weak holder's field is mostly noise in shape.
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n), d = dock_field[n], r = magArray.raw[n];
+      const float p = there / whole, x = r.x - b.x - p * d.x, y = r.y - b.y - p * d.y, z = r.z - b.z - p * d.z;
+      off += x * x + y * y + z * z;
+    }
+    unlike += 0.02f * (off / whole - unlike);
+    const bool lies = like > 0.6f && like < 1.4f && (!fits || unlike < DOCK_UNLIKE);
+    in_holder = lies && (present || fits);
+    if (lies && fits) dock_place(locator.fix.rawMagnet.x, locator.fix.rawMagnet.y, true); // where the holder is, for the move (above): as the fit has the probe lying there
+    if (const uint64_t at = dock_move_at; at && (t - at) / 1e6f < DOCK_MOVE_S + 0.2f) glow_version++; // (a picture of it every round it lasts, and one after it without)
+    // At rest in it: a zero by itself (dock_rezero_s, above). How much of the holder's field the new zero has is
+    // reckoned when it is there (the top of this function): all of it, unless the probe was taken up while it was
+    // taken. Where the locator still holds the field of before for present, the rule above takes it out at once, and
+    // the zeros are the probe-away ones again with the sensors' drift taken in. Either way is right.
+    static uint64_t rest_since; // since when it has lain there with nothing to say otherwise (0: it has not)
+    static bool rested;         // such a zero has been taken since the probe was last in use: the next one comes later
+    const bool laid = lies; // its field is in the readings: the zeros are the probe-away ones
+    const bool kept = !fits && !present && dock_share > 0.9f && fabsf(like) < 0.3f; // all of its field is in the zeros, and nothing shows
+    // The move: the probe has gone in, or come out, when "in its holder" (either way) has been another for 0.15 s,
+    // not counting the time a zero is being taken. The first there is to know is no move (a start with it lying there).
+    static uint64_t other_since;
+    if (docked < 0) docked = lies || kept;
+    else if ((lies || kept) == (bool)docked || !magArray.baselineReady()) other_since = 0;
+    else if (!other_since) other_since = t;
+    else if (t - other_since >= 150000) {
+      if (dock_edge < 0) { // no fit of it lying there has been seen yet: by the sensors that read the holder most
+        float sx = 0, sy = 0, sw = 0;
+        for (int n = 0; n < tmag::N; n++) {
+          const Vec3 d = dock_field[n];
+          const float w = (d.x * d.x + d.y * d.y + d.z * d.z) * (d.x * d.x + d.y * d.y + d.z * d.z);
+          sx += w * magSensorPlaces[n].x, sy += w * magSensorPlaces[n].y, sw += w;
+        }
+        if (sw > 0) dock_place(sx / sw, sy / sw, false);
+      }
+      docked = !docked, other_since = 0, dock_move_in = docked, dock_move_at = t ? t : 1;
+    }
+    const float rest_s = dock_rezero_s;
+    if (fits && !lies) rested = false; // (in use: a fit that is not of the probe lying in its holder)
+    if (!(laid || kept) || rest_s <= 0 || !magArray.baselineReady()) rest_since = 0;
+    else if (!rest_since) rest_since = t;
+    else if ((t - rest_since) / 1e6f >= rest_s * (laid && !rested ? 1 : DOCK_REZERO_EVERY)) {
+      for (int n = 0; n < tmag::N; n++) itself_from[n] = magArray.baselineOf(n);
+      itself_share = dock_share, itself_at = t, itself_p = itself_low = itself_high = there / whole;
+      magArray.startBaseline(), dock_counting = false, rest_since = 0, rested = true, dock_zeros++;
+    }
+  }
+  // The zero kept (above): the probe-away one, which is the zero in use less what it has of the holder's field. Written
+  // when that zero is known to be right and nothing has shown for five seconds; a minute apart at the least, and only
+  // when it is another by 0.03 mT in all.
+  // Quiet is nothing showing, or only the probe lying in its holder: that is told by its field's shape over this very
+  // zero, so five seconds of it prove the zero as well (and it is how the probe mostly lies: seen as a magnet no fit
+  // or one fit explains, never "nothing").
+  if (fits && !in_holder) proven = true; // (the probe in use over this zero: had the probe been IN it, the locator would have taken it again)
+  if (((fits || present) && !in_holder) || !magArray.baselineReady() || (dock_step >= 1 && dock_step <= 4) || itself_at) quiet_since = 0;
+  else if (!quiet_since) quiet_since = t;
+  else if ((proven || in_holder) && t - quiet_since >= 5000000 && (!kept_at || t - kept_at >= 60000000)) {
+    Vec3 zero[tmag::N];
+    float moved = 0;
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n), d = dock_taught ? dock_field[n] : Vec3{0, 0, 0};
+      zero[n] = {b.x - dock_share * d.x, b.y - dock_share * d.y, b.z - dock_share * d.z};
+      moved += (zero[n].x - zero_kept[n].x) * (zero[n].x - zero_kept[n].x) + (zero[n].y - zero_kept[n].y) * (zero[n].y - zero_kept[n].y) + (zero[n].z - zero_kept[n].z) * (zero[n].z - zero_kept[n].z);
+    }
+    kept_at = t;
+    if (!zero_have || moved > 0.03f * 0.03f) zero_keep(zero);
+  }
+  was_fitting = fits, was_present = present;
+  now.docking = dock_step, now.dock_left_s = dock_step == 1 || dock_step == 3 ? fmaxf(0.0f, DOCK_STEP_S[dock_step] - waited) * dock_pace : 0;
+  now.dock_most_mt = dock_most_mt, now.dock_most_at = dock_most_at + 1, now.dock_taught = dock_taught, now.dock_share = dock_share, now.in_holder = in_holder, now.dock_zeros = dock_zeros;
+  now.docked = dock_taught ? docked : -1;
+}
+
+constexpr float LEVEL_PER_MT = MAG_WEIGHT_REFERENCE_MT / MagArray::NOISE_MT; // a mT of these sensors in the locator's levels
+// A round of the sixteen: each part's own reading (mT, its own axes), who gave a new one, who answers. Into the fit's
+// frame, into the array the locator reads, through the locator; then what the rest of Hubba is told (fit.h: FitNow).
+// The fit's thread calls it a hundred times a second; a recording replayed (tools) or a check calls it on its own clock
+// (replay_us), after tmag_begin.
+void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
+  FitNow now = round_begins(tmag::N, __builtin_popcount(there));
+  Vec3 reading[tmag::N];
+  for (int n = 0; n < tmag::N; n++) {
+    if (!(fresh >> n & 1)) continue;
+    float back[3];
+    tmag::to_array(raw[n], tmag::TURN[n], back);
+    reading[n] = {-back[0], back[1], -back[2]};
+  }
+  std::lock_guard<std::mutex> held_lock(levers_lock);
+  if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false; // (asked for: the probe is away, by whoever asked. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
+  // The strength: the calibration's, PINNED (Hubba's own rule, kept: held again every round, which also empties the ring
+  // of near fits the locator would measure another magnet by), or with none given FREE, every fit its own (the locator's
+  // "K"; the calibration reads it so at its first three crosses). The locator's own learner (its "k": a ring of near
+  // fits by four sensors, and the strength taken when they agree on one a fifth away) is never let run here: on these
+  // two rows it took "another magnet" eleven times in the 91 s of the 16:05 recording, 5,645 to 23,990 for the one of
+  // 14,198 (2026-12-12). Four sensors of ONE row cannot tell a strong magnet from a near one.
+  if (const float pinned = PINNED; pinned > 0) locator.holdStrength(pinned);
+  else locator.forgetStrength();
+  locator.presentMt = PRESENT_MT * LEVEL_PER_MT;
+  magArray.round(reading, fresh, there);
+  const auto began = std::chrono::steady_clock::now(); // (not now_us: a recording's clock stands still within a round)
+  locator.service(); // the round: presence, the zeros, the fit, the audit, the tracker
+  now.fit_us = std::chrono::duration<float, std::micro>(std::chrono::steady_clock::now() - began).count(), now.fit_us_most = now.fit_us > now.fit_us_most ? now.fit_us : now.fit_us_most;
+  const MagProbeFix &fix = locator.fix;
+  const MagTrack &track = locator.track;
+  now.zeroed = magArray.baselineReady(); // (while a zero of them all is taken the locator stands still, with what it had)
+  now.present = now.zeroed && fix.present, now.valid = now.present && fix.valid, now.fits = fix.count;
+  now.tracking = now.zeroed && (track.state == MAGTRACK_TRACKING || track.state == MAGTRACK_COASTING);
+  now.error_mm = fix.errorMm, now.strength = fix.strength, now.misfit = fix.misfit;
+  now.held = locator.knownStrength; // (0: none given, every fit its own)
+  // A magnet moving by the panel (fit_holder_busy, fit.h): the sixteen's readings of the last twentieth of a second
+  // are off those of the last half second by 0.15 mT in all, three rounds running (one round's misreading, some 1 mT
+  // in one sensor every few seconds, is not it); 0.3 s on from the last such round. On the recordings of 2026-12-20:
+  // never in 150 s of the probe lying still nor in 17 s of it lying in its holder; all of each way in from 2 to 6 s
+  // before it is seated to 2 s after, and 2 s of the way out.
+  // (First it went by how fast the HOLDER's field in the readings changed: that is only the last half second of the
+  // way in, and the ball's switches trip before it. Kevin: "the arrow still shows when inserting".)
+  {
+    static Vec3 quick[tmag::N], slow[tmag::N];
+    static bool begun;
+    static int moving;
+    float off = 0;
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 r = magArray.raw[n];
+      if (!begun) quick[n] = slow[n] = r;
+      quick[n].x += 0.2f * (r.x - quick[n].x), quick[n].y += 0.2f * (r.y - quick[n].y), quick[n].z += 0.2f * (r.z - quick[n].z);
+      slow[n].x += 0.02f * (r.x - slow[n].x), slow[n].y += 0.02f * (r.y - slow[n].y), slow[n].z += 0.02f * (r.z - slow[n].z);
+      const float x = quick[n].x - slow[n].x, y = quick[n].y - slow[n].y, z = quick[n].z - slow[n].z;
+      off += x * x + y * y + z * z;
+    }
+    begun = true;
+    moving = off > 0.15f * 0.15f ? moving + 1 : 0;
+    if (moving >= 3) holder_busy_until = fit_clock_us() + 300000;
+  }
+  dock_round(now, now.valid, now.present);
+  if (now.in_holder) now.present = now.valid = now.tracking = false; // lying in its holder it is no pointer, fitted or not (Kevin, 2026-12-20)
+  if (now.tracking) {
+    // x, y, z: the probe's point (the calibration reads these: where the point is when it rests on a cross).
+    // The pixel: of the cursor, which is under the point or where it aims, steadied and locked at rest.
+    now.x = track.tip.x, now.y = track.tip.y, now.z = track.tip.z, now.height_mm = track.heightMm;
+    // ...and the point's height over the rests' bowl alone, as it is this round: no grid in it and nothing smoothed. What the
+    // calibration's slide reads to make the grid (so it can be made again over one in use).
+    now.raw_mm = track.tip.z - (locator.boardZ + surfaceMapOffset(&locator.surfaceMap, track.tip.x, track.tip.y));
+    now.px = MAP[0] * track.cursor.x + MAP[1] * track.cursor.y + MAP[2], now.py = MAP[3] * track.cursor.x + MAP[4] * track.cursor.y + MAP[5];
+    now.mx = track.shaft.x, now.my = track.shaft.y, now.mz = track.shaft.z, lean_in_picture(now);
+  } else if (now.present) now.x = fix.rawMagnet.x, now.y = fix.rawMagnet.y, now.z = fix.rawMagnet.z; // (the fit's last try)
+  now.presence = fminf(1.0f, fmaxf(0.0f, fix.peakLevel / locator.presentMt - 0.5f));
+  now.present_mt = PRESENT_MT, now.smooth = locator.smoothAlpha, now.floor_mm = FLOOR_MM;
+  now.glass_taps = tap_count, now.glass_terms = glass_terms, now.glass_grid = glass_grid.nx * glass_grid.ny;
+  // Parked (PARK_ROUNDS, above): Hubba's own rule.
+  static float parked[3];
+  static int parked_rounds;
+  if (now.tracking && now.height_mm > PARK_MM) {
+    if (!parked_rounds || fabsf(now.x - parked[0]) > PARK_MOVED_MM || fabsf(now.y - parked[1]) > PARK_MOVED_MM || fabsf(now.z - parked[2]) > PARK_MOVED_MM)
+      parked[0] = now.x, parked[1] = now.y, parked[2] = now.z, parked_rounds = 1;
+    else if (++parked_rounds > PARK_ROUNDS) magArray.startBaseline(), parked_rounds = 0;
+  } else parked_rounds = 0;
+  // The glass, learned, while nobody has measured it (Hubba's own rule too: Testolomew's surface is its calibration's
+  // or typed): a point that stays UNDER where the glass is believed to be for three seconds running is resting on the
+  // glass, and the glass comes down to the shallowest it was. (2026-12-12: with the glass believed 6 mm too high every
+  // hover within that of it was a touch, and the menus went by themselves. Until the levers are handed over again.)
+  static int under_rounds;
+  static float shallowest;
+  if (now.tracking && track.heightMm < -0.7f && PLANE[1] == 0 && PLANE[2] == 0 && tap_count < SURFACEMAP_PLANE_FROM) { // (a level glass: one the calibration measured is left as measured: it slopes)
+    if (++under_rounds >= 200) shallowest = under_rounds == 200 ? track.heightMm : fmaxf(shallowest, track.heightMm); // (the last of the three seconds: before that it may still be on its way down)
+    if (under_rounds > 300) PLANE[0] = PLANE[0] + shallowest, under_rounds = 0, glass_set();
+  } else under_rounds = 0;
+  std::lock_guard<std::mutex> shown_lock(lock);
+  shown = now;
+}
+
+// The sixteen's fit as it starts, without its thread (fit_start has that; a replay and the checks have their own clock).
+void tmag_begin() {
+  sixteen = true;
+  locator.begin(); // (its tracker, and its console's commands, which locator/Console.h drops)
+  dock_load();
+  zero_load();
+  track_defaults(), glass_set(), glow_begin();
+  for (int n = 0; n < tmag::N; n++) {
+    PLACE[n] = magArray.position[n];
+    for (int a = 0; a < 3; a++) model_offset[n][a] = 0.05f * (float)((n * 7 + a * 3) % 11 - 5) / 5; // a made-up sensor's own offset, up to 0.05 mT
+    model_field(n, nullptr, {0, 0, 0});
+  }
+}
+
+// On sensors made of software (HUBBA_MODEL, or anywhere that is not the board) a magnet can be put over them from
+// outside: the file `pretend` in Hubba's folder, "X Y Z" or "X Y Z MX MY MZ" (the fit's frame, mm; the moment in
+// mT mm^3, straight up and as strong as the checks' magnet if none is given), looked at every round. Empty or gone:
+// no magnet. Beagle/tablet_view.py writes it for a finger on a PC's touch screen (2026-12-21), so that the fit, the
+// tap by height and the probe's light are this program's own there. A file and not a line of `say`: what stands in
+// it is where the magnet IS, so a "gone" that went astray cannot leave a magnet behind. The board never looks.
+static void pretend_magnet() {
+  static std::string was = "\n"; // (what the file last said: the sensors are set again only when it changes)
+  const char *dir = getenv("HUBBA_RUN");
+  char text[160] = "";
+  if (FILE *f = fopen((std::string(dir ? dir : "/run/hubba") + "/pretend").c_str(), "r")) {
+    if (!fgets(text, sizeof text, f)) *text = 0;
+    fclose(f);
+  }
+  if (was == text) return;
+  was = text;
+  float v[6] = {0, 0, 0, 0, 0, 9460};
+  const int n = sscanf(text, "%f %f %f %f %f %f", v, v + 1, v + 2, v + 3, v + 4, v + 5);
+  fit_model_magnet(n == 3 || n == 6 ? v : nullptr, v + 3);
+}
+
+void run_tmag(int core) {
+  on_core(core);
+  const char *asked = getenv("HUBBA_TMAG_KHZ"); // the clock: slower if the wires are long or a pull-up is weak
+  const int khz = asked && atoi(asked) > 0 ? atoi(asked) : 50;
+  tmag_real = tmag_board.begin(khz);
+  tmag::Array array(tmag_real ? (tmag::Bus &)tmag_board : tmag_model);
+  array.clear();
+  if (tmag_real) tilt_pins.begin();
+  tilt::Tilt tilt_sensor(tmag_real ? (tilt::Pins &)tilt_pins : *tilt_model, tilt_now); // (the accelerometer, on two lines of its own: 1.7 ms every fourth round when one is there)
+  static float last[tmag::N][3];
+  for (uint64_t look_at = 0, table_at = 0;;) {
+    const uint64_t began = now_us();
+    // Ten times a second while a sensor is missing (once a second with all sixteen): the lines themselves, then
+    // any sensor that does not answer yet. A joint mended shows in the table within a tenth of a second.
+    if (began >= look_at) look_at = began + (array.there == tmag::ALL ? 1000000 : 100000), tmag_board.rest(), array.look(), array.find(~array.there);
+    if (!tmag_real) pretend_magnet(); // (a PC: a finger for the probe. tablet_view.py)
+    float raw[tmag::N][3];
+    uint16_t fresh = 0;
+    array.sample(raw, fresh);
+    tilt_sensor.look();
+    if (log_rounds > 0) { // "fit log N": the readings as they are read, a line a round as tmag_issues.py's recordings have them, for working on the fit away from the board
+      static FILE *log;
+      const char *dir = getenv("HUBBA_RUN");
+      // (a row "Z" before the first and after the last: the zero the fit took off just then, each sensor's x y z in the
+      // FIT's frame as the locator's array has it, not the part's own as the "T" rows are. A recording made while the
+      // probe was never away has nothing else to take a zero from: 2026-12-12, a calibration's rows.)
+      const auto zero_row = [&] {
+        fprintf(log, "Z %.3f", began / 1e6);
+        for (int n = 0; n < tmag::N; n++) fprintf(log, " %.4f %.4f %.4f", magArray.baselineOf(n).x, magArray.baselineOf(n).y, magArray.baselineOf(n).z);
+        fputc('\n', log);
+      };
+      if (!log && (log = fopen((std::string(dir ? dir : "/run/hubba") + "/tmag.log").c_str(), "w"))) zero_row();
+      if (log) {
+        fprintf(log, "T %.3f", began / 1e6);
+        for (int n = 0; n < tmag::N; n++)
+          for (int a = 0; a < 3; a++) fprintf(log, " %.4f", fresh >> n & 1 ? raw[n][a] : NAN);
+        fputc('\n', log);
+      }
+      if (!--log_rounds && log) zero_row(), fclose(log), log = nullptr;
+    }
+    for (int n = 0; n < tmag::N; n++)
+      if (fresh >> n & 1) memcpy(last[n], raw[n], sizeof last[n]);
+    if (array.there) tmag_round(raw, fresh, array.there);
+    else {
+      std::lock_guard<std::mutex> held_lock(lock);
+      shown.frames = false, shown.sensors = tmag::N, shown.answering = 0;
+    }
+    static uint64_t glowed_at;
+    glow_round(glowed_at ? (began - glowed_at) / 1e6f : 0.01f), glowed_at = began;
+    if (began >= table_at) table_at = began + 100000, write_table(array, last, khz);
+    const uint64_t took = now_us() - began;
+    if (took < 10000) usleep(10000 - took); // a hundred rounds a second
+  }
+}
+
+void run(std::string device, int core) {
+  on_core(core);
+  const int port = open(device.c_str(), O_RDONLY | O_NOCTTY);
+  if (port < 0) return perror(device.c_str());
+  termios raw;
+  tcgetattr(port, &raw), cfmakeraw(&raw), cfsetspeed(&raw, B115200), tcsetattr(port, TCSANOW, &raw);
+  static MmcFrameParser parser;
+  mmcFrameInit(&parser);
+  uint8_t bytes[256], type, payload[MMCFRAME_MAX_PAYLOAD], len;
+  for (;;) {
+    const ssize_t n = read(port, bytes, sizeof bytes);
+    if (n <= 0) { // (a pseudo-terminal nobody has opened yet, or closed again)
+      usleep(20000);
+      continue;
+    }
+    mmcFrameFeed(&parser, bytes, (int)n);
+    MmcRound round;
+    while (mmcFrameTake(&parser, &type, payload, &len))
+      if (type == MMCBENCH_FRAME_DATA && mmcFrameDecodeData(payload, len, &round)) round_in(round);
+  }
+}
+
+} // namespace
+
+uint64_t fit_clock_us() { // the clock Testolomew's code is given (locator/Arduino.h): this file's, from 0 at its first look (its millis() is 32 bits wide)
+  static const uint64_t began = now_us();
+  return now_us() - began;
+}
+
+void fit_start(const char *device, int core, const char *zero_file) {
+  zero_trigger = zero_file ? zero_file : "";
+  if (strcmp(device, "tmag")) return std::thread(run, std::string(device), core).detach();
+  tmag_begin();
+  std::thread(run_tmag, core).detach();
+}
+void fit_stop() { // (from Hubba's way out, a signal handler: only registers are written)
+  if (tmag_real) tilt_pins.end();
+  if (tmag_real) tmag_board.end();
+}
+void fit_model_magnet(const float *at, const float *moment) {
+  const Vec3 magnet = at ? Vec3{at[0], at[1], at[2]} : Vec3{0, 0, 0};
+  for (int n = 0; n < tmag::N; n++) model_field(n, at ? &magnet : nullptr, moment ? Vec3{moment[0], moment[1], moment[2]} : Vec3{0, 0, 0});
+}
+float fit_glow_boost() { return glow_boost; }
+void fit_say(const char *line) {
+  float v;
+  if (grid_say(line)) return;
+  if (!strcmp(line, "zero")) ask_zero = true;
+  else if (!strncmp(line, "dock learn", 10)) ask_dock_pace = sscanf(line + 10, "%f", &v) == 1 && v > 0 ? v : 1.0f, ask_dock = 1; // the probe's holder (above): taught, forgotten, or told how much of it the zeros have
+  else if (!strcmp(line, "dock forget")) ask_dock = 2;
+  else if (sscanf(line, "dock share=%f", &v) == 1 && v >= 0) ask_dock_share = v;
+  else if (sscanf(line, "dock rezero=%f", &v) == 1 && v >= 0) dock_rezero_s = v; // (seconds at rest in the holder before a zero by itself; 0: never)
+  else if (!strcmp(line, "learn")) ask_learn = true;
+  else if (sscanf(line, "present=%f", &v) == 1 && v > 0) set_present(v);
+  else if (sscanf(line, "smooth=%f", &v) == 1 && v > 0 && v <= 1) SMOOTH = v;
+  else if (sscanf(line, "quick=%f", &v) == 1 && v >= 0 && v <= 1) QUICK = v;
+  else if (sscanf(line, "floor=%f", &v) == 1 && v >= 0) FLOOR_MM = v;
+  else if (sscanf(line, "log %f", &v) == 1 && v >= 0) log_rounds = (int)v;
+  else if (sscanf(line, "tilt=%f", &v) == 1 && v >= 0 && v <= 7) tilt_now.turn = (int)v; // how the tilt sensor lies (tilt.h)
+  else if (sscanf(line, "strength=%f", &v) == 1 && v >= 0) {
+    PINNED = v; // (the sixteen: tmag_round pins it, or with 0 lets every fit say its own)
+  }
+  else if (!strncmp(line, "track ", 6)) track_say(line + 6);
+  else if (float m[6]; sscanf(line, "map=%f %f %f %f %f %f", m, m + 1, m + 2, m + 3, m + 4, m + 5) == 6)
+    for (int n = 0; n < 6; n++) MAP[n] = m[n];
+  else if (float p[3]; sscanf(line, "plane=%f %f %f", p, p + 1, p + 2) == 3) {
+    std::lock_guard<std::mutex> held_lock(levers_lock);
+    for (int n = 0; n < 3; n++) PLANE[n] = p[n];
+    glass_set();
+  } else if (!strcmp(line, "taps=0") || sscanf(line, "tap=%f %f %f", p, p + 1, p + 2) == 3) { // the glass's map: none, or one more rest of the calibration's
+    std::lock_guard<std::mutex> held_lock(levers_lock);
+    if (line[3] == 's') tap_count = 0;
+    else if (tap_count < MOST_TAPS) taps[tap_count++] = {p[0], p[1], p[2]};
+    glass_set();
+  }
+  else if (!strncmp(line, "glow ", 5)) glow_say(line + 5);
+}
+// The holder's move (dock_move_at, above), over the light's picture: out fast and back slowly, dark, with a dim rim
+// so that it shows on a dark screen too (the rim is a grey of the screen's own, whatever the light's boost is).
+static void dock_bulge(uint8_t *rgba, uint64_t t) {
+  const uint64_t at = dock_move_at;
+  const int edge = dock_edge, along = dock_along;
+  if (!at || edge < 0 || t < at) return;
+  const float s = (t - at) / 1e6f / DOCK_MOVE_S;
+  if (s >= 1) return;
+  const float grow = s < 0.25f ? sinf(s / 0.25f * 1.5708f) : 0.5f + 0.5f * cosf((s - 0.25f) / 0.75f * 3.14159f);
+  const float deep = DOCK_BULGE_PX * (dock_move_in ? 1.0f : 0.625f) * grow;
+  const uint8_t rim = (uint8_t)(140 / fmaxf(1.0f, glow_boost));
+  for (int u = -(int)DOCK_BULGE_HALF; u <= (int)DOCK_BULGE_HALF; u++) {
+    const int a = along + u;
+    if (a < 0 || a >= (edge < 2 ? FIT_H : FIT_W)) continue;
+    const float c = cosf(u / DOCK_BULGE_HALF * 1.5708f), d = deep * c * c; // how deep the bulge is here
+    if (d < 0.5f) continue;
+    for (int v = 0; v < d + 1.5f && v < (edge < 2 ? FIT_W : FIT_H); v++) {
+      const int x = edge == 0 ? v : edge == 1 ? FIT_W - 1 - v : a, y = edge == 2 ? v : edge == 3 ? FIT_H - 1 - v : a;
+      uint8_t *p = rgba + (y * FIT_W + x) * 4;
+      if (v < d) p[0] = p[1] = p[2] = 0, p[3] = 255;
+      else p[0] = p[1] = p[2] = rim, p[3] = (uint8_t)(200 * (d + 1.5f - v) / 1.5f);
+    }
+  }
+}
+bool fit_glow_changed(unsigned seen) { return glow_version != seen; }
+bool fit_holder_busy() { return fit_clock_us() < holder_busy_until; }
+bool fit_glow(uint8_t *rgba, unsigned *seen) {
+  std::lock_guard<std::mutex> held_lock(glow_lock);
+  if (*seen == glow_version) return false;
+  *seen = glow_version;
+  // The cells as pixels and the sparkles over them, here and not in the light's round: this is asked for as often as a
+  // picture goes out, sixty times a second at the most, and the round is the fit's thread's, a hundred times a second
+  // (in the round it was a third of a millisecond of each, measured on the board 2026-12-13).
+  for (int y = 0; y < FIT_H; y++)
+    for (int x = 0; x < FIT_W; x++) memcpy(rgba + (y * FIT_W + x) * 4, glow_cells + ((y / CELL) * GW + x / CELL) * 4, 4);
+  sparks_over(rgba, glow_curve());
+  dock_bulge(rgba, fit_clock_us());
+  return true;
+}
+void fit_glow_list(FILE *to) {
+  std::lock_guard<std::mutex> held_lock(glow_lock);
+  lever_list(GLOW, sizeof GLOW / sizeof *GLOW, to);
+}
+void fit_track_list(FILE *to) {
+  std::lock_guard<std::mutex> held_lock(levers_lock);
+  presence_lever = PRESENT_MT, surface_lever = locator.boardZ;
+  lever_list(TRACK, sizeof TRACK / sizeof *TRACK, to);
+}
+TiltNow fit_tilt() {
+  TiltNow t = {tilt_now.there, {tilt_now.down[0], tilt_now.down[1], tilt_now.down[2]}, tilt_now.shakes, "", {tilt_now.spin[0], tilt_now.spin[1], tilt_now.spin[2]},
+               {tilt_now.field[0], tilt_now.field[1], tilt_now.field[2]}, tilt_now.warm, tilt_now.has};
+  snprintf(t.chip, sizeof t.chip, "%s", tilt_now.name.load());
+  return t;
+}
+FitNow fit_now() {
+  std::lock_guard<std::mutex> held_lock(lock);
+  return shown;
+}
+int fit_report(char *to, size_t cap) {
+  const FitNow f = fit_now();
+  int n = 0;
+  if (f.sensors) { // the TMAG array: how many of them answer, then the rest as for the serial board
+    if (!f.answering) return snprintf(to, cap, "none of the %d TMAG sensors answers (/run/hubba/tmag lists them)", f.sensors);
+    n = snprintf(to, cap, "%d of %d TMAG sensors: ", f.answering, f.sensors);
+    if ((size_t)n >= cap) return n;
+  }
+  char *const rest = to + n;
+  const size_t room = cap - n;
+  if (!f.frames) return n + snprintf(rest, room, "no frames from the magnetometer board");
+  // the probe's holder being taught (what the Settings app's row shows), or its outcome
+  if (f.docking == 1 || f.docking == 3) return n + snprintf(rest, room, "teaching the holder: %s (%.0f s), %.0f rounds a second", f.docking == 1 ? "take the probe far away from the panel" : "now put the probe in its holder", f.dock_left_s, f.rounds_per_s);
+  if (f.docking == 2 || f.docking == 4) return n + snprintf(rest, room, "teaching the holder: %s, %.0f rounds a second", f.docking == 2 ? "taking the zero" : "reading it there", f.rounds_per_s);
+  if (f.docking == 5) return n + snprintf(rest, room, "the holder is taught: the probe in it reads %.3f mT at the most (S%d), %.0f rounds a second", f.dock_most_mt, f.dock_most_at, f.rounds_per_s);
+  if (f.docking == 6) return n + snprintf(rest, room, "the holder: nothing felt there (%.3f mT at the most), nothing kept, %.0f rounds a second", f.dock_most_mt, f.rounds_per_s);
+  if (f.in_holder) return n + snprintf(rest, room, "the probe is in its holder, %.0f rounds a second", f.rounds_per_s);
+  char holder[110] = ""; // (in brackets: the Diagnostics app drops those)
+  if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder)", f.dock_share * 100, f.dock_zeros);
+  else if (f.dock_taught && f.dock_zeros) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder)", f.dock_zeros);
+  if (!f.zeroed) return n + snprintf(rest, room, "taking the zero (keep the magnet away)%s, %.0f rounds a second", holder, f.rounds_per_s);
+  if (!f.present) return n + snprintf(rest, room, "no magnet%s, %.0f rounds a second", holder, f.rounds_per_s);
+  return n + snprintf(rest, room, "%s x %.1f y %.1f z %.1f mm +-%.1f, strength %.0f (held %.0f), misfit %.0f%%, a fit %.0f us (most %.0f)%s, %.0f rounds a second",
+                      f.valid ? "magnet at" : "no fit; last try", f.x, f.y, f.z, f.error_mm, f.strength, f.held, f.misfit * 100, f.fit_us, f.fit_us_most, holder, f.rounds_per_s);
+}

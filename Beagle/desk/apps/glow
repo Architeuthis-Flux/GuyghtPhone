@@ -1,0 +1,3 @@
+#!/bin/sh
+# Glow: a black screen with nothing on it but the probe's light (../glow.py). An X shows in any corner the pointer comes to; a touch on it leaves.
+exec python3 "$DESK/glow.py" "$@"

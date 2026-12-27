@@ -1,0 +1,4 @@
+#!/bin/sh
+# Paint: a drawing app on the whole screen (../paint.py). Escape, or the arrow in the top left corner,
+# leaves it; the picture is kept, and is there again at the next start.
+exec python3 "$DESK/paint.py" "$@"

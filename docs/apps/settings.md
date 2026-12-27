@@ -1,0 +1,28 @@
+# Settings
+Everything there is to set, as a list of pages.
+
+## How it works
+- The first page is the categories. Tap one to open it; its Back row returns.
+- Panel: Brightness, Contrast, Frames, Rotation, Auto rotate, Re-init panel.
+- Desktop: Skin, At start, Dream after, Sleep after, Desk mode, Off after, Dream, Top menu.
+- Magnets: the wand on or off, Hold to click, Calibrate, Trace glass, Re-zero, Probe holder.
+- Controls: the trackball, Ball set-up, Clicks.
+- Tracking, LEDs, Tools: how the wand is followed, its light, its tools.
+- 3 Body: that app's settings.
+- System: Internet, Reboot, Power off, About.
+- A tap turns a setting of two values over. Any other opens an editor: a slider to slide along, minus and plus, Cancel and Back.
+- Changes take hold at once. Skin and Rotation begin the desktop again.
+- Hold A on a row to make it a favorite.
+
+## Controls
+- Wand: tap a row.
+- Drum: moves the mark. In an editor it changes the value: up is more.
+- Drum's push: taps the marked row.
+- Trackball: moves the pointer.
+- Ball's press: a tap.
+- A: taps the marked row. Held: a favorite, or one no more.
+- B: out of an editor, back a page, then out.
+- Knob: the brightness. It or the Brightness row, whichever moved last, has the say.
+
+## Leaving
+Tap the top line, or press B until you are out.

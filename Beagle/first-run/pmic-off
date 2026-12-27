@@ -1,0 +1,65 @@
+#!/usr/bin/python3
+"""The board's power chip (TPS65219) is told to switch off, as the last step of a power-off.
+
+Why: at power-off the kernel asks the boot firmware first, and this card's firmware cannot do
+it (tispl.bin carries "Upgrade Firmwares for Power off functionality"). The board then halts
+with the power chip still on: the P light stays lit and the case button does nothing, because
+a press is only an interrupt and nothing is running to hear it. With the chip really off, a
+press held 0.6 s starts the board (found 2026-12-26: Kevin, "the p light was on but the
+button didn't wake it").
+
+Installed as /usr/lib/systemd/system-shutdown/pmic-off (root, mode 755). systemd runs every
+program in that folder as the last thing before the kernel's own call, with one word:
+poweroff, reboot, halt or kexec. The filesystems are synced and read-only by then.
+ONLY "poweroff" does anything here: a restart must stay a restart.
+
+    pmic-off check      reads two registers through the same path and changes nothing
+
+Never write the off request by hand on a running board: the supply goes within milliseconds,
+with the card mounted for writing.
+"""
+import fcntl
+import os
+import sys
+import time
+
+BUS, CHIP = "/dev/i2c-3", 0x30  # WKUP_I2C0 (2b200000.i2c), where the kernel's own driver found the chip
+I2C_SLAVE_FORCE = 0x0706  # the kernel's driver owns the address: the plain I2C_SLAVE is refused
+# the names are those of include/linux/mfd/tps65219.h on the board
+MFP_2_CONFIG = 0x20  # reads 0xde on this board: button mode, starts by itself when the supply first appears
+MFP_CTRL, I2C_OFF_REQ = 0x29, 0x01
+
+
+def chip():
+    fd = os.open(BUS, os.O_RDWR)
+    fcntl.ioctl(fd, I2C_SLAVE_FORCE, CHIP)
+    return fd
+
+
+def read(fd, reg):
+    os.write(fd, bytes([reg]))
+    return os.read(fd, 1)[0]
+
+
+def off():
+    for _ in range(3):  # nobody can see a failure here (the journal has stopped), so try again
+        try:
+            fd = chip()
+            try:
+                now = read(fd, MFP_CTRL)
+            except OSError:
+                now = 0
+            os.write(fd, bytes([MFP_CTRL, now | I2C_OFF_REQ]))
+            time.sleep(5)  # the supply is gone long before this ends; the kernel's halt must not start meanwhile
+        except OSError:
+            time.sleep(0.2)
+
+
+if __name__ == "__main__":
+    word = sys.argv[1] if len(sys.argv) > 1 else ""
+    if word == "check":
+        fd = chip()
+        print("MFP_2_CONFIG %02x  MFP_CTRL %02x" % (read(fd, MFP_2_CONFIG), read(fd, MFP_CTRL)))
+    elif word == "poweroff":
+        os.sync()
+        off()

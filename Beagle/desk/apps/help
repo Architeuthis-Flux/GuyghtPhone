@@ -1,0 +1,4 @@
+#!/bin/sh
+# Help: a page of words for every app and game (../help.py, the pages in ../help/). With a name, that app's
+# page at once (deskd.py: A and B together in an app).
+exec python3 "$DESK/help.py" "$@"

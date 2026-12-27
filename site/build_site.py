@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""Make the web pages from this repo's docs: one flat folder of pages for slopswap.org (files there live one
+folder deep, pages link the site's own theme with a relative path).
+
+    python3 site/build_site.py [OUT]      OUT: the folder to write (default ../slopswap/guyghtphone)
+    python3 site/build_site.py --check    the link rewriting, without pandoc
+
+What it makes:
+    index.html           site/landing.html as it is (the writeup), with its placeholders filled
+    docs.html            docs/README.md
+    NAME.html            every other docs/NAME.md
+    apps.html            the list of app pages
+    app-NAME.html        every docs/apps/NAME.md, with media/apps/NAME.jpg above the words if there is one
+    the wiring pages     copied from Beagle/ as they are (they carry their own look)
+    pictures and films   media/* and docs/pictures/* beside the pages, their folders flattened into the name
+
+Needs pandoc. Nothing is published by this: it writes a folder.
+"""
+import html, os, re, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+GITHUB = "https://github.com/Architeuthis-Flux/GuyghtPhone"
+WIRING = ["wiring-guide.html", "wiring.html", "tmag-wiring.html", "controls-wiring.html", "usb-guide.html", "mosfet-switch.html", "power-guide.html"]
+NAV = [("index.html", "Guyght Phone"), ("build-hardware.html", "Build"), ("user-guide.html", "Use"), ("apps.html", "Apps"), ("developing.html", "Add to it"), ("roadmap.html", "Next"), ("docs.html", "All pages")]
+FIRST = ["desktop", "help", "settings"]  # the app pages' order: these, then by name
+
+PAGE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title} | Guyght Phone</title>
+<meta name="short-title" content="{short}">
+<meta name="description" content="{description}">
+<link rel="stylesheet" href="../styles/jumperless.css">
+<style>
+.gp-nav{{display:flex;gap:.4rem 1rem;flex-wrap:wrap;margin:0 0 2rem;padding:0 0 .8rem;border-bottom:1px solid var(--line);font-size:.9rem}}
+.gp-nav a{{color:var(--c,var(--fg));text-decoration:none;white-space:nowrap}}
+.gp-nav a:hover,.gp-nav a[aria-current]{{text-decoration:underline;text-underline-offset:.3em}}
+.gp-shot{{margin:0 0 1.5rem}}
+.gp-shot img{{max-width:min(100%,22rem);height:auto;border:1px solid var(--line);border-radius:4px;display:block}}
+.gp-apps{{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.6rem}}
+.gp-apps a{{display:block;padding:.7rem .9rem;background:var(--surface);border-left:4px solid var(--c,var(--accent));border-radius:4px;text-decoration:none;color:var(--fg)}}
+.gp-apps a:hover{{background:var(--surface-2)}}
+.gp-apps small{{display:block;color:var(--muted);margin-top:.2rem}}
+main img{{max-width:100%;height:auto}}
+pre{{overflow-x:auto}}
+</style>
+</head>
+<body>
+<main class="page{wide}">
+<p class="eyebrow"><a href="../">slopswap</a> / <a href="./">guyght phone</a></p>
+<nav class="gp-nav cycle">{nav}</nav>
+{body}
+<hr>
+<p class="muted">Guyght Phone: a phone that does none of the necessary parts. A <a href="https://jumperless.org">Jumperless</a> side project, not affiliated with Light. These pages are made from the <a href="{github}">repo's docs</a>.</p>
+</main>
+</body>
+</html>
+"""
+
+
+def flat(path):  # a picture's or a film's name in the one flat folder: media/apps/paint.jpg -> apps-paint.jpg, docs/pictures/menu.png -> pictures-menu.png
+    parts = [p for p in path.replace("\\", "/").split("/") if p not in ("", ".", "..", "media", "docs")]
+    return "-".join(parts)
+
+
+def link(href, source):
+    """A link as a doc has it -> as the flat web folder has it. source: the doc's path in the repo (docs/x.md,
+    docs/apps/x.md)."""
+    if re.match(r"^(https?:|mailto:|#)", href):
+        return href
+    target, _, anchor = href.partition("#")
+    anchor = "#" + anchor if anchor else ""
+    path = os.path.normpath(os.path.join(os.path.dirname(source), target)).replace("\\", "/")  # in the repo
+    if path == "docs" or path == "docs/README.md":
+        return "docs.html" + anchor
+    if path in ("docs/apps", "docs/apps/README.md"):
+        return "apps.html" + anchor
+    if m := re.fullmatch(r"docs/apps/([^/]+)\.md", path):
+        return "app-%s.html" % m.group(1) + anchor
+    if m := re.fullmatch(r"docs/([^/]+)\.md", path):
+        return m.group(1) + ".html" + anchor
+    if m := re.fullmatch(r"docs/([^/]+\.html)", path):
+        return m.group(1) + anchor
+    if m := re.fullmatch(r"Beagle/([^/]+\.html)", path):
+        if m.group(1) in WIRING:
+            return m.group(1) + anchor
+    if re.fullmatch(r"(media|docs/pictures)/.+\.(jpg|jpeg|png|gif|webp|mp4|webm)", path, re.I):
+        return flat(path)
+    if path == "README.md":
+        return "index.html"
+    kind = "tree" if not os.path.splitext(path)[1] else "blob"
+    return "%s/%s/main/%s%s" % (GITHUB, kind, path.rstrip("/"), anchor)
+
+
+def relink(body, source):
+    return re.sub(r'(href|src)="([^"]+)"', lambda m: '%s="%s"' % (m.group(1), html.escape(link(html.unescape(m.group(2)), source), quote=True)), body)
+
+
+def pandoc(path):
+    out = subprocess.run(["pandoc", "-f", "gfm", "-t", "html5", "--no-highlight", "--wrap=none", path], capture_output=True, text=True, check=True).stdout
+    return re.sub(r"(<table>.*?</table>)", r'<div class="table-wrap">\1</div>', out, flags=re.S)
+
+
+def words(body, most=150):  # a page's first paragraph as its description
+    m = re.search(r"<p>(.*?)</p>", body, re.S)
+    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1) if m else ""))).strip()
+    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
+
+
+def page(out, name, title, body, description, wide=False):
+    nav = "".join('<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if href == name else "", html.escape(label)) for href, label in NAV)
+    short = title if len(title) <= 24 else title[:24]
+    with open(os.path.join(out, name), "w") as f:
+        f.write(PAGE.format(title=html.escape(title), short=html.escape(short), description=html.escape(description, quote=True), wide=" wide" if wide else "", nav=nav, body=body, github=GITHUB))
+
+
+def title_of(body, otherwise):
+    m = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S)
+    return html.unescape(re.sub(r"<[^>]+>", "", m.group(1))).strip() if m else otherwise
+
+
+def app_order(stems):
+    return sorted(stems, key=lambda s: (FIRST.index(s) if s in FIRST else len(FIRST), s))
+
+
+def build(out):
+    os.makedirs(out, exist_ok=True)
+    made = []
+    # the guides
+    for name in sorted(os.listdir(os.path.join(REPO, "docs"))):
+        if not name.endswith(".md"):
+            continue
+        source = "docs/" + name
+        body = relink(pandoc(os.path.join(REPO, source)), source)
+        target = "docs.html" if name == "README.md" else name[:-3] + ".html"
+        page(out, target, title_of(body, name[:-3]), body, words(body), wide=name in ("rp2350-build.md", "build-hardware.md"))
+        made.append(target)
+    # the apps
+    folder = os.path.join(REPO, "docs", "apps")
+    stems = app_order([n[:-3] for n in os.listdir(folder) if n.endswith(".md") and n != "README.md"])
+    cards = []
+    for n, stem in enumerate(stems):
+        source = "docs/apps/%s.md" % stem
+        body = relink(pandoc(os.path.join(REPO, source)), source)
+        title = title_of(body, stem)
+        shot = "media/apps/%s.jpg" % stem
+        if os.path.exists(os.path.join(REPO, shot)):
+            body = body.replace("</h1>", '</h1>\n<figure class="gp-shot"><img src="%s" alt="%s on the panel"></figure>' % (flat(shot), html.escape(title)), 1)
+        before, after = stems[n - 1], stems[(n + 1) % len(stems)]
+        body += '\n<p class="muted"><a href="app-%s.html">&larr; %s</a> &middot; <a href="apps.html">all apps</a> &middot; <a href="app-%s.html">%s &rarr;</a></p>' % (before, before, after, after)
+        page(out, "app-%s.html" % stem, title, body, words(body))
+        cards.append('<li><a href="app-%s.html">%s<small>%s</small></a></li>' % (stem, html.escape(title), html.escape(words(body, 90))))
+        made.append("app-%s.html" % stem)
+    body = ("<h1>Apps and games</h1>\n<p>A page for each. The same words are on the device: Help on the first list, or press A and B together "
+            "for half a second in any app.</p>\n<ul class=\"gp-apps cycle\">%s</ul>" % "".join(cards))
+    page(out, "apps.html", "Apps and games", body, "A page for every app and game on the Guyght Phone.")
+    made.append("apps.html")
+    # the wiring pages, as they are
+    for name in WIRING + ["rp2350-wiring.html"]:
+        source = os.path.join(REPO, "docs" if name.startswith("rp2350") else "Beagle", name)
+        if os.path.exists(source):
+            text = open(source, encoding="utf-8", errors="replace").read()  # (their links to the archive's pages: to the repo, which has them)
+            open(os.path.join(out, name), "w", encoding="utf-8").write(text.replace('href="../archive/', 'href="%s/blob/main/archive/' % GITHUB))
+            made.append(name)
+    # pictures and films
+    for root in ("media", "docs/pictures"):
+        for folder, _, files in os.walk(os.path.join(REPO, root)):
+            for name in files:
+                if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm)$", name, re.I) and "-full" not in name and "every-frame" not in name and "1080" not in name:
+                    rel = os.path.relpath(os.path.join(folder, name), REPO)
+                    shutil.copyfile(os.path.join(REPO, rel), os.path.join(out, flat(rel)))
+    # the landing page
+    landing = os.path.join(HERE, "landing.html")
+    if os.path.exists(landing):
+        names = "".join('<li><a href="app-%s.html">%s</a></li>' % (s, html.escape(title_of(pandoc(os.path.join(REPO, "docs", "apps", s + ".md")), s))) for s in stems)
+        open(os.path.join(out, "index.html"), "w").write(open(landing).read().replace("{{apps}}", names))
+        made.append("index.html")
+    return made
+
+
+def check():
+    assert link("build-software.md", "docs/build-hardware.md") == "build-software.html"
+    assert link("apps/", "docs/user-guide.md") == "apps.html" and link("apps/paint.md", "docs/README.md") == "app-paint.html" and link("../user-guide.md#power", "docs/apps/paint.md") == "user-guide.html#power"
+    assert link("../Beagle/wiring-guide.html", "docs/build-hardware.md") == "wiring-guide.html" and link("rp2350-wiring.html", "docs/rp2350-build.md") == "rp2350-wiring.html"
+    assert link("../Beagle/tmag_pins.h", "docs/build-hardware.md") == GITHUB + "/blob/main/Beagle/tmag_pins.h" and link("../mech/", "docs/build-hardware.md") == GITHUB + "/tree/main/mech"
+    assert link("../Beagle/desk/README.md", "docs/README.md") == GITHUB + "/blob/main/Beagle/desk/README.md" and link("README.md", "docs/README.md") == "docs.html"
+    assert link("pictures/menu.png", "docs/rp2350-build.md") == "pictures-menu.png" and link("../media/apps/paint.jpg", "docs/user-guide.md") == "apps-paint.jpg"
+    assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
+    assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
+    assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
+    assert app_order(["paint", "help", "3body", "desktop"]) == ["desktop", "help", "3body", "paint"]
+    assert words("<h1>T</h1><p>One <b>two</b>\nthree.</p>") == "One two three."
+    print("build_site.py: all of it passed")
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        check()
+    else:
+        out = next((a for a in sys.argv[1:] if not a.startswith("-")), os.path.join(os.path.dirname(REPO), "slopswap", "guyghtphone"))
+        made = build(out)
+        print("%d pages in %s" % (len(made), out))

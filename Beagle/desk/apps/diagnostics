@@ -1,0 +1,3 @@
+#!/bin/sh
+# Diagnostics: what the board knows about itself, live (../diag.py). q or Escape leaves.
+exec python3 "$DESK/diag.py" "$@"

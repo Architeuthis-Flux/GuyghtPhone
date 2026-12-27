@@ -1,0 +1,25 @@
+/* XPM */
+static char *tools[] = {
+"16 16 5 1",
+". c None",
+"M c #EC008C",
+"B c #00AEEF",
+"G c #8DC63F",
+"O c #F7941D",
+"................",
+"................",
+"..MMMMM..BBBBB..",
+"..MMMMM..BBBBB..",
+"..MMMMM..BBBBB..",
+"..MMMMM..BBBBB..",
+"..MMMMM..BBBBB..",
+"................",
+"................",
+"..GGGGG..OOOOO..",
+"..GGGGG..OOOOO..",
+"..GGGGG..OOOOO..",
+"..GGGGG..OOOOO..",
+"..GGGGG..OOOOO..",
+"................",
+"................"
+};

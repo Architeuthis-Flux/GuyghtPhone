@@ -1,0 +1,56 @@
+# The build as a film
+
+A camera over the workbench takes a frame whenever the picture changes, quickly while hands are moving and
+hardly at all while nothing is. From the first ribbon cable on 2026-12-11 to midday on 2026-12-26 that came to
+some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of
+the first eight days of December show other work on the same bench; the panel first appears on the 11th.)
+
+| Film | Length | What it is |
+|---|---|---|
+| [30 seconds](../media/timelapse/30s.mp4) | 0:29 | the liveliest stretches only |
+| [1 minute](../media/timelapse/1min.mp4) | 0:58 | the same, with more of each day |
+| [3 minutes](../media/timelapse/3min.mp4) | 2:58 | the whole build, a day mark in the corner |
+| every frame | 2:24:00 | everything the camera took, in order. Not in this repo and not looked through: see below |
+
+The copies here are small ones for the web (1280 x 720, and 960 x 540 for the long one). Full-size copies
+(1920 x 1080) are kept with the device.
+
+Each shorter film is made of the longer one's own frames, so nothing appears in the 30 seconds that is not in
+the 3 minutes.
+
+## How the frames were chosen
+
+Nobody sat and edited this. Each frame got a weight:
+
+- more where the picture was changing (somebody working);
+- less where it is mostly the top of a head close to the lens;
+- nothing where the camera saw nothing: a black frame as it started, or the still picture a virtual camera shows
+  when it has no input;
+- days balanced, so that the three long days of soldering sensors do not drown the days of an hour's work;
+- and a handful of stretches marked by hand after looking at one picture of each day: the panel's first
+  patterns, the desktop's first appearance, the Jeep's radio coming apart, the trackball held up to the lens.
+
+The 3-minute film takes frames at equal steps of weight along the whole build. The shorter two keep its
+liveliest stretches, each day keeping about its share.
+
+The scripts are in [media/timelapse/tools/](../media/timelapse/tools/): `sparse.py` (reads one frame in twenty
+of every recording, by seeking, because the drive the recordings are on is slow), `sheets.py` (a day as one
+picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks).
+
+## What is not in it
+
+- **The last afternoon and evening, from 12:36 on 2026-12-26.** The recorder had fallen onto a camera that
+  showed nothing, and nobody noticed until this film was made. The second clicker, the cutoff switch and the
+  last of the case are not on film.
+- **2026-12-15 and 2026-12-20:** almost nothing was recorded.
+- **The first hours of 2026-12-22:** the same dead camera, for a while.
+- **The first 36 minutes of 2026-12-24:** the camera was being moved and was looking at the builder, not the
+  bench. Left out of the three cuts; it is in the every-frame film.
+- **Two and a half hours of the night of 2026-12-16:** the bench was used for something else. Left out of the
+  three cuts after the finished film was looked through, which is why they are a second or two short of their
+  names.
+- **2026-12-10,** the day the PocketBeagle work began: no recording exists.
+
+The every-frame film has not been looked through. It shows a working desk for sixteen days, whatever lay on
+it, and for that reason it is not published and is not on the device: it stays with the builder until he has
+watched it.

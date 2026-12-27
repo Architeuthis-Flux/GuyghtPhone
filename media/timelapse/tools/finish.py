@@ -1,0 +1,57 @@
+#!/opt/homebrew/bin/python3
+"""Claude's (2026-12-27): the films to keep, out of the 3-minute master that render.py joined.
+
+The master is decoded once into plain frames, and each frame is handed to the films it belongs to: the 3 minutes
+again (smaller files than the master), the 1 minute and the 30 seconds (the frames cuts.json names: counted, so
+that each is exactly as long as it says). ffmpeg's own select filter gave 3011 frames where 1799 were asked.
+
+    finish.py   -> out/guyghtphone-timelapse-{3min,1min,30s}-1080p.mp4, and for the web out/web/{3min,1min,30s}.mp4
+"""
+import json, os, subprocess, sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+WORK, OUT = os.path.join(HERE, "work"), os.path.join(HERE, "out")
+W, H, FPS = 1920, 1080, 30
+SIZE = W * H * 3 // 2
+
+cuts = json.load(open(os.path.join(WORK, "cuts.json")))
+long = [tuple(p) for p in cuts["180"]]
+place = {p: i for i, p in enumerate(long)}
+# Left out after the master was looked through: stretches that boost.json now has at 0 but that were still in the
+# master's choice (2026-12-16 22:45 to 2026-12-17 01:18: a notebook with a private note being written on the bench).
+# The master file itself still has them; these films do not. cut.py leaves them out by itself at its next run.
+OUT_AFTER = [("2026-12-16", "224504", "235959"), ("2026-12-17", "000000", "010014")]
+skip = {i for i, (day, seg, frame) in enumerate(long) if any(day == d and a <= seg <= b for d, a, b in OUT_AFTER)}
+want = {"3min": set(range(len(long))) - skip, "1min": {place[tuple(p)] for p in cuts["60"]} - skip, "30s": {place[tuple(p)] for p in cuts["30"]} - skip}
+print("left out of the master's %d frames: %d (%s)" % (len(long), len(skip), "%d to %d" % (min(skip), max(skip)) if skip else "none"), flush=True)
+os.makedirs(os.path.join(OUT, "web"), exist_ok=True)
+
+
+def encoder(path, more):
+    return subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-f", "rawvideo", "-pix_fmt", "yuv420p", "-s", "%dx%d" % (W, H), "-r", str(FPS), "-i", "-"] + more + ["-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", "-y", path], stdin=subprocess.PIPE)
+
+
+outs = {}
+for name in want:
+    outs[name, "1080p"] = encoder(os.path.join(OUT, "guyghtphone-timelapse-%s-1080p.mp4" % name), ["-c:v", "libx264", "-preset", "medium", "-crf", "20"])
+    outs[name, "web"] = encoder(os.path.join(OUT, "web", name + ".mp4"), ["-vf", "scale=960:540" if name == "3min" else "scale=1280:720", "-c:v", "libx264", "-preset", "slow", "-crf", "29" if name == "3min" else "27"])
+master = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", os.path.join(WORK, "master-3min-with-the-note.mp4"), "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+n, sent = 0, {name: 0 for name in want}
+while True:
+    frame = master.stdout.read(SIZE)
+    if len(frame) < SIZE:
+        break
+    for name in want:
+        if n in want[name]:
+            outs[name, "1080p"].stdin.write(frame), outs[name, "web"].stdin.write(frame)
+            sent[name] += 1
+    n += 1
+for p in outs.values():
+    p.stdin.close()
+bad = [k for k, p in outs.items() if p.wait()]
+print("the master: %d frames; sent: %s; encoders that failed: %s" % (n, sent, bad), flush=True)
+for name in want:
+    for path in (os.path.join(OUT, "guyghtphone-timelapse-%s-1080p.mp4" % name), os.path.join(OUT, "web", name + ".mp4")):
+        got = int(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip().strip(",") or 0)
+        print("%-52s %5d frames (%5.1f s) %7.1f MB %s" % (os.path.basename(os.path.dirname(path)) + "/" + os.path.basename(path), got, got / FPS, os.path.getsize(path) / 1e6, "" if got == len(want[name]) else "<-- WRONG, wanted %d" % len(want[name])), flush=True)
+sys.exit(1 if bad or n != len(long) else 0)

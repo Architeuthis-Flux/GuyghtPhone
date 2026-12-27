@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Motion: everything the motion sensor says, a page a kind (Kevin, 2026-12-18: "an app for the MPU-92-65 to
+show all its data as a compass, tilt, level, gyro ... like apple's compass app but with a lot more data").
+
+The sensor is the tilt chip on two lines of its own (../tilt.h; ../controls-wiring.html says where it is
+soldered). Hubba reads it and writes the file `motion` in its run folder, 25 times a second, a line a thing,
+all in the picture's axes (x to its right, y down it, z out of the panel towards you):
+
+    down X Y Z     which way things fall, in g (lying face up on a desk: 0 0 -1)
+    spin X Y Z     how fast it turns about each axis, degrees a second     (an MPU: not the LSM6s)
+    warm T         the chip's own warmth, degrees C                        (likewise)
+    field X Y Z    the compass's field, microtesla; "beyond" after it when it is past the chip's range
+                   (an MPU-9250 or 9255 only: the boards marked MPU-92/65)
+    shakes N       shakes counted since Hubba began
+    chip NAME      what answered, and where
+
+No file: no chip answers. This app shows that too, and what to wire.
+
+The pages, with their dots down the right as every list of more than a screen has them:
+
+    Compass   a rose that turns under a mark at the top: the bearing of the picture's top with the panel
+              lying down, of the way you look into it with the panel standing. Under it the bearing, the
+              field's strength and its dip. The earth's field is 25 to 65 microtesla: a reading outside
+              that is a magnet near the chip (the probe's swamps it), and the rose says so.
+    Level     a bubble in a ring with the panel lying down; a horizon with it standing. The tilt in degrees.
+    Turn      the three rates of turn as bars, each with the most it has reached.
+    All       every number, as text.
+
+What the controls do (as in every app here: ../TOOLS.md has the table):
+
+    a tap, the drum turned, Next, OK, the arrow keys  the next page (the drum the other way, Left, Up: the one before)
+    A (F1)                                            holds the readings still, and lets them go again
+    B (F2)                                            this is level / these are the most: the Level page's zero, the Turn page's peaks
+    Back, Escape, q, a tap on the desktop's line      leaves
+
+NO CHIP WAS WIRED when this was written: it has met only readings made up for its check, and the compass's
+sums rest on the axes ../tilt.h gives it, which no chip has confirmed. If the rose turns the wrong way or is
+a quarter turn out, Settings, Controls, "Tilt turn" is the lever (how the chip lies behind the panel).
+
+    python3 motion.py           DISPLAY; HUBBA_RUN for the file; -geometry WxH+X+Y as any X program
+    python3 motion.py --check   the sums and the file's reading, without a display
+"""
+import math, os, re, select, sys, time
+
+RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
+PAGES = ("Compass", "Level", "Turn", "All")
+RAINBOW = [0xED1C24, 0xEC008C, 0x92278F, 0x2E5BFF, 0x00AEEF, 0x00A651, 0x8DC63F, 0xFFF200, 0xF7941D, 0xF15A22]  # deskd.py's
+EARTH_UT = (25.0, 65.0)  # the earth's field is between these everywhere on it
+STALE_S = 0.5            # a file older than this is a chip that has stopped answering
+DOT, PITCH, GUTTER = 5, 9, 8  # the pages' dots, as listapp.py's
+
+
+def read_motion(text):
+    """The file's text -> {"down": (x, y, z), "spin": ..., "field": ..., "warm": t, "shakes": n, "chip": name, "beyond": bool}:
+    what is there of it. A line it does not know, or one cut short, is passed over."""
+    out = {}
+    for line in text.splitlines():
+        name, _, rest = line.partition(" ")
+        try:
+            if name in ("down", "spin", "field"):
+                words = rest.split()
+                values = tuple(float(v) for v in words[:3])
+                if len(values) == 3:
+                    out[name] = values
+                    if name == "field":
+                        out["beyond"] = "beyond" in words[3:]
+            elif name == "warm":
+                out[name] = float(rest)
+            elif name == "shakes":
+                out[name] = int(rest)
+            elif name == "chip":
+                out[name] = rest.strip()
+            elif name == "odd":
+                out[name] = True  # Hubba's word that the chip reads nothing like a thing at rest: not to be believed
+        except ValueError:
+            pass
+    return out
+
+
+def upright(v):
+    """A vector of the file's (x right, y DOWN the picture, z out) in axes whose cross product means what it does
+    in a book: y up the picture. (The file's own three, y down, are a left hand's.)"""
+    return (v[0], -v[1], v[2])
+
+
+def cross(a, b):
+    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def dot(a, b):
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def size(a):
+    return math.sqrt(dot(a, a))
+
+
+def lying(down):
+    """The panel lies down (on its back or its face) rather than stands: more of what falls goes through it than along it."""
+    return abs(down[2]) > 0.7 * size(down) if size(down) > 0 else True
+
+
+def heading(down, field):
+    """-> (the bearing in degrees, 0 north and 90 east; the field's dip under the level, degrees; its strength), or
+    None with no field or no down to speak of. The bearing is of the picture's TOP with the panel lying down, and
+    of the way one looks INTO the picture with it standing."""
+    d, b = upright(down), upright(field)
+    if size(d) < 0.2 or size(b) < 1e-6:
+        return None
+    d = tuple(v / size(d) for v in d)
+    north = tuple(b[i] - dot(b, d) * d[i] for i in range(3))  # the field's level part points north
+    if size(north) < 1e-6:
+        return None
+    east = cross(d, north)
+    faces = (0.0, 1.0, 0.0) if lying(down) else (0.0, 0.0, -1.0)
+    bearing = math.degrees(math.atan2(dot(faces, east), dot(faces, north))) % 360
+    return bearing, math.degrees(math.asin(max(-1.0, min(1.0, dot(b, d) / size(b))))), size(b)
+
+
+def compass_word(bearing):
+    return ("N", "NE", "E", "SE", "S", "SW", "W", "NW")[int((bearing + 22.5) % 360 // 45)]
+
+
+def tilt(down, level=(0.0, 0.0)):
+    """Lying down -> ("flat", degrees off level, the bubble's place as a share of its ring's radius: x right, y down the
+    picture; 1 is `FULL_TILT` degrees). Standing -> ("standing", degrees the picture's top leans off straight up, to
+    the right more than 0). `level`: the lean (down's x and y) that B called level."""
+    n = size(down)
+    if n < 0.2:
+        return ("flat", 0.0, (0.0, 0.0))
+    x, y, z = (v / n for v in down)
+    if not lying(down):
+        return ("standing", math.degrees(math.atan2(-x, y)))
+    x, y = x - level[0], y - level[1]
+    off = math.degrees(math.asin(min(1.0, math.hypot(x, y))))
+    share = min(1.0, off / FULL_TILT)
+    return ("flat", off, (-x / math.hypot(x, y) * share, -y / math.hypot(x, y) * share) if math.hypot(x, y) > 1e-6 else (0.0, 0.0))
+
+
+FULL_TILT = 20.0  # degrees off level at which the bubble reaches its ring
+
+
+def rose(bearing, radius):
+    """The compass's rose under a mark at the top, turned for a bearing: [(compass degrees, x, y)] for every 30
+    degrees, the ring's middle at 0, 0, y down the picture. North is at the top when the bearing is 0."""
+    return [(deg, radius * math.sin(math.radians(deg - bearing)), -radius * math.cos(math.radians(deg - bearing))) for deg in range(0, 360, 30)]
+
+
+def check():
+    m = read_motion("down 0.010 -0.020 -0.990\nspin 1.5 -2 0\nwarm 31.2\nfield 20.0 0.0 -40.0 beyond\nshakes 3\nchip MPU-9250 at 0x68\nwhat is this\ndown 1 2\n")
+    assert m == {"down": (0.01, -0.02, -0.99), "spin": (1.5, -2.0, 0.0), "warm": 31.2, "field": (20.0, 0.0, -40.0), "beyond": True, "shakes": 3, "chip": "MPU-9250 at 0x68"}, m
+    assert read_motion("") == {} and read_motion("field 1 2 3\n")["beyond"] is False
+    assert read_motion("down -0.13 2.00 0.67\nodd\n") == {"down": (-0.13, 2.0, 0.67), "odd": True} and "odd" not in m
+    near = lambda a, b: abs((a - b + 180) % 360 - 180) < 1e-6
+    face_up, standing = (0.0, 0.0, -1.0), (0.0, 1.0, 0.0)
+    # lying face up: north towards the picture's top is 0; north to its right, the top points west; to its left, east; behind, south
+    assert near(heading(face_up, (0, -20, -40))[0], 0) and near(heading(face_up, (20, 0, -40))[0], 270) and near(heading(face_up, (-20, 0, -40))[0], 90) and near(heading(face_up, (0, 20, -40))[0], 180)
+    # standing, looked into: north behind the picture is 0; north to the looker's right, they face west
+    assert near(heading(standing, (0, 40, -20))[0], 0) and near(heading(standing, (20, 40, 0))[0], 270) and near(heading(standing, (0, 40, 20))[0], 180)
+    bearing, dip, strength = heading(face_up, (0, -30, -40))
+    assert near(bearing, 0) and abs(dip - math.degrees(math.atan2(40, 30))) < 1e-6 and abs(strength - 50) < 1e-9  # (the field dips into the ground north of the equator)
+    assert heading(face_up, (0, 0, -40)) is None and heading((0, 0, 0), (1, 1, 1)) is None  # straight down: no north in it; no down: no level
+    assert [compass_word(b) for b in (0, 22.4, 22.6, 90, 180, 270, 337.6, 359)] == ["N", "N", "NE", "E", "S", "W", "N", "N"]
+    assert tilt(face_up) == ("flat", 0.0, (0.0, 0.0)) and tilt((0, 0, 1))[0] == "flat"
+    kind, off, bubble = tilt((math.sin(math.radians(10)), 0, -math.cos(math.radians(10))))  # the right edge low by 10 degrees: the bubble goes left, half way
+    assert kind == "flat" and abs(off - 10) < 1e-6 and abs(bubble[0] + 0.5) < 1e-6 and abs(bubble[1]) < 1e-9
+    assert tilt((1, 0, -0.01))[0] == "standing" and abs(tilt(standing)[1]) < 1e-9 and abs(tilt((-0.5, 0.866, 0))[1] - 30) < 0.01
+    lean = (math.sin(math.radians(10)), 0.0)
+    assert tilt((lean[0], 0, -math.cos(math.radians(10))), lean)[1] < 1e-6  # B on a slope: that slope is level from then on
+    at = {deg: (round(x, 6), round(y, 6)) for deg, x, y in rose(90, 10)}
+    assert at[90] == (0, -10) and at[0] == (-10, 0) and at[180] == (10, 0) and len(at) == 12  # facing east: E is at the top, N to the left
+    print("motion.py: all of it passed")
+
+
+def main():
+    from Xlib import X, XK, Xutil, display
+    light = os.environ.get("DESK_SKIN") == "light"
+    W, H, x, y = 125, 118, 2, 22
+    m = re.search(r"-geometry[ =](\d+)x(\d+)(?:\+(-?\d+)\+(-?\d+))?", " ".join(sys.argv[1:]))
+    if m:
+        W, H, x, y = (int(v) if v else was for v, was in zip(m.groups(), (W, H, x, y)))
+    d = display.Display()
+    screen = d.screen()
+    win = screen.root.create_window(x, y, W, H, 0, screen.root_depth, X.InputOutput, X.CopyFromParent, background_pixel=0,
+                                    event_mask=X.ExposureMask | X.StructureNotifyMask | X.KeyPressMask | X.ButtonPressMask)
+    win.set_wm_name("Motion")
+    win.set_wm_class("motion", "Motion")
+    win.set_wm_normal_hints(flags=Xutil.USPosition | Xutil.USSize)
+    delete = d.intern_atom("WM_DELETE_WINDOW")
+    win.set_wm_protocols([delete])
+    face = lambda *names: d.open_font(next(n for n in names if d.list_fonts(n, 1)))
+    small, mid, big = face("5x7", "fixed"), face("6x10", "fixed"), face("10x20", "9x15", "fixed")
+    gc = win.create_gc(foreground=0xFFFFFF, background=0, font=mid, graphics_exposures=False)
+    win.map()
+    page, held, level, most, seen = 0, None, (0.0, 0.0), [0.0, 0.0, 0.0], None
+    pix = [win.create_pixmap(W, H, screen.root_depth)]
+
+    def text(f, colour, at_x, at_y, words, centre=False):
+        gc.change(font=f, foreground=colour)
+        if centre:
+            at_x -= f.query_text_extents(words.encode()).overall_width // 2
+        pix[0].draw_text(gc, int(at_x), int(at_y), words.encode("latin-1", "replace"))
+
+    def line(colour, *points):
+        gc.change(foreground=colour)
+        pix[0].poly_line(gc, X.CoordModeOrigin, [(int(round(a)), int(round(b))) for a, b in points])
+
+    def ring(colour, cx, cy, r):
+        gc.change(foreground=colour)
+        pix[0].arc(gc, int(cx - r), int(cy - r), int(2 * r), int(2 * r), 0, 360 * 64)
+
+    def box(colour, at_x, at_y, w, h):
+        gc.change(foreground=colour)
+        pix[0].fill_rectangle(gc, int(round(at_x)), int(round(at_y)), max(1, int(round(w))), max(1, int(round(h))))
+
+    def now_reads():
+        """The file as it is: {} when there is none, or it is stale (the chip stopped answering)."""
+        try:
+            if time.time() - os.stat(RUN + "/motion").st_mtime > STALE_S:
+                return {}
+            with open(RUN + "/motion") as f:
+                return read_motion(f.read())
+        except OSError:
+            return {}
+
+    def draw(r):
+        room = W - GUTTER  # (the pages' dots have the right-hand edge)
+        cx = room // 2
+        box(0, 0, 0, W, H)
+        first = H - len(PAGES) * PITCH + PITCH - DOT >> 1  # the pages' dots: rings, the showing page's filled and in its colour of the rainbow
+        for i in range(len(PAGES)):
+            at_x, at_y, colour = W - GUTTER + 1, first + i * PITCH, RAINBOW[page % len(RAINBOW)] if i == page else 0xFFFFFF
+            if i == page:
+                box(colour, at_x + 1, at_y, DOT - 2, DOT), box(colour, at_x, at_y + 1, DOT, DOT - 2)
+            else:
+                for side in ((at_x + 1, at_y, DOT - 2, 1), (at_x + 1, at_y + DOT - 1, DOT - 2, 1), (at_x, at_y + 1, 1, DOT - 2), (at_x + DOT - 1, at_y + 1, 1, DOT - 2)):
+                    box(colour, *side)
+        text(small, 0xFFFFFF, 3, 8, PAGES[page].upper() + ("  HELD" if held is not None else ""))
+        if "down" not in r:  # no chip: what there would be, and what to wire
+            for i, words in enumerate(("No motion sensor", "answers.", "", "An MPU-9250 (the board", "marked MPU-92/65) on", "P2.09 clock, P2.11 data,", "3.3 V and ground:", "controls-wiring.html", "", "Then: compass, level,", "turn, every number.")):
+                text(mid if i < 2 else small, 0xFFFFFF, 4, 26 + i * 10, words)
+            return
+        if r.get("odd"):  # a chip answers, but what it reads is not a thing at rest or in a hand: its numbers are not shown as if they were
+            for i, words in enumerate(("The sensor answers", "but reads wrong.", "", r.get("chip", ""), "", "Force %.2f g in all" % size(r["down"]), "(a thing at rest: 1.00).", "",
+                                       "Most likely its 3.3 V", "or ground does not", "reach it: a meter on", "its VCC and GND pins", "should read 3.3 V.")):
+                text(mid if i < 2 else small, RAINBOW[0] if i < 2 else 0xFFFFFF, 4, 26 + i * 10, words)
+            return
+        down = r["down"]
+        radius = max(12, min(cx - 6, (H - 54) // 2))
+        cy = 14 + radius
+        if PAGES[page] == "Compass":
+            got = heading(down, r["field"]) if "field" in r else None
+            if not got:
+                for i, words in enumerate(("This chip has no compass." if "field" not in r else "The field points straight", "" if "field" not in r else "down: no north in it.", r.get("chip", ""))):
+                    text(small, 0xFFFFFF, 4, 30 + i * 10, words)
+                return
+            bearing, dip, strength = got
+            doubt = r.get("beyond") or not EARTH_UT[0] <= strength <= EARTH_UT[1]  # not the earth's field alone: a magnet is near the chip
+            ring(0xFFFFFF, cx, cy, radius)
+            for deg, dx, dy in rose(bearing, radius):
+                inner = 0.8 if deg % 90 == 0 else 0.9
+                line(RAINBOW[0] if deg == 0 else 0xFFFFFF, (cx + dx * inner, cy + dy * inner), (cx + dx, cy + dy))
+                if deg % 90 == 0:
+                    text(mid, RAINBOW[0] if deg == 0 else 0xFFFFFF, cx + dx * 0.62, cy + dy * 0.62 + 4, "NESW"[deg // 90], True)
+            line(RAINBOW[7], (cx, cy - radius - 5), (cx - 3, cy - radius - 1), (cx + 3, cy - radius - 1), (cx, cy - radius - 5))  # the mark the rose turns under
+            text(big, 0xFFFFFF, cx, cy + radius + 20, "%03.0f %s" % (bearing % 360, compass_word(bearing)), True)
+            text(small, RAINBOW[0] if doubt else 0xFFFFFF, cx, cy + radius + 30, "MAGNET NEAR" if doubt else ("the top points" if lying(down) else "you look"), True)
+            text(small, 0xFFFFFF, cx, H - 2, "%.0f uT  dip %.0f" % (strength, dip), True)
+        elif PAGES[page] == "Level":
+            got = tilt(down, level)
+            if got[0] == "flat":
+                _, off, (bx, by) = got
+                ring(0xFFFFFF, cx, cy, radius), ring(0xFFFFFF, cx, cy, radius // 4)
+                line(0xFFFFFF, (cx - radius, cy), (cx - radius // 4, cy)), line(0xFFFFFF, (cx + radius // 4, cy), (cx + radius, cy))
+                line(0xFFFFFF, (cx, cy - radius), (cx, cy - radius // 4)), line(0xFFFFFF, (cx, cy + radius // 4), (cx, cy + radius))
+                colour = RAINBOW[5] if off < 1 else RAINBOW[7] if off < 5 else RAINBOW[0]
+                gc.change(foreground=colour)
+                pix[0].fill_arc(gc, int(cx + bx * radius - 4), int(cy + by * radius - 4), 9, 9, 0, 360 * 64)
+                text(big, 0xFFFFFF, cx, cy + radius + 20, "%.1f" % off, True)
+                text(small, 0xFFFFFF, cx, cy + radius + 30, "degrees off level" + (" (B's)" if level != (0.0, 0.0) else ""), True)
+            else:
+                lean = got[1]
+                ring(0xFFFFFF, cx, cy, radius)
+                a = math.radians(lean)
+                line(RAINBOW[4] if abs(lean) >= 1 else RAINBOW[5], (cx - radius * math.cos(a), cy - radius * math.sin(a)), (cx + radius * math.cos(a), cy + radius * math.sin(a)))  # the horizon, as it lies across the picture
+                line(0xFFFFFF, (cx - 6, cy), (cx + 6, cy)), line(0xFFFFFF, (cx, cy - 6), (cx, cy + 6))
+                text(big, 0xFFFFFF, cx, cy + radius + 20, "%+.1f" % lean, True)
+                text(small, 0xFFFFFF, cx, cy + radius + 30, "degrees off upright", True)
+            text(small, 0xFFFFFF, cx, H - 2, "down %+.2f %+.2f %+.2f g" % down, True)
+        elif PAGES[page] == "Turn":
+            if "spin" not in r:
+                text(small, 0xFFFFFF, 4, 30, "This chip tells no rate of turn.")
+                return
+            half = room // 2 - 8
+            for i, (name, v) in enumerate(zip("xyz", r["spin"])):
+                most[i] = max(most[i], abs(v))
+                top = 24 + i * 34
+                text(mid, RAINBOW[(0, 5, 3)[i]], 4, top + 4, name)
+                text(mid, 0xFFFFFF, room - 4 - mid.query_text_extents(("%+.0f" % v).encode()).overall_width, top + 4, "%+.0f" % v)
+                box(0xFFFFFF, cx - half, top + 12, 2 * half + 1, 1)  # a hairline the bar's length, thick as far as the rate: the Light SDK's bar, from the middle
+                box(0xFFFFFF, cx, top + 8, 1, 9)
+                reach = max(-1.0, min(1.0, v / 250.0)) * half
+                box(RAINBOW[(0, 5, 3)[i]], cx + min(0, reach), top + 10, abs(reach) + 1, 5)
+                for side in (-1, 1):  # the most it has reached, either way
+                    box(0xFFFFFF, cx + side * min(1.0, most[i] / 250.0) * half, top + 9, 1, 7)
+                text(small, 0xFFFFFF, cx, top + 26, "most %.0f deg/s" % most[i], True)
+            text(small, 0xFFFFFF, cx, H - 2, "B: the most, afresh", True)
+        else:  # every number
+            got = heading(down, r["field"]) if "field" in r else None
+            kind = tilt(down)
+            rows = ["down  %+.3f %+.3f %+.3f g" % down, "      %.3f g in all" % size(down)]
+            rows += ["spin  %+.1f %+.1f %+.1f" % r["spin"], "      degrees a second"] if "spin" in r else ["spin  none"]
+            rows += ["field %+.1f %+.1f %+.1f" % r["field"], "      %.1f uT%s" % (size(r["field"]), ", BEYOND" if r.get("beyond") else "")] if "field" in r else ["field none (no compass)"]
+            rows += ["north %03.0f %s, dip %.0f" % (got[0], compass_word(got[0]), got[1])] if got else []
+            rows += ["tilt  %.1f off level" % kind[1] if kind[0] == "flat" else "lean  %+.1f off upright" % kind[1]]
+            rows += ["warm  %.1f C" % r["warm"]] if "warm" in r else []
+            rows += ["shakes %d" % r.get("shakes", 0), r.get("chip", "")]
+            for i, words in enumerate(rows):
+                text(small, 0xFFFFFF, 3, 20 + i * 9, words[: room // 5])
+
+    def show():
+        nonlocal seen
+        r = held if held is not None else now_reads()
+        seen = r
+        draw(r)
+        win.copy_area(gc, pix[0], 0, 0, W, H, 0, 0)
+
+    pressed_at = {}  # A and B, when each last did its thing: a held key repeats (the server's, 25 a second), and one press is one
+    NEXT = {XK.XK_Right, XK.XK_Down, XK.XK_Tab, XK.XK_F3, XK.XK_space, XK.XK_Return, XK.XK_Next}
+    BEFORE = {XK.XK_Left, XK.XK_Up, XK.XK_Prior}
+    while True:
+        show()
+        d.flush()
+        select.select([d.fileno()], [], [], 0.1)
+        while d.pending_events():
+            e = d.next_event()
+            if e.type == X.ClientMessage and e.data[1][0] == delete:
+                return
+            if e.type == X.ConfigureNotify and (e.width, e.height) != (W, H):
+                W, H = e.width, e.height
+                pix[0] = win.create_pixmap(W, H, screen.root_depth)
+            elif e.type == X.ButtonPress:
+                page = (page + (-1 if e.detail == 4 else 1)) % len(PAGES) if e.detail in (1, 4, 5) else page
+            elif e.type == X.KeyPress:
+                key = d.keycode_to_keysym(e.detail, 0)
+                if key in (XK.XK_Escape, ord("q")):
+                    return
+                if key in NEXT or key in BEFORE:
+                    page = (page + (1 if key in NEXT else -1)) % len(PAGES)
+                elif key in (XK.XK_F1, XK.XK_F2) and time.monotonic() - pressed_at.get(key, 0.0) < 0.5:
+                    pressed_at[key] = time.monotonic()  # (the same press, repeating)
+                elif key == XK.XK_F1:  # A: the readings held still, or let go
+                    pressed_at[key] = time.monotonic()
+                    held = None if held is not None else dict(seen or {})
+                elif key == XK.XK_F2:  # B: this is level; these are the most
+                    pressed_at[key] = time.monotonic()
+                    r = seen or {}
+                    if PAGES[page] == "Level" and "down" in r and lying(r["down"]) and size(r["down"]) > 0.2:
+                        n = size(r["down"])
+                        level = (0.0, 0.0) if level != (0.0, 0.0) else (r["down"][0] / n, r["down"][1] / n)
+                    most[:] = [0.0, 0.0, 0.0]
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        check()
+    else:
+        try:
+            main()
+        except Exception as gone_away:  # the X server stopped under it: that is the end, and nothing to say
+            if type(gone_away).__name__ != "ConnectionClosedError":
+                raise

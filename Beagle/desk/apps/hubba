@@ -1,0 +1,5 @@
+#!/bin/sh
+# Hubba's own patterns take the panel (Beagle/desk.h: the `desk` file gone). Space or a left
+# click is then the next pattern; the arrows, Enter and Backspace work its on-panel menu;
+# Escape or a right click brings the desktop back (deskd.py: AWAY).
+rm -f "${HUBBA_RUN:-/run/hubba}/desk"

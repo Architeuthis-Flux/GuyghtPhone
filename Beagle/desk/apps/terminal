@@ -1,0 +1,5 @@
+#!/bin/sh
+# xterm, 24 x 8 characters under the menu bar: the on-screen keyboard fits beneath it. (In
+# the Light skin deskd.py makes it fill the screen, white on black.)
+[ "$DESK_SKIN" = light ] && ink='#ffffff' || ink='#40ff60'
+exec xterm -fn 5x8 -geometry 24x8+2+22 -bg black -fg "$ink" -bw 0 +sb -sl 200 -T Terminal -xrm 'XTerm*allowTitleOps: false' "$@"

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Circuit: a circuit simulator on the whole screen, after Paul Falstad's, reading and writing his files
+# (../../circuit/circuit.cpp; built there with `make`). Parts are drawn with the wand, wires show their voltage
+# and the current runs along them as dots. Escape, or the arrow in the top left corner, leaves it; the
+# circuit is kept (~/Circuits), and is there again at the next start.
+[ -x "$DESK/../circuit/circuit" ] && exec "$DESK/../circuit/circuit" "$@"
+echo "circuit: not built yet (make -C $DESK/../circuit)" >&2
+exit 1

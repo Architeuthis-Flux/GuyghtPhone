@@ -1,0 +1,3 @@
+#!/bin/sh
+# Wrangle: 3 Body as a game (../wrangle.py). The bodies fly apart and the probe pulls them back, harder the nearer the glass: keep every one on the screen. Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/wrangle.py" "$@"

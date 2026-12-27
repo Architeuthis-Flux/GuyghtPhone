@@ -1,0 +1,13 @@
+#!/bin/sh
+# set NAME VALUE [again]: one of the desktop's settings, kept in ~/.guyghtos (`session` lists them).
+# again: and the desktop begins afresh with it, as a change of skin needs (the X server is
+# stopped; `session` finds the file `again` and starts everything anew).
+f=${DESK_SETTINGS:-$HOME/.guyghtos}
+run=${HUBBA_RUN:-/run/hubba}
+touch "$f"
+grep -v "^$1=" "$f" > "$f.new"
+echo "$1=$2" >> "$f.new"
+sync "$f.new" # (onto the card before it takes the old file's place: the plug pulled now leaves one or the other)
+mv "$f.new" "$f"
+[ "$3" = again ] && touch $run/again && kill "$(cat $run/x.pid)"
+exit 0

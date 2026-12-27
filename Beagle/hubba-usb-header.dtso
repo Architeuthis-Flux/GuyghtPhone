@@ -1,0 +1,14 @@
+// Guyght Phone: the computer's USB cable on the P1 header (P1.09 D-, P1.11 D+, P1.05 VBUS) as a device port, beside
+// the USB-C socket, which stays one (Kevin, 2026-12-20: "neither port should be a host, both should be devices").
+// Until then this made the USB-C socket's port (usb0) a host, so that there was exactly ONE device port: the image's
+// gadget script writes `ls /sys/class/udc` into its one gadget, which two break. guyght-usb-gadgets makes a gadget
+// on each instead (guyght-usb.sh installs it: THAT FIRST, then this overlay, or no port has a gadget at all).
+// Full speed only on the header: its two data wires are hand-soldered, and at high speed the Mac reset the port and
+// got no further (the port's state stayed "default", 2026-12-19). 12 Mbit/s is plenty for a login and for files.
+/dts-v1/;
+/plugin/;
+
+&usb1 {
+	dr_mode = "peripheral";
+	maximum-speed = "full-speed";
+};

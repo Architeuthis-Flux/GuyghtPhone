@@ -1,0 +1,36 @@
+; PIO programs for the MBI5353 panel bring-up.
+; The PlatformIO build assembles this to panel.pio.h.
+
+.program mbi_data
+; One FIFO byte per DCLK edge: bits 0-4 -> DATA1-5, bit 5 -> LAT, set up one cycle
+; before the edge and held one cycle after it. The chip clocks on both edges; for
+; rising-edge-only clocking the C side wraps after the second instruction instead.
+.side_set 1                         ; DCLK
+.wrap_target
+    out pins, 8         side 0
+    nop                 side 1      ; rising edge clocks the byte
+    out pins, 8         side 1
+    nop                 side 0      ; falling edge clocks the next byte
+.wrap
+
+.program mbi_scan
+; Free-runs the row scan. ISR = rows - 1 and OSR = GCLKs per row - 2, loaded once by
+; the C side. Each row: put the row number on A-E, then the GCLK pulses, the last one
+; stretched into the dead time. The [15] delays give high >= 300 ns and low >= 1200 ns
+; at up to 25 MHz GCLK; slower GCLK just makes the dead time longer.
+; After the last row it parks with GCLK low until the CPU clears IRQ 0, which is the
+; only moment a VSYNC is allowed.
+.side_set 1                         ; GCLK
+.wrap_target
+    mov y, isr          side 0
+row:
+    mov pins, y         side 0 [15] ; rows are addressed rows-1 down to 0
+    mov x, osr          side 0 [15]
+pulse:
+    nop                 side 1
+    jmp x-- pulse       side 0
+    nop                 side 1 [15] ; dead-time pulse
+    nop                 side 0 [15]
+    jmp y-- row         side 0 [15]
+    irq wait 0          side 0
+.wrap

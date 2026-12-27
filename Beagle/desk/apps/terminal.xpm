@@ -1,0 +1,24 @@
+/* XPM */
+static char *terminal[] = {
+"16 16 4 1",
+". c None",
+"# c #C8C8C8",
+"K c #101010",
+"G c #40FF60",
+"................",
+".##############.",
+".#KKKKKKKKKKKK#.",
+".#KGKKKKKKKKKK#.",
+".#KKGKKKKKKKKK#.",
+".#KKKGKKKKKKKK#.",
+".#KKGKKKKKKKKK#.",
+".#KGKKKGGGGKKK#.",
+".#KKKKKKKKKKKK#.",
+".#KKKKKKKKKKKK#.",
+".#KKKKKKKKKKKK#.",
+".##############.",
+"......####......",
+"....########....",
+"................",
+"................"
+};

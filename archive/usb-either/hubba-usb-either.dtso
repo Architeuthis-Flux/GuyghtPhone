@@ -1,0 +1,12 @@
+// Guyght Phone: a computer on EITHER USB socket. Both ports are device ports: the USB-C socket's (usb0) as the board
+// has it, the P1 header's (usb1; P1.09 D-, P1.11 D+, P1.05 VBUS) at full speed only, its data wires being hand-run
+// (at high speed a computer reset the port and got no further, 2026-12-19).
+// TWO device ports are more than the stock gadget script can choose from: /usr/local/sbin/hubba-usb-either (beside
+// this file, installed by install.sh) binds a gadget to each. Without it in place this overlay leaves NO port working.
+/dts-v1/;
+/plugin/;
+
+&usb1 {
+	dr_mode = "peripheral";
+	maximum-speed = "full-speed";
+};

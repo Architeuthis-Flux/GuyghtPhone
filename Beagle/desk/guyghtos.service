@@ -1,0 +1,35 @@
+# The desktop on the panel at every start of the board: `sudo make desk-service` (in Beagle)
+# puts this in /etc/systemd/system with the folder and user filled in and switches it on;
+# `sudo make no-desk-service` takes it away. It needs nothing of Hubba to start: if Hubba is
+# not up yet it fails and is tried again.
+#
+# No After=multi-user.target: waiting for the rest of the system (docker and all) put the
+# desktop on the panel 40 s into the board's start. It needs only the disk and /tmp.
+#
+# Cores 0 and 2 only: Hubba's frame and scan threads have 1 and 3 to themselves, and the
+# panel blinks when anything else gets a turn there.
+[Unit]
+Description=guyghtOS: the desktop on the Guyght Phone's panel (Xvfb, mlvwm, input)
+
+[Service]
+User=@USER@
+SupplementaryGroups=input
+WorkingDirectory=@HOME@
+# (the X server will not make its socket folder unless it is root)
+ExecStartPre=+/bin/mkdir -p -m 1777 /tmp/.X11-unix
+ExecStart=@DIR@/desk/session
+# (told to stop: the panel back to Hubba's patterns. After a failure the last picture stands until the restart: `session`)
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" = success ] && rm -f /run/hubba/desk; exit 0'
+CPUAffinity=0 2
+Nice=5
+# always, not on-failure: an X server ended by a plain TERM goes with status 0, and the desktop was then never
+# started again. (A stop by systemctl is still a stop.)
+Restart=always
+RestartSec=3
+# Stopping: `session` is told, stops what it started and goes; whatever is left is killed at
+# once. (Told all together, mlvwm outlived its X server and the stop took the full 90 s.)
+KillMode=mixed
+TimeoutStopSec=5
+
+[Install]
+WantedBy=multi-user.target

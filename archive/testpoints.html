@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>PocketBeagle 2: power test points</title>
+<style>
+  body { font: 16px/1.45 -apple-system, Helvetica, Arial, sans-serif; margin: 24px auto; max-width: 1500px; padding: 0 20px; color: #222; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  h2 { font-size: 20px; margin-top: 32px; }
+  img { width: 100%; height: auto; border: 1px solid #ddd; }
+  table { border-collapse: collapse; margin: 12px 0; }
+  th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #f3f3f3; }
+  .red { color: #c81e1e; font-weight: 600; }
+  .blue { color: #1e5ac8; font-weight: 600; }
+  .note { background: #fff7e0; border-left: 4px solid #e0a800; padding: 8px 14px; margin: 14px 0; }
+  td.fill { min-width: 90px; }
+</style>
+
+<h1>PocketBeagle 2: power test points</h1>
+<p>Positions are taken from the board's own layout file (<code>pocketbeagle-2-main/design/pocketbeagle2 revA_241205.brd</code>), not estimated from photos.</p>
+
+<h2>Where the start fails</h2>
+<p>The scope captures of 21 December show the same thing at every plug-in. The 3.3 V rail comes up cleanly. 10 ms later the power chip switches on four more rails, the board draws a steady burst for 3 ms, and the chip gives up at the end of that step. It tries three times, then stays off until power is removed. The four rails switched on at that step are the red ones below, so one of them is what stops the start.</p>
+
+<h2>Check 1: ohms, cable out</h2>
+<p>Meter in ohms, black probe on ground (P1.15, P1.16, P2.15, P2.21 or the USB-C socket's shell), red probe on each point in turn.</p>
+<table>
+  <tr><th>Point</th><th>Rail</th><th>Where</th><th>Reading (Ω)</th></tr>
+  <tr><td class="red">A</td><td>main 1.8 V</td><td>processor side, gold dot at the top edge; or the pad lettered 1V8</td><td class="fill"></td></tr>
+  <tr><td class="red">B</td><td>SD-card signal rail (3.3 V)</td><td>processor side, gold dot below the processor's lower left corner</td><td class="fill"></td></tr>
+  <tr><td class="red">C</td><td>analog 1.8 V</td><td>card side, middle gold dot of three</td><td class="fill"></td></tr>
+  <tr><td class="red">D</td><td>2.5 V</td><td>card side, top gold dot of three</td><td class="fill"></td></tr>
+</table>
+<p>A rail that reads under about 2 Ω is shorted. Write all four down: the odd one out is the lead even if none reads that low.</p>
+<div class="note">There are no known-good numbers for this board to compare against. The core rail (E) reads low on a healthy board too, so a low reading there means nothing by itself.</div>
+
+<h2>Found, 21 December 11:39: the analog 1.8 V rail (C) is shorted</h2>
+<table>
+  <tr><th>Point</th><th>Rail</th><th>Ohms to ground</th><th></th></tr>
+  <tr><td class="red">C (TP24)</td><td>analog 1.8 V</td><td>1.1</td><td class="red">shorted</td></tr>
+  <tr><td class="red">D (TP25)</td><td>2.5 V</td><td>22 k</td><td>fine</td></tr>
+  <tr><td class="red">A (1V8 pad)</td><td>main 1.8 V</td><td>22 k</td><td>fine</td></tr>
+  <tr><td class="blue">G (TP23)</td><td>analog 0.85 V</td><td>600</td><td>no short</td></tr>
+</table>
+<p>The rail leaves the power chip, passes two capacitors and three of the processor's own pins, and then splits into seven branches. Each branch goes through its own small ferrite bead to one analog supply pin of the processor, with three capacitors beside it.</p>
+
+<h2>Check 3: which branch holds the short</h2>
+<p>A meter cannot tell the branches apart in ohms, because the beads are only about a tenth of an ohm each. A small current makes the difference readable in millivolts.</p>
+<ol>
+  <li>Bench supply: voltage limit 0.5 V, current limit 0.3 A. Plus on TP24 (card side), minus on a ground pin. Switch it on: it sits in current limit at a few tenths of a volt.</li>
+  <li>Meter on DC millivolts, black probe on ground. Read TP24 first and write it down: that is the rail.</li>
+  <li>Read each numbered ring, 1 to 9.</li>
+</ol>
+<table>
+  <tr><th>Ring</th><th>Branch</th><th>Bead</th><th>Does this device need it?</th><th>mV</th></tr>
+  <tr><td>IN</td><td>the rail itself</td><td>TP24</td><td></td><td class="fill"></td></tr>
+  <tr><td>1</td><td>camera input (CSI)</td><td>FB15</td><td>no</td><td class="fill"></td></tr>
+  <tr><td>2</td><td>USB, both sockets</td><td>FB16</td><td>only for the link to a computer</td><td class="fill"></td></tr>
+  <tr><td>3</td><td>LVDS display output (OLDI)</td><td>FB14</td><td>no</td><td class="fill"></td></tr>
+  <tr><td>4</td><td>clock PLL0</td><td>FB10</td><td>yes</td><td class="fill"></td></tr>
+  <tr><td>5</td><td>MCU analog</td><td>FB13</td><td>yes</td><td class="fill"></td></tr>
+  <tr><td>6</td><td>clock PLL1</td><td>FB11</td><td>yes</td><td class="fill"></td></tr>
+  <tr><td>7</td><td>clock PLL2</td><td>FB12</td><td>yes</td><td class="fill"></td></tr>
+  <tr><td>8</td><td>the rail at the power chip</td><td>C47</td><td></td><td class="fill"></td></tr>
+  <tr><td>9</td><td>the rail under the processor</td><td>C205</td><td></td><td class="fill"></td></tr>
+</table>
+<ul>
+  <li><strong>One of rings 1 to 7 reads clearly lower than the rest</strong> (tens of millivolts): the short is behind that bead.</li>
+  <li><strong>Rings 1 to 7 all read the same as the rail:</strong> the short is on the rail itself. Whichever of IN, 8 and 9 reads lowest is nearest to it.</li>
+</ul>
+<div class="note">Keep the supply's voltage limit at 0.5 V. At that level nothing else on the board conducts, so the current can only go through the short.</div>
+<img src="testpoints-branches-front.png" alt="Processor side with the far end of ferrite beads FB15, FB16, FB14, FB10 and FB13 and capacitor C47 ringed and numbered">
+<img src="testpoints-branches-back.png" alt="Card side with TP24, the far end of ferrite beads FB11 and FB12, capacitor C205 and two ground pins marked">
+
+<h2>21 December 12:19 to 12:56: the power comes up again, the processor does not run</h2>
+<p>After the short was burned down with the bench supply, the power chip completes its start: 3.3 V and the analog 1.8 V rail stay up, reset (P2.26) reads 3.3 V and the core rail (E) 0.75 V. But the processor shows no sign of life: no green LEDs with the card in, no USB loader with the card out, and P1.30 (its loader's serial output) at 0 V.</p>
+
+<h2>Check 4: reset and clock</h2>
+<p>Board on, card out, black probe on ground.</p>
+<table>
+  <tr><th>Point</th><th>What it is</th><th>Tool</th><th>Should read</th><th>Reading</th></tr>
+  <tr><td class="red">R4</td><td>the reset line as the processor gets it, after the level-shifter chip (card side, R65)</td><td>meter</td><td>1.8 V</td><td class="fill"></td></tr>
+  <tr><td class="red">R1</td><td>the processor's own "I have left reset" output (processor side, TP3)</td><td>meter</td><td>3.3 V</td><td class="fill"></td></tr>
+  <tr><td class="blue">R2, R3</td><td>two more reset inputs (TP5, TP4)</td><td>meter</td><td>3.3 V each</td><td class="fill"></td></tr>
+  <tr><td class="blue">R5</td><td>the main reset status output (card side, R60)</td><td>meter</td><td>3.3 V</td><td class="fill"></td></tr>
+  <tr><td class="red">K1, K2</td><td>the two sides of the 25 MHz crystal (C4 and C3)</td><td>scope, probe switched to 10X, 20 ns a division</td><td>a 25 MHz sine (one cycle every 40 ns)</td><td class="fill"></td></tr>
+</table>
+<ul>
+  <li><strong>R4 low:</strong> the processor is being held in reset from outside, by the level shifter or its supply. That is a small part, not the processor.</li>
+  <li><strong>R4 right, R1 low, no sine on K1 or K2:</strong> the clock is not running, so the processor never leaves reset. The oscillator is fed from the rail that was shorted.</li>
+  <li><strong>R4 and R1 right and the sine there:</strong> the processor is out of reset with a clock, and the fault is further in.</li>
+</ul>
+<div class="note">A probe on 1X stops a crystal oscillator. Use 10X for K1 and K2, and expect the swing to shrink a little while the probe touches.</div>
+<img src="testpoints-reset-front.png" alt="Processor side with reset pads TP3, TP5 and TP4 and the crystal's two capacitors C4 and C3 marked">
+<img src="testpoints-reset-back.png" alt="Card side with resistor R65 for the processor's reset line, resistor R60 for the reset status output and header pin P1.30 marked">
+
+<h2>Check 2: scope, plugging in</h2>
+<p>Hold the probe on one point and plug the USB-C cable in. A healthy rail rises 10 ms after 3.3 V comes on and holds until the shutdown 13 ms later. A rail that stays flat or only twitches is the one that fails.</p>
+
+<h2>Processor side</h2>
+<p>USB-C socket on the left, as in the board's product photo.</p>
+<img src="testpoints-front.png" alt="Processor side of the PocketBeagle 2 with test points A, B, E, F, H, the 1V8 pad and the three capacitors beside the power chip marked">
+
+<h2>Card side</h2>
+<p>Flip the board like a page, so the USB-C socket ends up on the right.</p>
+<img src="testpoints-back.png" alt="Card side of the PocketBeagle 2 with test points C, D, G and the header pins for ground, 3.3 V and the main supply marked">
+
+<h2>All points</h2>
+<table>
+  <tr><th>Point</th><th>Rail</th><th>Schematic name</th><th>Test pad</th><th>Side</th><th>Volts when running</th><th>Switches on (after 3.3 V)</th><th>Made by</th></tr>
+  <tr><td class="red">A</td><td>main 1.8 V</td><td>VDD_1V8</td><td>TP20, or the pad lettered 1V8</td><td>processor</td><td>1.8</td><td>10 ms</td><td>power chip, BUCK2, from the main supply</td></tr>
+  <tr><td class="red">B</td><td>SD-card signal rail</td><td>VDD_SD</td><td>TP22</td><td>processor</td><td>3.3</td><td>10 ms</td><td>power chip, LDO1, a switch from 3.3 V</td></tr>
+  <tr><td class="red">C</td><td>analog 1.8 V</td><td>VDDA_1V8</td><td>TP24; or C47 on the processor side</td><td>card</td><td>1.8</td><td>10 ms</td><td>power chip, LDO3, from 3.3 V</td></tr>
+  <tr><td class="red">D</td><td>2.5 V</td><td>VDD_2V5</td><td>TP25; or C46 on the processor side</td><td>card</td><td>2.5</td><td>10 ms</td><td>power chip, LDO4, from 3.3 V</td></tr>
+  <tr><td class="blue">E</td><td>core</td><td>VDD_CORE</td><td>TP18</td><td>processor</td><td>0.75</td><td>14.5 ms</td><td>power chip, BUCK1</td></tr>
+  <tr><td class="blue">F</td><td>memory</td><td>VDD_1V2</td><td>TP21</td><td>processor</td><td>1.2</td><td>13 ms</td><td>power chip, BUCK3</td></tr>
+  <tr><td class="blue">G</td><td>analog 0.85 V</td><td>VDDA_0V85</td><td>TP23; or C48 on the processor side</td><td>card</td><td>0.85</td><td>16 ms</td><td>power chip, LDO2, from 1.8 V</td></tr>
+  <tr><td class="blue">H</td><td>3.3 V</td><td>VDD_3V3</td><td>TP26, P1.14, P2.23</td><td>processor</td><td>3.3</td><td>0 ms</td><td>its own regulator (U12), switched on by the power chip</td></tr>
+  <tr><td></td><td>main supply</td><td>VSYS</td><td>P1.24, P2.13</td><td>card (header)</td><td>5 on USB</td><td>before everything</td><td>the input switches</td></tr>
+</table>
+
+<div class="note">The pad beside "1V8" is VPP, the processor's fuse-programming pin. Don't probe it and don't bridge it to the 1V8 pad.</div>
+<p>On the processor side, the three small capacitors beside the power chip carry the same rails as the three gold dots on the card side: top to bottom 2.5 V (D), analog 1.8 V (C) and 0.85 V (G). The rail is on the end of each capacitor that faces the power chip.</p>
+</html>

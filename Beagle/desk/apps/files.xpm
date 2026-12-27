@@ -1,0 +1,24 @@
+/* XPM */
+static char *files[] = {
+"16 16 4 1",
+". c None",
+"K c #101010",
+"Y c #F2B632",
+"F c #FFD75E",
+"................",
+"................",
+"..KKKKK.........",
+".KYYYYYK........",
+".KYYYYYYKKKKKK..",
+".KYYYYYYYYYYYYK.",
+".KKKKKKKKKKKKKK.",
+".KFFFFFFFFFFFFK.",
+".KFFFFFFFFFFFFK.",
+".KFFFFFFFFFFFFK.",
+".KFFFFFFFFFFFFK.",
+".KFFFFFFFFFFFFK.",
+".KFFFFFFFFFFFFK.",
+".KKKKKKKKKKKKKK.",
+"................",
+"................"
+};

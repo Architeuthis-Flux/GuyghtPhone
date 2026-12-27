@@ -1,0 +1,102 @@
+#!/bin/sh
+# Guyght Phone: a USB gadget on EVERY device port the board has (the USB-C socket's and the header cable's). To the
+# computer each is a network card, a serial port and a little read-only drive with "START HERE.html" on it. Root runs
+# this at the start, in the place of the image's own script, through bb-usb-gadgets.service (guyght-usb.sh installs it
+# and says how). `guyght-usb-gadgets stop` takes them down.
+#
+# What is not as the image's script has it (bb-start-acm-ncm-rndis-old-gadget):
+#   - a gadget for each controller in /sys/class/udc. The image's writes the whole listing into one gadget's UDC,
+#     which works only while there is one (Kevin, 2026-12-20: "neither port should be a host, both should be devices").
+#   - the network card is there twice: RNDIS, which Windows has built in (Guy's computer is one; first in the gadget,
+#     with Microsoft's own descriptors, which is how Windows finds it without a driver disk), and CDC ECM, which a Mac
+#     and Linux have. Not NCM: with it the link went deaf for minutes at a time on 2026-12-20 (the board's own count of
+#     packets sent stood still, tx +0 in 345, 352 and 360 s, while it went on receiving, the controller "configured"
+#     and the carrier up throughout). NCM gathers packets and sends them on a timer; these send each as it comes.
+#     Windows shows the ECM half as an unknown device beside the one it uses; a Mac does not show the RNDIS half.
+#   - the drive (mass storage, read-only): /usr/local/share/guyght/start.img, if guyght-usb.sh has made it.
+# The header's port (31100000.usb) is made first. On the board its two cards are usb0 (RNDIS) and usb1 (ECM, with
+# the addresses the one port always had: /etc/default/bb-mac-addr, USB0_...); the USB-C socket's are usb2 and usb3.
+# Each has its own little network (usb0.network to usb3.network: the board is 192.168.7.2, .6.2, .8.2 and .9.2, and
+# hands the computer an address), and the board answers by name on all of them (avahi).
+# If no gadget could be made at all and there is one controller, the image's own script is run: what worked before.
+C=/sys/kernel/config/usb_gadget
+IMG=/usr/local/share/guyght/start.img
+if [ "$1" = stop ]; then
+  for g in $C/guyght*; do
+    [ -d "$g" ] || continue
+    echo "" > $g/UDC 2>/dev/null
+    find $g/configs/c.1 $g/os_desc -type l -delete 2>/dev/null
+    rmdir $g/configs/c.1/strings/0x409 $g/configs/c.1 $g/functions/* $g/strings/0x409 $g 2>/dev/null
+  done
+  exit 0
+fi
+[ -f /etc/default/bb-mac-addr ] && . /etc/default/bb-mac-addr
+modprobe libcomposite 2>/dev/null
+n=0
+made=0
+for udc in $(ls /sys/class/udc 2>/dev/null | sort -r); do
+  g=$C/guyght$n
+  host=$(eval echo \$USB${n}_HOST_ADDR)
+  dev=$(eval echo \$USB${n}_DEV_ADDR)
+  if [ ! -d $g ] && mkdir -p $g/strings/0x409 $g/configs/c.1/strings/0x409 $g/functions/rndis.usb$n $g/functions/ecm.usb$n $g/functions/acm.usb$n; then
+    echo 0x1D6B > $g/idVendor   # Linux Foundation
+    echo 0x0104 > $g/idProduct  # Multifunction Composite Gadget
+    echo 0x0405 > $g/bcdDevice
+    echo 0x0200 > $g/bcdUSB
+    echo 0xEF > $g/bDeviceClass
+    echo 0x02 > $g/bDeviceSubClass
+    echo 0x01 > $g/bDeviceProtocol
+    echo "Guyght" > $g/strings/0x409/manufacturer
+    echo "Guyght Phone" > $g/strings/0x409/product
+    echo "1234BBBK567$((8 + n))" > $g/strings/0x409/serialnumber
+    echo "Guyght Phone" > $g/configs/c.1/strings/0x409/configuration
+    echo 500 > $g/configs/c.1/MaxPower
+    # Windows: RNDIS, named to it by Microsoft's OS descriptors, and as the gadget's first function
+    echo 1 > $g/os_desc/use
+    echo 0xcd > $g/os_desc/b_vendor_code
+    echo MSFT100 > $g/os_desc/qw_sign
+    echo RNDIS > $g/functions/rndis.usb$n/os_desc/interface.rndis/compatible_id
+    echo 5162001 > $g/functions/rndis.usb$n/os_desc/interface.rndis/sub_compatible_id
+    echo ef > $g/functions/rndis.usb$n/class 2>/dev/null
+    echo 04 > $g/functions/rndis.usb$n/subclass 2>/dev/null
+    echo 01 > $g/functions/rndis.usb$n/protocol 2>/dev/null
+    if [ -n "$host" ] && [ -n "$dev" ]; then
+      echo "$host" > $g/functions/ecm.usb$n/host_addr
+      echo "$dev" > $g/functions/ecm.usb$n/dev_addr
+      echo "$host" | sed 's/^04/06/' > $g/functions/rndis.usb$n/host_addr  # (the same pair with the "made up here" bit set)
+      echo "$dev" | sed 's/^04/06/' > $g/functions/rndis.usb$n/dev_addr
+    fi
+    ln -s $g/functions/rndis.usb$n $g/configs/c.1/
+    ln -s $g/configs/c.1 $g/os_desc/
+    ln -s $g/functions/ecm.usb$n $g/configs/c.1/
+    ln -s $g/functions/acm.usb$n $g/configs/c.1/
+    if [ -s $IMG ] && mkdir -p $g/functions/mass_storage.usb$n; then
+      echo 0 > $g/functions/mass_storage.usb$n/stall
+      echo 0 > $g/functions/mass_storage.usb$n/lun.0/cdrom
+      echo 1 > $g/functions/mass_storage.usb$n/lun.0/removable
+      echo 1 > $g/functions/mass_storage.usb$n/lun.0/ro
+      echo $IMG > $g/functions/mass_storage.usb$n/lun.0/file
+      ln -s $g/functions/mass_storage.usb$n $g/configs/c.1/
+    fi
+    if echo "$udc" > $g/UDC; then
+      # The network cards up at once, before the computer has set the port up (that takes it some tenths of a second):
+      # an ECM card tells the computer "the link is up" as it is set up or when the card comes up, and at the first
+      # start with this (2026-12-20) the card came up 1.4 s later, by systemd-networkd, and the Mac never took the
+      # news: its side stayed "inactive" until the cable was pulled and put back.
+      ip link set usb$((2 * n)) up 2>/dev/null
+      ip link set usb$((2 * n + 1)) up 2>/dev/null
+      made=$((made + 1))
+      echo "guyght-usb-gadgets: $udc is guyght$n (usb$((2 * n)) RNDIS, usb$((2 * n + 1)) ECM, ttyGS$n$([ -s $IMG ] && echo ", the drive"))"
+      systemctl start --no-block serial-getty@ttyGS$n.service 2>/dev/null || true
+    else
+      echo "guyght-usb-gadgets: $udc would not take guyght$n"
+    fi
+  fi
+  n=$((n + 1))
+done
+if [ $made = 0 ] && [ "$(ls /sys/class/udc 2>/dev/null | wc -l)" = 1 ] && [ -x /usr/bin/bb-start-acm-ncm-rndis-old-gadget ]; then
+  echo "guyght-usb-gadgets: no gadget made: the image's own script"
+  $0 stop
+  exec /usr/bin/bb-start-acm-ncm-rndis-old-gadget
+fi
+exit 0

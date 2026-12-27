@@ -1,0 +1,4 @@
+#!/bin/sh
+# Tools: programs from elsewhere, each a folder in ~/tools with a lighttool.toml, as a list (../tools.py;
+# ../../TOOLS.md says how one is made, installed and removed). A tap starts one.
+exec python3 "$DESK/tools.py" "$@"

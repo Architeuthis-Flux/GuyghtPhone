@@ -1,0 +1,3 @@
+#!/bin/sh
+# 3 Body: three bodies under their own gravity, and the probe a fourth whose mass is how near the glass it is (../dream.py --app).
+exec python3 "$DESK/dream.py" --app "$@"

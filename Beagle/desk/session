@@ -1,0 +1,114 @@
+#!/bin/sh
+# The desktop (README.md): the X server whose screen Hubba shows on the panel, the input
+# program (deskd.py), the window manager, and the start-up app. Run by guyghtos.service
+# as the board's user; by hand:  Beagle/desk/session
+#
+# Settings: ~/.guyghtos, lines of name=value (all optional; `desk/set NAME VALUE` writes one):
+#   startup=none     an app of Beagle/desk/apps to start with the desktop: paint, hubba, testolomew, terminal, diagnostics ...
+#   skin=mac         mac: windows and a menu bar after Mac OS 9. light: after the Light Phone, a list of words
+#   level=4096       how bright the desktop may be: as Hubba's `level` with the gain low
+#   contrast=100     the picture's mid-tones: less lifts them (dim colours show better), more darkens them
+#   fps=60           the most pictures a second Hubba shows the screen at (each is 12 ms of one of its cores)
+#   top=left         which edge of the panel (as the patterns see it) is the top of the screen: left or right. Settings'
+#                    Rotation changes it and turns the probe's map with it; `set top` does not
+#   dream_after=300  seconds with nobody at it before the dream (0: never); sleep_after=600: before the panel goes out
+#                    (the board stays up; a touch, or picking it up, brings it back); off_after=3600: after that, before
+#                    the board powers itself off (0: never; not with a computer on the USB socket). desk_mode=off; on: with
+#                    a computer on the socket it does not sleep either. Settings, Desktop has all four; the line's
+#                    menu (a tap on it; the Mac skin's Special) changes them for this run only
+#   reinit_idle=0    seconds between set-ups of the panel's chips with the picture at rest (0: never: it shows as a
+#                    jump; they are set up again whenever what shows changes, and at a button held five seconds)
+#   mouse=4          a USB mouse's counts to a pixel
+#   colour=336699    the desktop's colour (the mac skin)
+#   probe...         the magnet probe as the mouse: probe.py lists them
+# level, contrast, colour and the probe's are read again as the file changes, no restart; the Settings app (settings.py) sets them.
+# For trying it beside the real one: DESK_DISPLAY (:0), HUBBA_RUN (/run/hubba), DESK_SETTINGS (~/.guyghtos).
+here=$(cd "$(dirname "$0")" && pwd)
+run=${HUBBA_RUN:-/run/hubba}
+settings=${DESK_SETTINGS:-$HOME/.guyghtos}
+startup=none skin=mac level=4096 contrast=100 top=left mouse=4 colour=336699 fps=60
+# The file is READ, a line at a time, for the eight names this script goes by. (Until 2026-12-13 it was run as shell:
+# a value with a bracket in it stopped the script there, and with it every start of the desktop.)
+if [ -f "$settings" ]; then
+  while IFS='=' read -r name value; do
+    case "$name" in
+      startup | skin | level | contrast | top | mouse | colour | fps) eval "$name=\$value" ;;
+    esac
+  done < "$settings"
+  # The probe turned off does not outlast a start of the desktop: it is the only pointer a person without a
+  # keyboard has, and Settings is where it would be turned on again.
+  if grep -q '^probe=off$' "$settings"; then grep -v '^probe=off$' "$settings" > "$settings.new"; sync "$settings.new"; mv "$settings.new" "$settings"; fi
+fi
+export DISPLAY=${DESK_DISPLAY:-:0} DESK="$here" HUBBA_RUN="$run" DESK_SETTINGS="$settings"
+export DESK_SKIN="$skin" DESK_TOP="$top" DESK_MOUSE="$mouse" DESK_COLOUR="$colour"
+
+mkdir -p $run/x || exit 1 # (Hubba makes /run/hubba. Not there yet: systemd tries again)
+# An X server answers there already: another of these is running. A second would take its socket and its files, and
+# the panel from it: gone before anything is touched.
+xdpyinfo >/dev/null 2>&1 && exit 0
+# The panel's set-up once more, a little after its supply has come on (Kevin, 2026-12-19: "make sure to reinit the panel
+# when it's on"). With the relay in its + lead the start-up pictures came without their right half: Hubba sends its own
+# set-up 0.2 s after it closes the relay, too soon for some of the panel's chips. deskd.py asks once more when the desktop
+# shows. The cure proper is a longer wait in Hubba itself (POWER_SETTLES_US in board/link.h): that is a build.
+(sleep 2; echo "re-init panel" >> $run/say; sleep 4; echo "re-init panel" >> $run/say) &
+# Begun again for a setting, or after the last one failed: the panel stays the desktop's meanwhile, and dark.
+# Otherwise it is Hubba's until the desktop is ready (its start-up pictures, or a pattern).
+[ "$DESK_AGAIN" = 1 ] || [ -f $run/desk-failed ] || rm -f $run/desk
+rm -f $run/desk-failed
+# Dark: as little light as Hubba takes for an answer, until the line that writes the real figure below. The window
+# manager paints the whole screen in a black and white weave before the desktop's colour comes, and Hubba showed
+# that, half the panel white at the desktop's brightness (one frame of a film at six a second, 2026-12-13).
+[ -f $run/desk ] && echo "16 $top $contrast $fps" > $run/desk
+unset DESK_AGAIN
+# Told to stop, the panel goes back to Hubba's patterns. Ended by a failure (the X server or the input program
+# died), it does not: the last picture stands, then the dark above, for the few seconds until all of it has started again,
+# where there used to be a pattern over the whole panel at Hubba's own saved brightness (2026-12-13).
+told=0
+leave() { # what this started stopped; the panel back to Hubba's patterns if this was told to stop
+  trap - EXIT INT TERM
+  if [ $told = 1 ]; then rm -f $run/desk; else : > $run/desk-failed; fi
+  kill $(jobs -p) 2>/dev/null
+}
+trap leave EXIT
+trap 'told=1; exit 0' INT TERM
+rm -f $run/input-died
+Xvfb $DISPLAY -screen 0 135x160x24 -fbdir $run/x -nolisten tcp -dpi 72 &
+x=$!
+echo $x > $run/x.pid
+rm -f $run/input
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+  xdpyinfo >/dev/null 2>&1 && break
+  kill -0 $x 2>/dev/null || exit 1
+  sleep 0.5
+done
+xdpyinfo >/dev/null 2>&1 || exit 1 # (ten seconds and no X server answering: systemd starts all of it again)
+# The input program, watched: without it nothing answers and the picture stands still, so if it ends while the X
+# server is still wanted, the server is stopped, this script fails, and systemd starts all of it again.
+(
+  python3 "$here/deskd.py"
+  [ -f $run/again ] || { : > $run/input-died; kill $x 2>/dev/null; }
+) &
+if [ "$skin" != light ]; then # (the light skin has no window manager: deskd.py places the windows)
+  sed -e "s|@DESK@|$here|g" -e "s|@RUN@|$run|g" "$here/mlvwmrc" > $run/mlvwmrc # (mlvwm's file takes no variables)
+  "$here/mlvwm" -f $run/mlvwmrc &
+fi
+# (not before deskd.py has painted the desktop: its socket is there a moment before)
+for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do [ -S $run/input ] && break; sleep 0.25; done
+sleep 0.7
+# the panel: the desktop, as bright as it is set. Not at the board's start when the start-up app is Hubba's own
+# patterns: Hubba is told its start-up pictures are over. (Begun again from a desktop that was showing, it shows.)
+if [ "$startup" = hubba ] && [ ! -f $run/desk ]; then echo "boot over" > $run/say.new && mv $run/say.new $run/say; else echo "$level $top $contrast $fps" > $run/desk; fi
+case "$startup" in
+  none | hubba | "") ;;
+  *) [ -x "$here/apps/$startup" ] && (sleep 2; exec "$here/apps/$startup") & ;;
+esac
+wait $x
+status=$?
+if [ -f $run/again ]; then # `set NAME VALUE again` stopped the X server: all of it afresh, with the new setting
+  rm -f $run/again
+  trap - EXIT INT TERM
+  kill $(jobs -p) 2>/dev/null
+  DESK_AGAIN=1 exec "$0"
+fi
+[ -f $run/input-died ] && exit 1 # (the input program ended: see above)
+exit $status # (the X server died by itself: a failure, and systemd starts the desktop again)

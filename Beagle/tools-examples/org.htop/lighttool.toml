@@ -1,0 +1,7 @@
+# A program that exists already, as a tool: five lines. (tools.py install Beagle/tools-examples/org.htop)
+[tool]
+id = "org.htop"
+label = "htop"
+versionCode = 1
+versionName = "1.0.0"
+exec = '"$DESK/apps/terminal" -T htop -e htop'    # the desktop's own terminal (xterm at the panel's size), running htop

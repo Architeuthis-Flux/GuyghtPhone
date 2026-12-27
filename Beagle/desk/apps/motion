@@ -1,0 +1,3 @@
+#!/bin/sh
+# Motion: everything the motion sensor says, a page a kind: compass, level, turn, every number (../motion.py).
+exec python3 "$DESK/motion.py" "$@"

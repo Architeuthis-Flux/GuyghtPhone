@@ -1,0 +1,3 @@
+#!/bin/sh
+# Fence: balls loose in a field; a touch starts a fence that grows both ways, and ground with no ball in it is fenced in (../fence.py). The drum turns the fence; Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/fence.py" "$@"

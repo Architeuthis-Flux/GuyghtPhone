@@ -1,0 +1,3 @@
+#!/bin/sh
+# Swarm: a fixed shooter on the whole screen (../swarm.py). The ship follows the pointer and fires by itself, a touch or OK starts; Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/swarm.py" "$@"

@@ -1,0 +1,25 @@
+/* XPM */
+static char *glow[] = {
+"16 16 5 1",
+". c None",
+"W c #FFFFFF",
+"Y c #F7E11D",
+"O c #F7941D",
+"M c #EC008C",
+"................",
+"................",
+"......MMMM......",
+"....MMOOOOMM....",
+"...MOOOYYOOOM...",
+"...MOYYYYYYOM...",
+"..MOOYYWWYYOOM..",
+"..MOYYWWWWYYOM..",
+"..MOYYWWWWYYOM..",
+"..MOOYYWWYYOOM..",
+"...MOYYYYYYOM...",
+"...MOOOYYOOOM...",
+"....MMOOOOMM....",
+"......MMMM......",
+"................",
+"................"
+};

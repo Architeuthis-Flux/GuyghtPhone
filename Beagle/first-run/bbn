@@ -1,0 +1,6 @@
+#!/bin/sh
+# Claude's: one command on the board (the new PocketBeagle, the old card) over its USB network. The key it offers is
+# checked against the one the Mac already knows for this card (the old address's entry); known_hosts is not changed.
+# BBN_HOST: the board's address when it is not 192.168.9.2 (the USB-C socket's): 192.168.6.2 over the case's socket
+# (the header's USB port, usb1; found 2026-12-26).
+exec ssh -o BatchMode=yes -o LogLevel=ERROR -o ConnectTimeout=8 -o 'HostKeyAlias=fe80::647:7ff:fe2d:c6af%en14' ${BOARD_USER:-debian}@${BBN_HOST:-192.168.9.2} "$@"

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Guyght Phone: the battery, the panel's supply switch, the knob and the buttons</title>
+<style>
+  body { font: 15px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif; color: #e4e9ec; background: #13171b; color-scheme: dark; margin: 0; }
+  main { max-width: 860px; margin: 0 auto; padding: 28px 16px 56px; }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 34px 0 6px; }
+  p, li { max-width: 74ch; }
+  .state { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 9px; vertical-align: 2px; margin-left: 6px; }
+  .now { background: #183525; color: #9be0b4; }
+  .later { background: #3d2e12; color: #f0c070; }
+  .ask { background: #45211f; color: #ffa59c; }
+  svg { display: block; width: 100%; height: auto; background: #1b2126; border: 1px solid #333c43; border-radius: 6px; margin: 10px 0; }
+  svg line, svg polyline, svg rect, svg path { stroke: #e4e9ec; stroke-width: 2; fill: none; }
+  svg rect.part { fill: #1b2126; }
+  svg rect.chip { fill: #24303d; }
+  svg circle.dot { fill: #e4e9ec; }
+  svg circle.end { fill: #1b2126; stroke: #e4e9ec; stroke-width: 2; }
+  svg text { font: 13px -apple-system, "Helvetica Neue", Arial, sans-serif; fill: #e4e9ec; }
+  svg text.pin { font-weight: 700; }
+  svg text.small { font-size: 11.5px; fill: #97a2aa; }
+  svg text.leg { font-size: 11.5px; font-weight: 700; fill: #8fb6ff; }
+  table { border-collapse: collapse; margin: 10px 0; }
+  th, td { text-align: left; padding: 4px 12px 4px 0; border-bottom: 1px solid #333c43; vertical-align: top; }
+  th { font-size: 13px; }
+  code { font: 13px ui-monospace, Menlo, monospace; background: #262d33; padding: 0 3px; border-radius: 3px; }
+  a { color: #8fb6ff; }
+</style>
+</head>
+<body>
+<main>
+<h1>The battery, the panel's supply switch, the knob and the buttons</h1>
+<p><b>2026-12-26: this is the plan of 2026-12-15, kept for its reasons and its circuits, and the device is no longer wired
+this way.</b> What is true now is on <a href="../Beagle/wiring-guide.html">wiring-guide.html</a>. The charger module was never used (the
+power bank's board charges the cells); the board runs from the cells on its battery pin (P2.14); <b>the panel's relay
+(drawing 1) is gone for a P-MOSFET with a slow gate</b>, <a href="../Beagle/mosfet-switch.html">mosfet-switch.html</a>: the relay's
+contact pulled the cells to 2.4 V as it closed and restarted the board. <b>The clicker's circuit (drawing 5) holds, and a
+second, softer clicker is one more of it on P2.19</b> (pad 19, which was Back's), with more ohms in its coil's lead:
+<a href="../Beagle/power-guide.html">power-guide.html</a>, section 4. A header pin never drives a coil itself.</p>
+<p>Drawn on 2026-12-15 from the PocketBeagle 2's schematic (<code>pocketbeagle-2-main/pocketbeagle2_sch.pdf</code>, sheets 5, 15
+and 16), and your photos of the charger boards and relays. When this was drawn nothing here had been on the board (the software for P2.33, P2.30 and the cell tap has been since 2026-12-18: the table below): the board was not on the
+Mac when this was written. The charger module's three tests are under drawing A; the two relays do not wait for them. <b>To solder from:</b>
+<a href="../Beagle/power-guide.html">power-guide.html</a>, the same plan as one picture with the pad for every pin.</p>
+
+<h2>What the board gives</h2>
+<ul>
+  <li><b>No battery gauge.</b> The cell (P2.14) goes to the charger and the supply switch-over and nowhere else. The
+    charger's one output lights the red LED and reaches no pin. So the cell is read through two resistors into an analog
+    input (drawing 2).</li>
+  <li><b>The board's own charger is fed from USB only</b> (not from the 5 V pin P1.01), at 540 mA: less than the
+    device draws, which is why the cells need a charger of their own (drawing A).</li>
+  <li><b>On the cell, the board's "5 V out" pins (P1.24, P2.13) carry the cell's own volts,</b> and they stay live when the
+    board is switched off. The board lets go of the cell at 2.9 V.</li>
+  <li><b>The 3.3 V pins (P1.14, P2.23) are off when the board is off.</b> That, or a pin Hubba drives, is the signal that
+    can shut the panel's supply (drawing 1). On the cells alone there is no 5 V anywhere on the board.</li>
+  <li><b>No shut-off line is known for the panel.</b> CTRL changes the colours. The driver chips' datasheet is not in
+    this folder, and <code>src/mbi5353.h</code> knows only the frame and the set-up writes, so a power-saving setting
+    cannot be ruled out; but it would be a setting inside a panel that still has its supply, and with the board off
+    its pins are dead and nothing holds the panel's inputs.</li>
+  <li><b>A test for when the board is on the Mac again:</b> with the panel on its supply, stop Hubba (the board's pins
+    then hold the panel's inputs low) and read the panel's current. If it is small, the loose inputs are the cause, and
+    resistors to ground at the panel would be a second cure.</li>
+</ul>
+
+<h2>The pins</h2>
+<table>
+  <tr><th>Pin</th><th>Now</th><th>Becomes</th><th>Software</th></tr>
+  <tr><td><b>P2.33</b></td><td>free</td><td>the relay in the panel's + lead: high = in</td><td>on the board since 2026-12-18; no meter or relay has been on the pin yet</td></tr>
+  <tr><td><b>P2.30</b></td><td>free</td><td>the clicker: a 3 V relay, a pulse is a click</td><td>on the board since 2026-12-18; it has not moved a relay yet</td></tr>
+  <tr><td><b>P2.14</b></td><td>the cells</td><td>the cells, as now</td><td>none</td></tr>
+  <tr><td><b>P1.21</b> (analog 1)</td><td>the meter's probe B</td><td>the cell, halved</td><td>on the board (<code>desk/battery.py</code>)</td></tr>
+  <tr><td><b>P1.19</b> (analog 0)</td><td>the pot</td><td>the brightness knob</td><td>there already: the pot's job "brightness", and "pot level top" is its ceiling</td></tr>
+  <tr><td><b>P2.36</b> (analog 7)</td><td>CTRL, driven low</td><td>the buttons, on one wire</td><td>not written: see drawing 4 before wiring anything here</td></tr>
+</table>
+
+<h2>A. The supply <span class="state ask">three tests for the module</span></h2>
+<p>Two 18650s in parallel, the PocketBeagle and the panel on the cells as they are today, a 3 V relay in the panel's
++ lead as its switch, a second one as the clicker, and the small "1.2A CHARGE" module as the charger, with its USB-C port
+on the case. Both relays' coils run from the cells. Your choices: it has to charge through a C-to-C cable and may need
+the device off to charge fully (2026-12-15, 15:26); a relay for haptics (2026-12-16, 14:50); the two Songle 3 V relays
+for the switch and the clicker, and the port apart from the board (2026-12-16, 21:30 and 21:41).</p>
+<table>
+  <tr><th>Board</th><th>What it is</th><th>Here</th></tr>
+  <tr><td><b>Small green, "1.2A CHARGE"</b></td><td>one cell's volts, charges with up to 1.2 A, makes a small 5 V. Its chip (marked JN0V) I could not identify: what it does is known from the tests below, not from a datasheet</td><td><b>this one.</b> The device draws 1 to 2 A, so while it is on the cells gain little or nothing</td></tr>
+  <tr><td>Black, YW-B02</td><td>SW6008 power-bank board, 3 A</td><td>not used. Its USB-C works both ways and prefers to be the supply: C-to-C into a laptop can run backwards</td></tr>
+  <tr><td>Green, CN3302, "2S 3S 4S"</td><td>a boost charger for two to four cells in series</td><td><b>never on this pack:</b> a pack under its input's 5 V gets that input straight through its coil and diode, with nothing to limit it</td></tr>
+</table>
+<svg viewBox="0 0 800 470" role="img" aria-label="The supply: cells, charger module, PocketBeagle, the panel's relay, the clicker and the panel">
+  <!-- the cells and the fuse -->
+  <rect class="chip" x="30" y="150" width="110" height="70"/><text x="46" y="182">2 × 18650</text><text class="small" x="46" y="198">in parallel</text>
+  <text class="leg" x="126" y="162">+</text><text class="leg" x="126" y="214">−</text>
+  <line x1="140" y1="165" x2="165" y2="165"/><rect class="part" x="165" y="156" width="44" height="18"/><text x="160" y="146">fuse, 5 A</text><line x1="209" y1="165" x2="250" y2="165"/>
+  <polyline points="140,205 160,205 160,225"/><line x1="150" y1="225" x2="170" y2="225"/><line x1="154" y1="230" x2="166" y2="230"/><line x1="158" y1="235" x2="162" y2="235"/>
+  <circle class="dot" cx="250" cy="165" r="4"/>
+  <!-- the charger module -->
+  <text class="small" x="300" y="42">charged through the USB-C port on the case (drawing 6)</text>
+  <rect class="chip" x="300" y="50" width="190" height="100"/><text x="312" y="100">Charger module</text><text class="small" x="312" y="116">"1.2A CHARGE"</text>
+  <text class="leg" x="306" y="74">BATT</text><text class="leg" x="306" y="134">GND</text><text class="leg" x="484" y="94" text-anchor="end">5V: unused</text>
+  <polyline points="250,165 250,70 300,70"/><circle class="dot" cx="250" cy="70" r="4"/>
+  <polyline points="300,130 280,130 280,150"/><line x1="270" y1="150" x2="290" y2="150"/><line x1="274" y1="155" x2="286" y2="155"/><line x1="278" y1="160" x2="282" y2="160"/>
+  <!-- the PocketBeagle -->
+  <rect class="chip" x="600" y="50" width="170" height="170"/><text x="640" y="140">PocketBeagle 2</text>
+  <text class="leg" x="606" y="79">P2.14 battery</text><text class="leg" x="606" y="194">ground</text><text class="leg" x="662" y="212">P2.33</text><text class="leg" x="606" y="212">P2.30</text>
+  <polyline points="250,70 250,25 575,25 575,75 600,75"/>
+  <polyline points="600,190 585,190 585,205"/><line x1="575" y1="205" x2="595" y2="205"/><line x1="579" y1="210" x2="591" y2="210"/><line x1="583" y1="215" x2="587" y2="215"/>
+  <!-- the panel's switch -->
+  <rect class="chip" x="560" y="260" width="180" height="90"/><text x="630" y="304">Panel relay</text><text class="small" x="630" y="320">drawing 1</text>
+  <text class="leg" x="566" y="334">com</text><text class="leg" x="686" y="276">in</text><text class="leg" x="626" y="344">NO</text>
+  <!-- the clicker -->
+  <rect class="chip" x="330" y="215" width="170" height="80"/><text x="345" y="250">Clicker</text><text class="small" x="345" y="266">a 3 V relay, drawing 5</text>
+  <text class="leg" x="336" y="239">+</text><text class="leg" x="494" y="279" text-anchor="end">in</text><text class="leg" x="336" y="289">GND</text>
+  <line x1="250" y1="235" x2="330" y2="235"/><circle class="dot" cx="250" cy="235" r="4"/>
+  <polyline points="622,220 622,245 530,245 530,275 500,275"/>
+  <polyline points="330,285 315,285 315,300"/><line x1="305" y1="300" x2="325" y2="300"/><line x1="309" y1="305" x2="321" y2="305"/><line x1="313" y1="310" x2="317" y2="310"/>
+  <polyline points="250,165 250,330 560,330"/>
+  <line x1="680" y1="220" x2="680" y2="260"/>
+  <polyline points="740,330 755,330 755,345"/><line x1="745" y1="345" x2="765" y2="345"/><line x1="749" y1="350" x2="761" y2="350"/><line x1="753" y1="355" x2="757" y2="355"/>
+  <!-- the panel -->
+  <rect class="chip" x="560" y="390" width="180" height="60"/><text x="640" y="426">LED panel</text><text class="leg" x="626" y="404">+</text><text class="leg" x="728" y="415">−</text>
+  <line x1="620" y1="350" x2="620" y2="390"/>
+  <polyline points="740,420 755,420 755,435"/><line x1="745" y1="435" x2="765" y2="435"/><line x1="749" y1="440" x2="761" y2="440"/><line x1="753" y1="445" x2="757" y2="445"/>
+  <text class="small" x="30" y="300">Every ground mark is one net:</text><text class="small" x="30" y="316">the cells' −, the module's GND,</text><text class="small" x="30" y="332">a ground pin of the PocketBeagle,</text><text class="small" x="30" y="348">the two relays, the panel's −.</text>
+  <text class="small" x="262" y="19">the cells' +, as today</text><text class="small" x="262" y="324">the cells' +, to the panel through the relay</text>
+</svg>
+<ul>
+  <li><b>The cells stay on P2.14 and the panel on the cells,</b> as today. The PocketBeagle's own power button
+    switches it on and off as it does now.</li>
+  <li><b>Both relays are on the cells alone.</b> Nothing is on the module's 5V pad, so the panel's supply and the
+    clicker do not depend on the module at all. It only charges.</li>
+  <li><b>Switching on:</b> the power button; Hubba raises P2.33; the relay pulls in; the panel has its supply.
+    <b>Switching off:</b> Hubba lowers P2.33 as it stops and the relay opens.</li>
+  <li><b>Charging:</b> USB-C into the port on the case, and through it the module, up to 1.2 A. With the device on that is less than it draws; with it
+    off, two cells take some five hours from empty.</li>
+</ul>
+<p><b>Three tests of the module on the bench before it goes in the case,</b> with the port wired to it. The cells, the
+fuse, the relays and the panel do not wait for them.</p>
+<ol>
+  <li><b>Does it charge through C-to-C?</b> That is the condition. Plug the port on the case into a charger and into a
+    laptop with a C-to-C cable: the module's charge light should come on both times, with the device off and again
+    with it on. If the "5V" pad and the socket's supply are one net, the port is live while the module makes 5 V, and
+    a laptop may not like that.</li>
+  <li><b>Does it stop at 4.20 V?</b> Watch the first full charge with a meter on the cells.</li>
+  <li><b>Is it quiet when off?</b> This is what started it. With everything wired, shut the PocketBeagle down and put
+    a meter in the cells' lead. What is left is the module keeping its 5 V up, which nothing uses now: under a milliamp is good,
+    several would empty the pack in weeks.</li>
+</ol>
+<ul>
+  <li><b>A fuse in the cells' + lead:</b> the panel's lead comes straight off two 18650s.</li>
+  <li><b>With USB also in the PocketBeagle</b> (the Mac's cable), its own charger adds its 0.54 A to the cells.</li>
+  <li><b>An empty pack:</b> at 2.9 V the PocketBeagle loses its supply, without shutting down. Nothing in the
+    software prevents that yet.</li>
+</ul>
+
+<h2>1. The panel's supply switch: a 3 V relay <span class="state now">from the cells</span></h2>
+<p>One of the Songle SRD-03VDC-SL-C relays, its contact in the panel's + lead and its coil on the cells. It is in only
+while P2.33 is high. Hubba raises the pin when it starts (the panel's pins held low first), waits 0.2 s, then sends the
+panel's set-up; it lowers the pin as it stops. With the board off, starting, or cut off by empty cells, R4 keeps the
+relay out.</p>
+<svg viewBox="0 0 780 360" role="img" aria-label="The panel's relay">
+  <circle class="end" cx="40" cy="60" r="5"/><text class="pin" x="22" y="38">CELLS +</text><text class="small" x="22" y="84">after the fuse</text><text x="138" y="42">Rs 2.5 Ω</text>
+  <line x1="45" y1="60" x2="140" y2="60"/><rect class="part" x="140" y="51" width="46" height="18"/><line x1="186" y1="60" x2="330" y2="60"/><line x1="330" y1="60" x2="330" y2="90"/>
+  <rect class="part" x="312" y="90" width="36" height="56"/><text x="356" y="114">relay coil</text><text class="small" x="356" y="130">3 V, about 25 Ω</text>
+  <line x1="330" y1="146" x2="330" y2="200"/>
+  <!-- the diode across the coil -->
+  <circle class="dot" cx="250" cy="60" r="4"/><line x1="250" y1="60" x2="250" y2="106"/><line x1="240" y1="106" x2="260" y2="106"/><path d="M240,126 L260,126 L250,106 Z" style="fill:#e4e9ec"/>
+  <polyline points="250,126 250,172 330,172"/><circle class="dot" cx="330" cy="172" r="4"/>
+  <text x="188" y="112">D1</text><text class="small" x="150" y="128">1N4148,</text><text class="small" x="150" y="143">band to +</text>
+  <!-- Q2 -->
+  <rect class="chip" x="285" y="200" width="90" height="56"/><text x="318" y="224">Q2</text><text class="small" x="298" y="240">NPN, BC337</text>
+  <text class="leg" x="336" y="213">C</text><text class="leg" x="289" y="232">B</text><text class="leg" x="336" y="252">E</text>
+  <line x1="330" y1="256" x2="330" y2="320"/><circle class="dot" cx="330" cy="320" r="4"/>
+  <!-- P2.33, R3, R4 -->
+  <circle class="end" cx="40" cy="228" r="5"/><text class="pin" x="22" y="208">P2.33</text>
+  <line x1="45" y1="228" x2="170" y2="228"/><rect class="part" x="170" y="219" width="46" height="18"/><line x1="216" y1="228" x2="285" y2="228"/>
+  <text x="166" y="210">R3 680 Ω</text>
+  <circle class="dot" cx="120" cy="228" r="4"/><line x1="120" y1="228" x2="120" y2="246"/><rect class="part" x="111" y="246" width="18" height="46"/><line x1="120" y1="292" x2="120" y2="320"/><circle class="dot" cx="120" cy="320" r="4"/>
+  <text x="136" y="266">R4</text><text x="136" y="282">10 k</text>
+  <circle class="end" cx="40" cy="320" r="5"/><text class="pin" x="22" y="344">GND</text>
+  <line x1="45" y1="320" x2="330" y2="320"/>
+  <!-- the contact -->
+  <line x1="348" y1="98" x2="565" y2="98" stroke-dasharray="5 5" style="stroke:#888"/>
+  <circle class="end" cx="470" cy="200" r="5"/><text class="pin" x="440" y="178">COMMON</text><text class="small" x="412" y="226">cells +, after the fuse</text>
+  <line x1="475" y1="200" x2="540" y2="200"/><line x1="540" y1="200" x2="596" y2="176"/><line x1="600" y1="200" x2="735" y2="200"/>
+  <circle class="end" cx="740" cy="200" r="5"/><text class="pin" x="672" y="178">PANEL +</text>
+  <line x1="565" y1="98" x2="565" y2="186" stroke-dasharray="5 5" style="stroke:#888"/>
+  <text class="small" x="560" y="226">NO: open at rest</text>
+</svg>
+<table>
+  <tr><th>Part</th><th>What</th><th>Why</th></tr>
+  <tr><td>relay</td><td>Songle SRD-03VDC-SL-C, off your relay board</td><td>A 3 V coil: it pulls in at three quarters of that, so the cells run it with no 5 V. Its contact is good for 10 A.</td></tr>
+  <tr><td>Rs</td><td>2.5 Ω: one 2.2 or 2.7 Ω, or four 10 Ω side by side</td><td>Full cells are 4.2 V and the coil takes 3.9 V at the most. Worked out for a 25 Ω coil, <b>which is not measured yet</b>: power_guide.py checks it, at full cells and at the lowest the board runs on.</td></tr>
+  <tr><td>Q2</td><td>BC337 (on your list)</td><td>Up to 0.15 A of coil.</td></tr>
+  <tr><td>R3</td><td>680 Ω</td><td>3.7 mA into the base. With the relay in, the collector should read under 0.3 V; if it reads more, 470 Ω.</td></tr>
+  <tr><td>R4</td><td>10 k, pin to ground</td><td>Keeps the relay out whenever the pin is not driven.</td></tr>
+  <tr><td>D1</td><td>1N4148 across the coil</td><td>The coil's kick when Q2 lets go.</td></tr>
+</table>
+<ul>
+  <li><b>What the coil costs:</b> about 0.15 A from the cells for as long as the panel is on. It loses the panel no volts.</li>
+  <li><b>The relay's pins, by meter:</b> the two that read tens of ohms are the coil. Of the other three, one pair beeps at rest: common and the pin that is closed at rest. The one left over is NO. To tell common from the other, put the cells on the coil through Rs: the pin that now beeps to NO is common.</li>
+  <li><b>The wand must not open it.</b> With the relay held in, pass the wand's magnet right over it: the contact has
+    to stay closed. Mount it away from the sixteen sensors.</li>
+  <li><b>It closes hard onto the panel's capacitors,</b> while the board runs from the same cells. If the board restarts
+    the moment the relay closes, the board's own lead gets its own run to the cells.</li>
+  <li><b>Hubba has raised P2.33 since the build of 2026-12-18,</b> and no meter has been on the pin yet. Until one reads
+    3.3 V there while Hubba runs, R3's input stays on P2.23, a 3.3 V pin: the relay is then in whenever the PocketBeagle
+    is on, and that needs no software.</li>
+  <li><b>To be measured when the new Hubba is on:</b> that the relay does not click from power-up until Hubba starts.</li>
+</ul>
+
+<h2>2. The cell's tap <span class="state now">can be wired now</span></h2>
+<p><b>These values are for one cell's volts on P2.14 (cells in parallel are that) and nothing else:</b> the pin takes 3.3 V at the most, and gets half the
+cell. Put R6 and C2 at the header: a tap pulled off the cell then reads nothing, and no battery is shown.</p>
+<svg viewBox="0 0 780 200" role="img" aria-label="The cell's tap">
+  <circle class="end" cx="40" cy="60" r="5"/><text class="pin" x="22" y="38">P2.14</text><text class="small" x="70" y="38">the cell +</text>
+  <line x1="45" y1="60" x2="170" y2="60"/><rect class="part" x="170" y="51" width="46" height="18"/><text x="166" y="40">R5 100 k</text>
+  <line x1="216" y1="60" x2="735" y2="60"/><circle class="end" cx="740" cy="60" r="5"/><text class="pin" x="620" y="38">P1.21</text><text class="small" x="668" y="38">analog 1</text>
+  <circle class="dot" cx="340" cy="60" r="4"/><line x1="340" y1="60" x2="340" y2="84"/><rect class="part" x="331" y="84" width="18" height="46"/><line x1="340" y1="130" x2="340" y2="160"/><circle class="dot" cx="340" cy="160" r="4"/>
+  <text x="356" y="104">R6</text><text x="356" y="120">100 k</text>
+  <circle class="dot" cx="480" cy="60" r="4"/><line x1="480" y1="60" x2="480" y2="102"/><line x1="466" y1="102" x2="494" y2="102"/><line x1="466" y1="112" x2="494" y2="112"/><line x1="480" y1="112" x2="480" y2="160"/><circle class="dot" cx="480" cy="160" r="4"/>
+  <text x="502" y="104">C2</text><text x="502" y="120">100 n</text>
+  <circle class="end" cx="40" cy="160" r="5"/><text class="pin" x="22" y="186">GND</text><text class="small" x="62" y="186">P1.22, beside it</text>
+  <line x1="45" y1="160" x2="480" y2="160"/>
+</svg>
+<ul>
+  <li>The line on top of the desktop then shows a small battery, four marks full, red when empty. With the tap not wired
+    it shows nothing.</li>
+  <li><b>It cannot show charging,</b> and while the cells charge they read a little fuller than they are. A board on USB
+    with no cell on it will probably read as full: the charger holds the pin at a full cell's volts. To be measured.</li>
+  <li>If the marks are off against a meter: <code>battery_times=</code> in <code>~/.hubba-desk</code> (the cell's volts
+    for one volt at the pin; 2.0 as drawn).</li>
+  <li>The <code>meter</code> command's probe B is this pin. It puts the pin's pull-down on, which the tap cannot hold
+    against: after a <code>meter</code> the marks read low until Hubba is started again. Nothing else in Hubba pulls the pin.</li>
+</ul>
+
+<h2>3. The brightness knob <span class="state now">nothing to change</span></h2>
+<p>P1.19 is the pot's input already, and Hubba finds a pot by itself. Its job is set at the menu or with
+<code>pot=brightness</code>; the knob "pot level top" is how bright the top of its travel is. <b>Set "pot level top"
+first:</b> as it comes it is 32768, twice the level the panel runs at now, and on a battery a sag is the board going
+off. (Read from the code, not tried.)</p>
+<svg viewBox="0 0 780 170" role="img" aria-label="The brightness knob">
+  <circle class="end" cx="40" cy="40" r="5"/><text class="pin" x="22" y="22">P2.23</text><text class="small" x="70" y="22">3.3 V</text>
+  <circle class="end" cx="40" cy="130" r="5"/><text class="pin" x="22" y="156">P2.21</text><text class="small" x="70" y="156">ground</text>
+  <polyline points="45,40 300,40 300,58"/><rect class="part" x="291" y="58" width="18" height="54"/><polyline points="300,112 300,130 45,130"/>
+  <text x="222" y="90">10 k pot</text>
+  <polyline points="322,85 380,85"/><polyline points="332,79 322,85 332,91"/>
+  <line x1="380" y1="85" x2="735" y2="85"/><circle class="end" cx="740" cy="85" r="5"/><text class="pin" x="620" y="64">P1.19</text><text class="small" x="668" y="64">analog 0</text>
+  <text class="small" x="400" y="76">the wiper</text>
+</svg>
+
+<h2>4. The buttons on one wire <span class="state later">do not wire yet</span></h2>
+<p>All eight analog inputs are in use, so one has to be given back: P2.36, which carries the panel's CTRL. CTRL only
+ever has to be low, so its wire can go to a ground pin instead. <b>Hubba holds P2.36 low today</b> for CTRL, so nothing on the
+buttons' wire would read, and nothing in Hubba reads it yet: the pin has to come out of Hubba first. Five buttons go on it (Kevin, 2026-12-16: two
+more than the three drawn here before), taken to be OK, Back, Next, A and B. Say that the CTRL wire is on ground, and that change is made with the reading of the buttons.</p>
+<p><b>The drawing, the values and what each button reads are on <a href="../Beagle/power-guide.html#buttons">power-guide.html</a>,
+section 6,</b> drawn from one list with a check of it. In short: 470 Ω from the wire up to 3.3 V, 1 k between the wire and
+the pin, then a chain of 100, 100, 100, 100 and 510 Ω, with OK, A, B, Back and Next each from its place on the chain to
+ground. Two pressed at once read as the one nearer the pin.</p>
+<p>The values are that low because Back and Next are carbon buttons, 100 Ω pressed lightly and 30 Ω pressed hard.
+Against 470 Ω that shows at the pin as how hard they are pressed; behind the 6.8 k and 15 k this drawing had before
+it would have moved the reading by ten counts of 4095 at the most.</p>
+<p>The encoder's two turning lines stay on their own pins: an analog input is read some hundred times a second, which is
+enough for a button and not for a knob being spun. The five buttons' pins (P2.10, P2.19, P1.08, P2.29, P2.01) come free.</p>
+<h2>5. The clicker: a second 3 V relay <span class="state later">nothing clicks it yet</span></h2>
+<p>A second SRD-03VDC-SL-C on the same circuit, for a click you can feel. A short pulse on its input is a click in and a
+click out. Its coil is on the cells; nothing is on its contacts. The input goes on P2.30, a pin that has been free
+since the TechLab cape's overlay came out of the boot entry (2026-12-13).</p>
+<svg viewBox="0 0 780 360" role="img" aria-label="The clicker">
+  <circle class="end" cx="40" cy="60" r="5"/><text class="pin" x="22" y="38">CELLS +</text><text class="small" x="22" y="84">after the fuse</text><text x="138" y="42">Rs 2.5 Ω</text>
+  <line x1="45" y1="60" x2="140" y2="60"/><rect class="part" x="140" y="51" width="46" height="18"/><line x1="186" y1="60" x2="330" y2="60"/><line x1="330" y1="60" x2="330" y2="90"/>
+  <rect class="part" x="312" y="90" width="36" height="56"/><text x="356" y="114">relay coil</text><text class="small" x="356" y="130">3 V, about 25 Ω</text>
+  <line x1="330" y1="146" x2="330" y2="200"/>
+  <!-- the diode across the coil -->
+  <circle class="dot" cx="250" cy="60" r="4"/><line x1="250" y1="60" x2="250" y2="106"/><line x1="240" y1="106" x2="260" y2="106"/><path d="M240,126 L260,126 L250,106 Z" style="fill:#e4e9ec"/>
+  <polyline points="250,126 250,172 330,172"/><circle class="dot" cx="330" cy="172" r="4"/>
+  <text x="188" y="112">D1</text><text class="small" x="150" y="128">1N4148,</text><text class="small" x="150" y="143">band to +</text>
+  <!-- Q2 -->
+  <rect class="chip" x="285" y="200" width="90" height="56"/><text x="318" y="224">Q2</text><text class="small" x="298" y="240">NPN, BC337</text>
+  <text class="leg" x="336" y="213">C</text><text class="leg" x="289" y="232">B</text><text class="leg" x="336" y="252">E</text>
+  <line x1="330" y1="256" x2="330" y2="320"/><circle class="dot" cx="330" cy="320" r="4"/>
+  <!-- P2.30, R3, R4 -->
+  <circle class="end" cx="40" cy="228" r="5"/><text class="pin" x="22" y="208">P2.30</text>
+  <line x1="45" y1="228" x2="170" y2="228"/><rect class="part" x="170" y="219" width="46" height="18"/><line x1="216" y1="228" x2="285" y2="228"/>
+  <text x="166" y="210">R3 680 Ω</text>
+  <circle class="dot" cx="120" cy="228" r="4"/><line x1="120" y1="228" x2="120" y2="246"/><rect class="part" x="111" y="246" width="18" height="46"/><line x1="120" y1="292" x2="120" y2="320"/><circle class="dot" cx="120" cy="320" r="4"/>
+  <text x="136" y="266">R4</text><text x="136" y="282">10 k</text>
+  <circle class="end" cx="40" cy="320" r="5"/><text class="pin" x="22" y="344">GND</text>
+  <line x1="45" y1="320" x2="330" y2="320"/>
+  <text class="small" x="452" y="196">The relay's three contact pins:</text><text class="small" x="452" y="212">nothing on them now.</text>
+</svg>
+<table>
+  <tr><th>Part</th><th>What</th><th>Why</th></tr>
+  <tr><td>relay</td><td>Songle SRD-03VDC-SL-C, off your relay board</td><td>A 3 V coil: it pulls in at three quarters of that, so the cells run it with no 5 V. Its contact is good for 10 A.</td></tr>
+  <tr><td>Rs</td><td>2.5 Ω: one 2.2 or 2.7 Ω, or four 10 Ω side by side</td><td>Full cells are 4.2 V and the coil takes 3.9 V at the most. Worked out for a 25 Ω coil, <b>which is not measured yet</b>: power_guide.py checks it, at full cells and at the lowest the board runs on.</td></tr>
+  <tr><td>Q2</td><td>BC337 (on your list)</td><td>Up to 0.15 A of coil.</td></tr>
+  <tr><td>R3</td><td>680 Ω</td><td>3.7 mA into the base. With the relay in, the collector should read under 0.3 V; if it reads more, 470 Ω.</td></tr>
+  <tr><td>R4</td><td>10 k, pin to ground</td><td>Keeps the relay out whenever the pin is not driven.</td></tr>
+  <tr><td>D1</td><td>1N4148 across the coil</td><td>The coil's kick when Q2 lets go.</td></tr>
+</table>
+<ul>
+  <li><b>Never its input on a 3.3 V pin:</b> it would hold the relay in for as long as the board is on. Rs is there so
+    that even then nothing overheats.</li>
+  <li><b>A relay's coil is a magnet beside sixteen Hall sensors.</b> On the bench, before it goes in the case: the wand
+    away, the status reading "no magnet", then click the relay by touching its input to 3.3 V. Does the status stay at
+    "no magnet", and do the sensors' numbers hold still? Mount it as far from the sensors as the case lets you.</li>
+  <li><b>A click may count as a shake</b> on the tilt sensor.</li>
+  <li><b>What clicks</b> (your word of 2026-12-16): each button press, each step of the drum, a tap of the wand on the
+    glass, and whatever an app asks for, each with its own click. Written and checked on the Mac (click.h); not on the board yet, and its patterns are guesses until a relay has played them.</li>
+</ul>
+
+<h2>6. The USB-C port on the case <span class="state ask">its pads are not known here</span></h2>
+<p>The charging port, apart from the module. The listing you linked would not open (Amazon refused the page), so this is
+by what such ports have, not by yours.</p>
+<table>
+  <tr><th>On the port</th><th>Goes to</th></tr>
+  <tr><td>V+ (VBUS, VCC, the red wire)</td><td>the module's 5V pad beside its socket</td></tr>
+  <tr><td>GND (the black wire)</td><td>the module's GND pad beside its socket</td></tr>
+  <tr><td>CC1, CC2</td><td>5.1 k from each to the port's GND, unless the port has two small resistors on it already</td></tr>
+  <tr><td>D+, D−</td><td>nothing</td></tr>
+</table>
+<ul>
+  <li><b>Without the two 5.1 k a C-to-C cable gives no power.</b> A port with only two wires and no resistors inside
+    charges from an A-to-C cable and from nothing else.</li>
+  <li><b>The two pads beside the module's socket</b> are taken to be the socket's own supply pads, which is not proven. To prove it, with nothing powered, put a C-to-A cable in the module's own socket and leave its far end loose. Of the A plug's four contacts the two outer ones are its 5 V and its ground: one of them should beep to this 5V pad and the other to the GND pad.</li>
+  <li><b>Never a cable in this port and one in the module's own socket at once.</b></li>
+  <li><b>It only charges.</b> The Mac still reaches the PocketBeagle through the PocketBeagle's own socket.</li>
+</ul>
+</main>
+</body>
+</html>

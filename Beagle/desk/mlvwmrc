@@ -1,0 +1,55 @@
+# mlvwm (the Macintosh-Like Virtual Window Manager) for a 135 x 160 screen. The Mac OS 9
+# look is the MacOS9 theme of github.com/morgant/mlvwmrc, with small fonts in the windows
+# and without the things that need room. The menu bar is mlvwm's own 20 pixels.
+System8
+OpaqueMove
+OpaqueResize
+OneClickMenu
+StickyShade
+IconifyShade
+DoubleClickTime 500
+EdgeResistance 50 50
+ScrollBarWidth 7
+MenuBarFont -adobe-helvetica-bold-r-normal--11-*-*-*-p-*-iso8859-1
+MenuFont 6x10
+TitleBarFont 5x8
+BalloonFont 5x7
+IconPath @DESK@/pixmap:@DESK@/apps
+IconMenuIcon finder-small.xpm
+
+Menu Apple, Icon jumperless.xpm, Stick
+"guyghtOS" NonSelect, Gray, Action About
+"" NonSelect
+"Hubba" Action Exec "hubba" exec @DESK@/apps/hubba
+"Testolomew" Action Exec "testolomew" exec @DESK@/apps/testolomew
+"Terminal" Action Exec "xterm" exec @DESK@/apps/terminal
+"Diagnostics" Action Exec "diagnostics" exec @DESK@/apps/diagnostics
+"Files" Action Exec "files" exec @DESK@/apps/files
+"Settings" Action Exec "settings" exec @DESK@/apps/settings
+"Paint" Action Exec "paint" exec @DESK@/apps/paint
+"Sand" Action Exec "sand" exec @DESK@/apps/sand
+"Bricks" Action Exec "bricks" exec @DESK@/apps/bricks
+"Clock" Action Exec "xclock" exec xclock -geometry 60x60+20+36
+"Eyes" Action Exec "xeyes" exec xeyes -geometry 60x40+20+40
+END
+
+# (one menu beside the mark is all the 135 pixels hold whole: what starts with the desktop is in the Settings app)
+Menu Special, Label "Special"
+"Settings" Action Exec "settings" exec @DESK@/apps/settings
+"Clean Up" Action Refresh
+"Go Light" Action Exec "set" exec @DESK@/set skin light again
+"Sleep" Action Exec "tell" exec @DESK@/tell sleep
+"Desk Mode On" Action Exec "tell" exec @DESK@/tell step desk_mode on
+"Desk Mode Off" Action Exec "tell" exec @DESK@/tell step desk_mode off
+"Restart" Action Restart @DESK@/mlvwm -f @RUN@/mlvwmrc
+END
+
+MenuBar default
+Special
+END
+
+Style
+"*" NoSBarH, NoSBarV, MaxmizeScale 100, MenuBar default
+"XClock" NoMinMaxR
+"XEyes" NoMinMaxR
+END

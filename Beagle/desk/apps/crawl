@@ -1,0 +1,3 @@
+#!/bin/sh
+# Crawl: a shooter on the whole screen (../crawl.py). A chain of links winds down through stones; the shooter is under the pointer and fires by itself. Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/crawl.py" "$@"

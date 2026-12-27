@@ -1,0 +1,3 @@
+#!/bin/sh
+# Files: the board's folders as a list (../files.py). A file opens in the Terminal with less.
+exec python3 "$DESK/files.py" "$@"

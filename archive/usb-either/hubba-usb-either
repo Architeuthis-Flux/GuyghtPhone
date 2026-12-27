@@ -1,0 +1,29 @@
+#!/bin/sh
+# Guyght Phone: a computer on either USB socket. Run as root at each start (hubba-usb-either.service).
+# With TWO device ports (the boot file's hubba-usb-either overlay) the stock gadget script cannot choose one: it says
+# "Couldn't write UDC" and leaves its gadget made and unbound. This binds that gadget (network and serial, the
+# board's usual address) to the P1 header's port, and makes a second, network-only one on the USB-C socket's.
+# With one device port it does nothing: the stock script has bound it.
+G=${G:-/sys/kernel/config/usb_gadget}; U=${U:-/sys/class/udc}   # (set otherwise only by check.sh)
+HDR=31100000.usb; USBC=31000000.usb
+n=0; until [ -e $G/g_multi/configs/c.1/ncm.usb0 ] || [ $n -ge 60 ]; do sleep 1; n=$((n + 1)); done   # the stock script's gadget
+sleep ${WAIT:-3}                                                                                     # and its own try at binding it
+[ -e $U/$HDR ] && [ -e $U/$USBC ] || { echo "one device port: nothing to do"; exit 0; }
+[ -d $G/g_multi ] || { echo "the stock gadget never came"; exit 1; }
+[ -n "$(cat $G/g_multi/UDC)" ] || echo $HDR > $G/g_multi/UDC || exit 1
+if [ ! -d $G/g_usbc ]; then
+  mkdir $G/g_usbc && cd $G/g_usbc || exit 1
+  for f in idVendor idProduct bcdDevice bcdUSB bDeviceClass bDeviceSubClass bDeviceProtocol; do cat ../g_multi/$f > $f; done
+  mkdir -p strings/0x409 configs/c.1/strings/0x409 functions/ncm.usb1
+  for f in manufacturer product; do cat ../g_multi/strings/0x409/$f > strings/0x409/$f; done
+  echo "$(cat ../g_multi/strings/0x409/serialnumber)C" > strings/0x409/serialnumber
+  echo "USB-C socket" > configs/c.1/strings/0x409/configuration
+  echo 500 > configs/c.1/MaxPower
+  [ -f /etc/default/bb-mac-addr ] && . /etc/default/bb-mac-addr   # the two addresses the board keeps for a second network
+  [ -z "$USB1_DEV_ADDR" ] || { echo "$USB1_HOST_ADDR" > functions/ncm.usb1/host_addr; echo "$USB1_DEV_ADDR" > functions/ncm.usb1/dev_addr; }
+  ln -s $G/g_usbc/functions/ncm.usb1 configs/c.1/ || exit 1
+fi
+[ -n "$(cat $G/g_usbc/UDC 2>/dev/null)" ] || echo $USBC > $G/g_usbc/UDC || exit 1
+net=$(cat $G/g_usbc/functions/ncm.usb1/ifname 2>/dev/null)
+ip link set "$net" up || echo "could not bring $net up"
+echo "the header's port has $(cat $G/g_multi/UDC), the USB-C socket's $(cat $G/g_usbc/UDC) (network $net)"
