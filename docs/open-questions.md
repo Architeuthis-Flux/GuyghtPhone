@@ -47,7 +47,14 @@ on the device.
 
 ## Licences
 
-No licence has been chosen for this repo yet. It includes or builds on other people's work, which keeps its
-own terms: the mlvwm window manager's sources (`Beagle/desk/mlvwm-src`), the Testolomew repo (a sibling, not
-copied here), and two apps written after existing simulators (Circuit after circuitjs1, Semi after SemiSim;
-their example files from those projects are not in this repo).
+No licence has been chosen for this repo as a whole yet, and it has to be chosen with these in mind:
+
+- **Semi** follows the code of Brandon Li's SemiSim in places and says so in its source: it carries SemiSim's
+  licence, the GNU GPL version 3 (`Beagle/semi/examples/his/LICENSE.txt`). The example files in
+  `Beagle/semi/examples/` were made by Semi itself; SemiSim's own example files are not in this repo.
+- **Circuit** is written after Paul Falstad's circuit simulator and reads and writes its files. The folder
+  `Beagle/circuit/examples/09 Falstad's own` holds example circuits from his simulator, which is under the GNU
+  GPL version 2.
+- **The Mac skin's window manager**, mlvwm, is here as its own sources under its own terms
+  (`Beagle/desk/mlvwm-src`).
+- **Testolomew**, which the build needs beside this repo, is a separate repo.

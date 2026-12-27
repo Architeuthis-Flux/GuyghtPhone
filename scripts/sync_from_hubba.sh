@@ -29,7 +29,7 @@ rsync -rc --delete --delete-excluded $COMMON \
   --exclude=/probeled --exclude=/magarray --exclude=/mspm0-firmware --exclude=/testolomew/build \
   --exclude=/sand/sand --exclude=/sand/check_sand --exclude=/semi/semi --exclude=/semi/check_semi --exclude=/circuit/circuit --exclude=/circuit/check_circuit --exclude=/circuit/check_kit \
   --exclude=/circuit/shots --exclude=/semi/shots --exclude=/circuit/his-page --exclude=/semi/his-page --exclude=/desk/mlvwm --exclude=/desk/boot.bin \
-  --exclude=/.cross --exclude=/semi/examples/his --exclude=/morning.html \
+  --exclude=/.cross --include=/semi/examples/his/LICENSE.txt --exclude='/semi/examples/his/*' --exclude=/morning.html \
   --exclude=/QUICK-START.html --exclude=/power-wiring.html --exclude='/socket-check*' --exclude=/socket_check.py --exclude='/tmag-issues.*' --exclude=/tmag_issues.py --exclude=/tmag-status.js \
   --exclude='/testpoints*' --exclude=/JUMPERLOS-PLAN.md --exclude=/usb-either --exclude=/jumperlos-night.png --exclude='/first-run/firstrun-*.txt' --exclude='/first-run/quiet-*.txt' \
   "$FROM/Beagle/" "$TO/Beagle/"

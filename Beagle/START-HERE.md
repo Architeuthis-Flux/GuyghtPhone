@@ -16,8 +16,9 @@ ordinary files you can read and change, and it is meant to be changed.
   B goes back. [TOOLS.md](TOOLS.md#what-the-controls-do-everywhere) has the whole table (it
   names an OK, a Back and a Next button too: this one has no such buttons, and A and B do their work). If the trackball moves the pointer the wrong way, Settings, Controls,
   **Ball set-up** learns its directions: tap it and roll up, down, left and right as it asks.
-- **Help** is on the first list: a page for every app and game. **In any app, press A and B together for half a
+- **Help** is on the first list: a page for every app and game. **In an app, press A and B together for half a
   second and let go:** that app's page opens over it, and B (or the top line) goes back to the app.
+  (Not in Settings or on the Buttons page, which take A and B for themselves.)
 - **Hold A and B together for five seconds** if anything looks wrong: it drops back to the first
   list and sets the LED chips up again.
 - **Hold any one button for five seconds** if part of the picture is bars or blank: it sets the

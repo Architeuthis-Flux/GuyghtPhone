@@ -3,7 +3,7 @@ A page of words for every app and game on the Guyght Phone.
 
 ## How it works
 - From the list of apps, Help is this list of pages. Tap one to read it.
-- In any app, press A and B together for half a second and let go: that app's page opens on top of it.
+- In an app, press A and B together for half a second and let go: that app's page opens on top of it. Not in Settings or Buttons: find their pages in this list.
 - The top line's menu has Help too: at the list of apps, tap the top line.
 
 ## Controls

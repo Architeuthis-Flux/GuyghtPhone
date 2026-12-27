@@ -1,8 +1,8 @@
 # The build as a film
 
 A camera over the workbench takes a frame whenever the picture changes, quickly while hands are moving and
-hardly at all while nothing is. From the first ribbon cable on 2026-12-11 to midday on 2026-12-26 that came to
-some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of
+hardly at all while nothing is. It first has the panel on 2026-12-11, already lit; from then to midday on
+2026-12-26 that came to some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of
 the first eight days of December show other work on the same bench; the panel first appears on the 11th.)
 
 | Film | Length | What it is |
@@ -50,6 +50,8 @@ picture), `cut.py` (the weights and the choice), `render.py` (the films), `label
   three cuts after the finished film was looked through, which is why they are a second or two short of their
   names.
 - **2026-12-10,** the day the PocketBeagle work began: no recording exists.
+- **November.** The panel was first driven on 2026-11-14, from a microcontroller. The recorder was not running
+  in the second half of November: none of that is on film.
 
 The every-frame film has not been looked through. It shows a working desk for sixteen days, whatever lay on
 it, and for that reason it is not published and is not on the device: it stays with the builder until he has

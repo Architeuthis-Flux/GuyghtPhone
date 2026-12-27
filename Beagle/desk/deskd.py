@@ -542,8 +542,12 @@ def from_computer(text):
                     continue
                 else:
                     continue
-            if len(w) > 2 and w[0] == "k" and chord(w[1], w[2] == "1", time.monotonic()):
-                help_here()  # (A and B together: the help. The line itself goes on below: each button's letting go is still its own)
+            if len(w) > 2 and w[0] == "k" and w[1] in ("F1", "F2"):  # A and B together: the help (the line itself goes on below: each button's press and letting go is still its own)
+                if w[2] == "1" and not ab["down"]:  # the first of them down: what has the screen NOW is what the help is for (B's own press may be a window's Back, and by the letting go that window is gone)
+                    ab["front"] = (apps[-1][1] if LIGHT and apps else "", bool(apps) and wants(apps[-1][0], OWN_AB))
+                (ab["down"].add if w[2] == "1" else ab["down"].discard)(w[1])
+                if chord(w[1], w[2] == "1", time.monotonic()):
+                    help_here(*ab["front"])
             if w and w[0] in ("sleep", "step"):  # the line's menu, from outside this program (the Mac skin's Special: `desk/tell`)
                 sleep_now_asked() if w[0] == "sleep" else step_this_run(*w[1:3])
                 continue
@@ -926,17 +930,21 @@ def start(name, *words):  # (words: what the app is begun with: Help's page, hel
         pass  # (a picture in apps/ with no program beside it, or one that cannot be run: nothing starts, and this program goes on)
 
 
-def help_here():
-    """A and B pressed together and let go (probe.py: chord): the help page of the app that has the screen, on top
-    of it (help.py; its "< Back", B or the line is the app again), or the list of pages where no app has it. Kevin,
-    2026-12-27: "allow the user to read it as a help menu from within the game". Not over the help itself, the
-    quiet picture or a dark panel. ponytail: the Light skin knows the app in front by its window's name; on the Mac
-    skin it is the list of pages every time."""
-    if idle["asleep"] or idle["dream"] or not os.path.exists(FLAG):
+ab = {"down": set(), "front": ("", False)}  # A's and B's keys that are down; what had the screen as the first of them went down: (its window's name, whether it takes A and B as they are held)
+
+
+def help_here(name, own):
+    """A and B pressed together and let go (probe.py: chord): the help page of the app that had the screen as the
+    first of the two went down, on top of it (help.py; its "< Back", B or the line is the app again), or the list
+    of pages where no app had it. Kevin, 2026-12-27: "allow the user to read it as a help menu from within the
+    game". Not over the help itself, the quiet picture or a dark panel. And not over a window that takes A and B
+    as they are held (own: Settings, the Buttons page): there B going down is already its Back, or its row, before
+    the two are known to be together, so the two together are nothing more there, and their pages are in Help's
+    list. ponytail: the Light skin knows the app in front by its window's name; on the Mac skin it is the list of
+    pages every time."""
+    if idle["asleep"] or idle["dream"] or not os.path.exists(FLAG) or name == "Help" or own:
         return
-    name = apps[-1][1] if LIGHT and apps else ""
-    if name not in ("Help", "Buttons"):  # (not over the help itself; and the Buttons page is where every control is tried, the two together too)
-        start("help", *([name] if name else []))
+    start("help", *([name] if name else []))
 
 
 small = font("5x7")

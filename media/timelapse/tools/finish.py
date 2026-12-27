@@ -18,7 +18,7 @@ cuts = json.load(open(os.path.join(WORK, "cuts.json")))
 long = [tuple(p) for p in cuts["180"]]
 place = {p: i for i, p in enumerate(long)}
 # Left out after the master was looked through: stretches that boost.json now has at 0 but that were still in the
-# master's choice (2026-12-16 22:45 to 2026-12-17 01:18: a notebook with a private note being written on the bench).
+# master's choice (2026-12-16 22:45 to 2026-12-17 01:18: the bench was used for something else).
 # The master file itself still has them; these films do not. cut.py leaves them out by itself at its next run.
 OUT_AFTER = [("2026-12-16", "224504", "235959"), ("2026-12-17", "000000", "010014")]
 skip = {i for i, (day, seg, frame) in enumerate(long) if any(day == d and a <= seg <= b for d, a, b in OUT_AFTER)}
@@ -35,7 +35,7 @@ outs = {}
 for name in want:
     outs[name, "1080p"] = encoder(os.path.join(OUT, "guyghtphone-timelapse-%s-1080p.mp4" % name), ["-c:v", "libx264", "-preset", "medium", "-crf", "20"])
     outs[name, "web"] = encoder(os.path.join(OUT, "web", name + ".mp4"), ["-vf", "scale=960:540" if name == "3min" else "scale=1280:720", "-c:v", "libx264", "-preset", "slow", "-crf", "29" if name == "3min" else "27"])
-master = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", os.path.join(WORK, "master-3min-with-the-note.mp4"), "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+master = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", os.path.join(WORK, "master-3min-uncut.mp4"), "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 n, sent = 0, {name: 0 for name in want}
 while True:
     frame = master.stdout.read(SIZE)

@@ -82,7 +82,7 @@ def main():
         sys.exit("a clip failed: nothing joined")
     joined = os.path.join(WORK, "render", "all.ffconcat")
     open(joined, "w").write("ffconcat version 1.0\n" + "".join("file '%s'\n" % c.replace("'", "'\\''") for c in clips))
-    three = os.path.join(WORK, "master-3min-with-the-note.mp4")
+    three = os.path.join(WORK, "master-3min-uncut.mp4")
     subprocess.run(["ffmpeg", "-v", "error", "-nostdin", "-f", "concat", "-safe", "0", "-i", joined, "-c", "copy", "-movflags", "+faststart", "-y", three], check=True)
     have = count(three)
     print("3 minutes: %d frames (%.1f s) %s" % (have, have / FPS, three), flush=True)

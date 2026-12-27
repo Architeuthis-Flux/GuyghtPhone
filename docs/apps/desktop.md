@@ -14,7 +14,7 @@ The desktop: a list of apps under a top line that is the way out.
 - Ball's press: a tap.
 - A: yes. Starts or taps what is marked.
 - B: back, out of a folder, a page or an app.
-- A and B together: for half a second, help for what shows. For five seconds, back to the first list.
+- A and B together: for half a second, help for what shows (not in Settings or Buttons). For five seconds, back to the first list.
 - Knob: brightness.
 
 ## Leaving
