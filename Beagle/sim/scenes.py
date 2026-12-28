@@ -427,6 +427,9 @@ SCENES = {
     "buttons": dict(way=still("system", SYSTEM["buttons"]), still=1.0),
     "motion": dict(way=still("apps", APPS["motion"]), still=1.0),
     **{"x-" + name: look((30, y)) for name, y in ROWS.items()},
+    # a button held (probe.py: zero_hold): B down 1.7 s with the wand over the glass (refused: two short clicks), then with the wand away on the first list and in Files (a zero each: "fit zero" in the hidden desktop's `say` file, and Files still there: no cancel came of it), then a short B (Files' way back)
+    "x-hold": dict(way=lambda w: (w.to(100, 140).hold(0.5), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.hold(2.4), w.away(1.6), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.away(2.4),
+                               into(w, "system", SYSTEM["files"], 1.2), w.away(1.6), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.away(2.6), w.other.extend([(w.t, "k F2 1"), (w.t + 0.2, "k F2 0")]), w.away(1.5))[-1], film=False),
     "x-paint": dict(way=lambda w: into(w, "apps", APPS["paint"], 2.5).to(6, 40, 20, 0.6).hold(1.5).away(0.3), film=False),
     "x-contrast": dict(way=lambda w: into(w, None, ROWS["settings"], 1.3).tap(40, 33, 1.0).tap(40, 46, 1.5).away(0.3), film=False),
 }

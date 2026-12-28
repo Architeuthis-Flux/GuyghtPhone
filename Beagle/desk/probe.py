@@ -172,17 +172,20 @@ def zero_hold(name, down, now, held={}):
     button for 1.5 seconds rezero the probe (unless its very clearly being held)"; whether the wand is in a hand is
     deskd.py's to say: held_zero). Given each of their keys as Hubba says them (F1, F2), and between them the clock
     alone (name None): -> the key, once, when it has been down that long with the other never down beside it (the two
-    together are the help, and the way home). held: when each went down, and what this press has come to (kept
-    between calls)."""
+    together are the help, and the way home). Its letting go says so too, if the clock was not asked in time (a
+    desktop busy starting an app: on the board under a build the look came 0.3 s late, 2026-12-28). held: when each
+    went down, and what this press has come to (kept between calls)."""
     if name in ("F1", "F2"):
         if down:
             held[name] = now
             if "F1" in held and "F2" in held:
                 held["not"] = True  # the two together: not this, for as long as either stays down
         else:
+            late = name if name in held and "not" not in held and "done" not in held and now - held[name] >= ZERO_HOLD_S else None
             held.pop(name, None)
             if "F1" not in held and "F2" not in held:
                 held.pop("not", None), held.pop("done", None)
+            return late
         return None
     alone = [key for key in ("F1", "F2") if key in held]
     if len(alone) == 1 and "not" not in held and "done" not in held and now - held[alone[0]] >= ZERO_HOLD_S:
@@ -808,7 +811,8 @@ def check():
     zero_hold("F1", True, 30.0, h), zero_hold("F2", True, 30.1, h)
     assert zero_hold(None, False, 33.0, h) is None and zero_hold("F2", False, 33.1, h) is None and zero_hold(None, False, 35.0, h) is None  # (one of the two let go: the other, still down, is not alone in this press)
     zero_hold("F1", False, 35.1, h)
-    assert h == {} and zero_hold("F1", True, 40.0, h) is None and zero_hold(None, False, 41.6, h) == "F1"
+    assert h == {} and zero_hold("F1", True, 40.0, h) is None and zero_hold(None, False, 41.6, h) == "F1" and zero_hold("F1", False, 42.0, h) is None
+    assert zero_hold("F2", True, 50.0, h) is None and zero_hold("F2", False, 51.7, h) == "F2" and h == {}  # (nobody looked at the clock meanwhile: its letting go says it)
     y = {}
     assert yes_no("F2", True, y) is None and y == {"F2": False}
     spent("F2", y)

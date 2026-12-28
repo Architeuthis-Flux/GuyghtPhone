@@ -216,6 +216,7 @@ void track_say(const char *line) { // "NAME=VALUE", "NAME=+", "NAME=-", "default
 }
 std::atomic<float> PINNED{0.0f}; // the magnet's strength, held at this and not learned (0: the serial board's fit learns it from the good near fits; the sixteen's is free)
 std::atomic<bool> ask_zero{false}, ask_learn{false};
+std::atomic<bool> ask_zero_away{false}; // ...and that zero is to be taken for the probe away, whatever the kept zero says ("zero away": dock_round)
 int SEEN_BY = 1; // the serial board's fit: this many sensors must read the lever's field for a magnet to be there (2 for the sixteen while they had this fit, which check_tmag still sets them against)
 // With no magnet there the zero follows the readings, a thousandth of the way a round (ten seconds): a
 // TMAG's rest reading wanders by 0.003 mT in a minute, measured on 2026-12-12, and more as the panel warms.
@@ -229,8 +230,23 @@ std::atomic<int> log_rounds{0}; // "log N": the next N rounds of the TMAGs' read
 // it held the pointer at one place, 26 mm over the glass, for as long as nobody was there). A new zero then, too.
 // (Hubba's own rule, kept beside the locator: Testolomew holds every zero under a fit that two sensors make for as
 // long as the fit lasts, and its boards keep a saved zero where Hubba takes one at every start.)
-constexpr int PARK_ROUNDS = 3000;   // thirty seconds
-constexpr float PARK_MM = 12.0f, PARK_MOVED_MM = 4.0f; // this far over the glass or more, and not moved this far
+// STILL, since 2026-12-28: its place, taken a second at a time (PARK_WINDOW), has not been in two places further apart
+// than twice the fit's own bar (PARK_BARS; PARK_STILL_MM, a millimetre, at the least) on any axis since it came to
+// rest. A fit scatters by itself, the more the higher up: on the sensors made of numbers a wand that does not move at
+// all has its second's means 0.75 mm apart at the most in 40 s when 15 mm up (the bar there 0.65), 1.3 mm at 30 mm (1.0),
+// 5.8 mm at 60 mm (3.3): 1.2 to 1.7 bars. One swaying a millimetre either way at 30 mm: 2.8 mm, three bars.
+// Until then it was 4 mm either way of where it first was, by the tracker's point (which is locked while a probe
+// rests), and a HAND held it that still: a wand held over a game for half a minute ("hold it over the glass to pull")
+// had a zero taken with all of its field in it. No pointer, then 2.4 mm off and lost again at the glass's middle,
+// until a zero was asked for (check_tmag, "held in a hand"). Kevin that night: "still the zeroing is wonky".
+// ponytail: 45 mm up and more the fit's own scatter is as large as a hand's sway, and a hand there is still taken for
+// an image after half a minute (as it always was). If that shows: no parking that high, or the tilt sensor (an image
+// stays put in the thing's own frame when the thing is moved; a hand does not).
+// "park=SECONDS" (0: never), "park still=MM" (the least).
+std::atomic<float> PARK_S{30}, PARK_STILL_MM{1.0f};
+constexpr int PARK_WINDOW = 100; // rounds
+constexpr float PARK_BARS = 2.0f;
+constexpr float PARK_MM = 12.0f; // this far over the glass or more
 constexpr int STUCK_ROUNDS = 300;   // three seconds of rounds
 constexpr float STEADY_MT = 0.10f;  // no reading has moved this much: five times a TMAG's noise
 
@@ -826,7 +842,13 @@ constexpr float DOCK_STEP_S[7] = {0, 6, 0, 12, 0, 10, 10}; // the teaching's ste
 // NOT TRIED ON THE PANEL (written while Kevin had it in his hands): check_tmag has all of it on the sensors made of
 // software, and the status counts the zeros (fit_status: "zeros by itself").
 std::atomic<float> dock_rezero_s{20}, dock_again_s{60}, dock_away_s{30};
+std::atomic<float> dock_nudge_mt{0.02f}; // a probe shifted in its holder: a sensor by it reads this much another from one zero by itself to the next (dock_round: "nudged"; 0: not looked for)
+constexpr uint64_t DOCK_NUDGE_US = 180000000; // ...the two no further apart than this
+constexpr float DOCK_NUDGE_SHARE = 0.6f;       // ...and this much of what all the sensors moved by (squared, summed) at the four by the holder
 constexpr float AWAY_CAME_MT = 0.015f;
+Vec3 earth_now; // what all sixteen read alike beyond their zeros, taken off every reading ("the earth's field", below: earth_round. The fit's thread's own)
+bool earth_follows; // ...and it is being followed this round (the thing has turned of late, or what was followed with no fit is being looked at under one)
+uint64_t zero_asked_at; // when a zero was last asked for ("zero", the trigger file; 0: none of late): dock_round looks at it when it is there
 int away_zeros; // zeros taken by itself with the probe away and kept, since the start
 uint64_t away_at; // when such a zero was begun (0: none of late; and none once anyone else has begun a zero: that one is theirs, and stays)
 // The holder's move (Kevin, 2026-12-20: "a set animation for it (kinda like how an iphone has the bevel expand when
@@ -914,7 +936,8 @@ void dock_load() { // at a start: the holder's field as it was taught, and the p
 // read in its first second, and until now it was TAKEN to have the probe in its holder: begun with the probe out,
 // or lying on the glass, the fit was wrong by the holder's field or blind to the probe. So the probe-away zero is
 // kept in a file beside the holder's (dock_file() + ".zero"; written when a zero is known to be one: the probe has
-// been in use over it, or lies in its holder told by its field over it, and nothing else has shown for five seconds), and
+// been in use over it, or it was taken by itself with the probe lying in its holder throughout, and nothing else has
+// shown for five seconds: dock_round's last lines say why no longer for the holder's shape over it alone), and
 // a start's fresh zero is held against it (start_zero). What all the sensors moved by alike since it was kept is
 // the earth's field as the thing is now held, and comes off first (their median, no more than 0.12 mT an axis).
 //   0  the rest is nothing (under 0.3 mT in all): the probe is away, the fresh zero is right, and has none of the
@@ -1013,6 +1036,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
   };
   if (magArray.baselineReady() && magArray.baselineCount != zeros_seen) { // a new zero of them all: whatever it has of the holder's field (dock_share: a start's, all; one asked for, none), counted on from it
     zeros_seen = magArray.baselineCount;
+    const bool proven_before = proven; // (the zeros this one takes the place of were known to be right)
     proven = false;
     if (!begun && zero_have) { // the start's: held against the zero that was kept (start_zero, above)
       Vec3 fresh[tmag::N];
@@ -1029,6 +1053,23 @@ void dock_round(FitNow &now, bool fits, bool present) {
       if (!getenv("HUBBA_MODEL")) fprintf(stderr, "The start's zero against the one kept: %s (%.2f of the holder's field in it, %.2f mT that is neither).\n", is.what == 1 ? "the probe is in its holder" : is.what == 0 ? "the probe is away" : "something magnetic is there: the kept zero is used", is.holder, is.rest);
     }
     begun = true;
+    // A ZERO ASKED FOR (Settings' Re-zero row; a button held: desk/deskd.py). Until 2026-12-28 it was taken for the probe
+    // away, by whoever asked: none of the holder's field in it. Asked with the probe IN its holder, which is where a
+    // probe is when nobody holds it, the zero had all of that field and nothing knew: taken up, the fit was 100 mm off
+    // or there was no pointer (check_tmag, "asked for with the probe in its holder"). So it is held against the zero
+    // that was kept, as a start's is (start_zero): the holder's field over that, and the probe is in its holder, this
+    // zero has all of it, and it is this docking's field, measured. Anything else, or no zero kept, or no holder
+    // taught: the probe is away, as before. (And the same for each time the locator takes that zero again.)
+    if (zero_asked_at && t - zero_asked_at > 8000000) zero_asked_at = 0;
+    if (zero_asked_at && zero_asked_at >= itself_at && zero_have && dock_taught) { // (a zero taken by itself since the asking is reckoned as one of those, below)
+      itself_at = 0;
+      Vec3 fresh[tmag::N];
+      for (int n = 0; n < tmag::N; n++) fresh[n] = {magArray.baselineOf(n).x + earth_now.x, magArray.baselineOf(n).y + earth_now.y, magArray.baselineOf(n).z + earth_now.z}; // (as the sensors read: what the kept zero is)
+      const StartZero is = start_zero(fresh, zero_kept, dock_field, true);
+      if ((dock_share = is.what == 1 ? 1.0f : 0.0f) > 0)
+        for (int n = 0; n < tmag::N; n++)
+          if (zero_kept[n].x != 0 || zero_kept[n].y != 0 || zero_kept[n].z != 0) dock_now[n] = {fresh[n].x - zero_kept[n].x - is.common.x, fresh[n].y - zero_kept[n].y - is.common.y, fresh[n].z - zero_kept[n].z - is.common.z};
+    }
     if (away_at) { // one taken by itself with the probe away: another than the zeros of before by more than drift is the probe come into it
       bool other = away_came;
       for (int n = 0; n < tmag::N && !other; n++) {
@@ -1062,7 +1103,62 @@ void dock_round(FitNow &now, bool fits, bool present) {
         }
       dock_share = itself_high - itself_low > 0.5f ? fminf(1.0f, fmaxf(0.0f, itself_share + along / whole)) : 1.0f;
       like -= dock_share - itself_share; // (the readings have as much less of it as the zeros have more: no second in which it is neither there nor in the zeros)
-      proven = itself_high - itself_low <= 0.5f; // (it lay in its holder throughout: this zero is the holder's, known)
+      // NUDGED IN ITS HOLDER (2026-12-28). This docking's field is measured once, at its first zero (above). A probe
+      // that shifts in its holder after that, the thing picked up and carried with the probe in it, lies there with
+      // another field: the next zero by itself takes that one in, and what comes out when the probe is taken up is
+      // still the first: the zeros are then wrong by the shift, at the sensors by the holder, for as long as the
+      // probe is in use. On the sensors made of numbers a shift of a twentieth of Kevin's holder's field (0.037 mT
+      // at S1) left the zero at S1 0.038 mT off and the pointer 1.9 mm off beside it (check_tmag, "nudged"); the
+      // panel's own recording of that night has the zero at S1 0.035 mT off through a minute of play, the others
+      // under half of that, and no one magnet anywhere makes that pattern.
+      // So each zero by itself with the probe lying there throughout is held against the one before it, as the
+      // sensors read them. Less what all moved by alike (the earth's), a sensor that reads DOCK_NUDGE_MT more or
+      // less than DOCK_NUDGE_US ago, by less than half of the holder's field there, with DOCK_NUDGE_SHARE of what
+      // all sixteen moved by at the four sensors the holder's field is strongest at: the probe has shifted, and this
+      // docking's field is the one of before and that shift. Drift is not that fast (a night's is 0.02 mT) nor
+      // gathered by the holder (the older check has every sensor drift by 0.02 mT at once: that stays in the
+      // zeros, where it belongs), noise not that large (a zero's is 0.002), and a thing that is not the probe does
+      // not sit where the probe does. "dock nudge=MT" (0: never, as it was).
+      // ponytail: a shift under DOCK_NUDGE_MT at every sensor stays in the zeros (a millimetre of the pointer by the
+      // holder); and with "dock again=" over three minutes there is no zero of before near enough to hold it against.
+      static Vec3 lain[tmag::N]; // the last zero by itself with the probe lying in its holder throughout, as the sensors read it
+      static uint64_t lain_at;   // ...and when (0: none since the probe was last in use)
+      if (itself_first) lain_at = 0;
+      if (itself_high - itself_low <= 0.5f) {
+        Vec3 by[tmag::N];
+        float axis[3][tmag::N];
+        for (int n = 0; n < tmag::N; n++) {
+          const Vec3 b = magArray.baselineOf(n);
+          by[n] = {b.x + earth_now.x - lain[n].x, b.y + earth_now.y - lain[n].y, b.z + earth_now.z - lain[n].z};
+          axis[0][n] = by[n].x, axis[1][n] = by[n].y, axis[2][n] = by[n].z;
+        }
+        if (const float nudge = dock_nudge_mt; nudge > 0 && lain_at && t - lain_at < DOCK_NUDGE_US) {
+          for (int a = 0; a < 3; a++) std::sort(axis[a], axis[a] + tmag::N);
+          const Vec3 alike = {(axis[0][7] + axis[0][8]) / 2, (axis[1][7] + axis[1][8]) / 2, (axis[2][7] + axis[2][8]) / 2};
+          const auto field = [](int n) { return dock_now[n].x * dock_now[n].x + dock_now[n].y * dock_now[n].y + dock_now[n].z * dock_now[n].z; };
+          int most = 0;
+          float size = 0, all = 0, by_holder = 0; // the most any sensor moved by (squared); what all sixteen moved by; and the four the holder's field is strongest at
+          for (int n = 0; n < tmag::N; n++) {
+            by[n] = {by[n].x - alike.x, by[n].y - alike.y, by[n].z - alike.z};
+            const float here = by[n].x * by[n].x + by[n].y * by[n].y + by[n].z * by[n].z;
+            int stronger = 0;
+            for (int k = 0; k < tmag::N; k++) stronger += field(k) > field(n);
+            all += here, by_holder += stronger < 4 ? here : 0;
+            if (here > size) size = here, most = n;
+          }
+          if (size > nudge * nudge && size < 0.25f * field(most) && by_holder > DOCK_NUDGE_SHARE * all)
+            for (int n = 0; n < tmag::N; n++) dock_now[n] = {dock_now[n].x + by[n].x, dock_now[n].y + by[n].y, dock_now[n].z + by[n].z};
+        }
+        for (int n = 0; n < tmag::N; n++) lain[n] = {magArray.baselineOf(n).x + earth_now.x, magArray.baselineOf(n).y + earth_now.y, magArray.baselineOf(n).z + earth_now.z};
+        lain_at = t ? t : 1;
+      } else lain_at = 0;
+      // Known to be right, to be kept: when the zeros of before were, and it lay in its holder throughout. (Lying there
+      // alone proved it until 2026-12-28. But zeros that are the probe-away ones LESS the holder's field show the
+      // holder's field with the probe away, for as long as it is away, perfectly still: such a zero by itself was
+      // taken for one with the probe in its holder, all of the field reckoned into it, and the probe-away zero less
+      // that field was kept: check_tmag, "a start with no zero kept and the probe away". A zero by itself carries
+      // what is known on; it does not make it.)
+      proven = proven_before && itself_high - itself_low <= 0.5f;
     }
     from_here();
   }
@@ -1203,27 +1299,235 @@ void dock_round(FitNow &now, bool fits, bool present) {
   // The zero kept (above): the probe-away one, which is the zero in use less what it has of the holder's field. Written
   // when that zero is known to be right and nothing has shown for five seconds; a minute apart at the least, and only
   // when it is another by 0.03 mT in all.
-  // Quiet is nothing showing, or only the probe lying in its holder: that is told by its field's shape over this very
-  // zero, so five seconds of it prove the zero as well (and it is how the probe mostly lies: seen as a magnet no fit
-  // or one fit explains, never "nothing").
+  // Quiet is nothing showing, or only the probe lying in its holder (it is how the probe mostly lies: seen as a magnet
+  // no fit or one fit explains, never "nothing").
+  // Until 2026-12-28 five seconds of the probe lying in its holder proved the zero as well, "told by its field's shape
+  // over this very zero". A zero that is the probe-away one LESS the holder's field (the field taken out of a zero
+  // that never had it: a start or a zero taken for the probe in its holder when it was not) shows that very shape
+  // with the probe away, for as long as it is away: it was kept (check_tmag, "begun with the probe out of its holder":
+  // "share 0.00 proven 0 in_holder 1", the kept zero 0.23 mT another than before), and every start after it, and every
+  // zero asked for (dock_round, above), was held against a zero wrong by the whole of the holder's field. Now only a
+  // zero that is KNOWN is kept: the probe in use over it; a start's, held against the kept one; one taken by itself
+  // with the probe lying in its holder throughout, over zeros that were known themselves.
+  // ponytail: "in use" is any fit that holds. A weak holder's field (0.05 mT) wrongly in or out of the zeros leaves
+  // a fit that holds, 7 mm off, and that zero is kept; a strong one (Kevin's, 0.6 mT) leaves none. "zero away" is
+  // the way out (fit_say): a zero taken for the probe away whatever is kept.
   if (fits && !in_holder) proven = true; // (the probe in use over this zero: had the probe been IN it, the locator would have taken it again)
   if (((fits || present) && !in_holder) || !magArray.baselineReady() || (dock_step >= 1 && dock_step <= 4) || itself_at) quiet_since = 0;
   else if (!quiet_since) quiet_since = t;
-  else if ((proven || in_holder) && t - quiet_since >= 5000000 && (!kept_at || t - kept_at >= 60000000)) {
+  else if (proven && t - quiet_since >= 5000000 && (!kept_at || t - kept_at >= 60000000)) {
     Vec3 zero[tmag::N];
     float moved = 0;
     for (int n = 0; n < tmag::N; n++) {
       const Vec3 b = magArray.baselineOf(n), d = dock_taught ? dock_now[n] : Vec3{0, 0, 0};
-      zero[n] = {b.x - dock_share * d.x, b.y - dock_share * d.y, b.z - dock_share * d.z};
+      zero[n] = {b.x - dock_share * d.x + earth_now.x, b.y - dock_share * d.y + earth_now.y, b.z - dock_share * d.z + earth_now.z}; // (as the sensors read with the thing held as it is now: the next start's zero is that, held some other way, and start_zero takes the difference off)
       moved += (zero[n].x - zero_kept[n].x) * (zero[n].x - zero_kept[n].x) + (zero[n].y - zero_kept[n].y) * (zero[n].y - zero_kept[n].y) + (zero[n].z - zero_kept[n].z) * (zero[n].z - zero_kept[n].z);
     }
-    kept_at = t;
-    if (!zero_have || moved > 0.03f * 0.03f) zero_keep(zero);
+    if (!zero_have || moved > 0.03f * 0.03f) zero_keep(zero), kept_at = t ? t : 1; // (a minute from one WRITING to the next. Until 2026-12-28 from one look to the next: a zero put right a few seconds after a look that found nothing to write waited out the minute, and a zero by itself with the probe away, which is not known to be right, came first)
   }
   was_fitting = fits, was_present = present;
   now.docking = dock_step, now.dock_left_s = dock_step == 1 || dock_step == 3 ? fmaxf(0.0f, DOCK_STEP_S[dock_step] - waited) * dock_pace : 0;
   now.dock_most_mt = dock_most_mt, now.dock_most_at = dock_most_at + 1, now.dock_taught = dock_taught, now.dock_share = dock_share, now.in_holder = in_holder, now.dock_zeros = dock_zeros, now.away_zeros = away_zeros;
   now.docked = dock_taught ? docked : -1;
+}
+
+// ---- what all sixteen read alike: the earth's field, as the thing is held ----
+// Kevin, 2026-12-28, the thing in his hands all evening: "still the zeroing is wonky. we need soe way to constantly
+// adjust the zero so the probe is alway spot on without needing to run a rezero every boot". A zero is each sensor's
+// reading with no magnet near: its own offset AND the earth's field through it, 0.05 mT in all, as the thing was held
+// when the zero was taken. Held another way the earth's part is another: tilted twenty degrees, 0.02 mT an axis;
+// turned over, up to 0.08. The probe over the glass's middle reads 0.05 to 0.1. On the sensors made of numbers
+// (check_tmag, "turned"): every sensor moved alike by 0.02 mT under a probe held 20 mm over the glass's middle, and
+// the fit is 6 mm off (2 px across, the rest in height: a hover that is a touch); by 0.05 mT and there is no pointer
+// at all, for as long as the probe stays (a zero holds under a magnet); and turned with the probe AWAY, none for the
+// locator's hold of a field no fit explains (half a minute, two if many sensors read it) and wrong after it.
+// The start knew of this (start_zero, above: "what all the sensors moved by alike"). After the start nothing did.
+// So that part is KEPT: `earth_now`, what all sixteen read alike beyond their zeros (the fit's frame, mT), taken off
+// every reading before the array has it: the locator, the holder's rules and the zeros never see the thing turn.
+// It is the median over the sensors, each axis by itself, of reading less zero less WHAT THE FIT SAYS THE MAGNET IS
+// THERE (magFitDipoleField of the locator's fix; for half a second after its last fit too: the thing turned under a
+// probe that has not gone anywhere, which is what breaks the fit), smoothed over five rounds. A median: the sensors
+// by the holder with the probe lying in it, or the few the model fits badly, do not have the say.
+// IT IS FOLLOWED ONLY WHILE THE THING TURNS, and for a little after (earth_round: "has the thing turned?", by the
+// tilt sensor): the earth's field is the same all day, and what each sensor has of it changes when the thing is
+// turned and at no other time. Lying on a desk, nothing here moves a reading, and every rule of the locator's and of
+// the holder's is as it was. That keeps it out of what the middle one of sixteen cannot tell from the earth, all of
+// it things that happen with the thing still: a probe hanging at the edge of reach, a magnet behind the sensors, a
+// probe on its way, a weak holder's field. (Followed at all times it took those for the earth, a hundredth of a mT
+// at a time: check_tmag's older lines said so, one after another.) While it is open it is followed
+//   with a fit that has held for EARTH_FIT_SETTLES_US (or one half a second ago), while the probe is not on its way
+//     somewhere (EARTH_SLOW_MM a round);
+//   with the probe lying in its holder: always (as much of the taught field as the readings hold is taken off first);
+//   with no fit: only while every sensor reads alike to EARTH_ALIKE_MT. No magnet near does that (one near reads more
+//     on the sensors by it), so it is HELD from the round a probe comes, before the locator has said "a magnet"; and
+//     with a magnet no fit explains for a second, a tenth as fast (earth_round says why);
+// EARTH_FOLLOW of the way a round where they read alike by EARTH_SURE_MT or more, in proportion less of less (with
+// no magnet a tenth of a second and it is there; under a fit, which takes part of what is wrong for the probe being
+// elsewhere, a second or two), no more than EARTH_STEP_MT a round, and never further than EARTH_MOST_MT an axis from
+// how the thing was held at the start (the earth's field turned right over is 0.13). While a zero of them all is
+// taken it stands: the zero takes what is left.
+// What it cannot tell: any other field alike on all sixteen that comes WHILE the thing is turned (carried past a
+// steel shelf; a probe 100 mm off in the other hand). The first is the zeros' error while it lasts, and goes at the
+// next turn; the second is looked at under the next fit (earth_round: `unsure`).
+// Each sensor's OWN drift is the locator's still (its filter with no magnet, its audit under one: which finds a
+// zero 0.06 mT wrong after a turn that was followed, a window later than with none: 472 s for 352); what is new
+// here is only the part they all share.
+// ponytail: begun while the thing is being turned, the tilt sensor's rate at rest is taken from that first reading,
+// and the following stays open until the thing first lies still for a second (begun turning at 30 degrees a second
+// and found again by the slew alone, it was open for five minutes: open is not wrong, only not as quiet). A thing
+// that is never still for a second is found by the slew.
+// "earth follow=SHARE" (0: off, the readings as they are read: as it was until 2026-12-28).
+std::atomic<float> EARTH_FOLLOW{0.3f};
+constexpr float EARTH_STEP_MT = 0.02f, EARTH_MOST_MT = 0.15f, EARTH_ALIKE_MT = 0.03f;
+constexpr float EARTH_SURE_MT = 0.01f; // what they read alike is followed at the full share from this much; less of it, in proportion less (the middle one of sixteen is 0.002 mT of noise by itself, and followed at the full share that was left in the readings when a probe came: 0.0014 mT rms an axis, 0.005 at the most, on the sensors made of numbers)
+constexpr float EARTH_TURN_DEG = 3.0f, EARTH_LEAN_G = 0.03f; // the thing has turned: by so many degrees since the following was last opened (0.003 mT of the earth's field an axis: a millimetre of the pointer at a hover), or, a part with no rate of turn, down another way by so much
+constexpr float EARTH_REST_SLEW = 0.1f; // the rate of turn at rest is followed by this much a second, degrees a second...
+constexpr float EARTH_STILL_DPS = 2.0f; // ...and taken whole from a second in which no axis' rate went this far, degrees a second (an MPU's own noise is under one; a hand that turns the thing is never that steady)
+constexpr int EARTH_STILL_ROUNDS = 100;
+constexpr uint64_t EARTH_TURN_US = 2500000; // ...and for how long after that the earth's field is followed (and of the first fit after it was followed with none)
+constexpr float EARTH_SLOW_MM = 0.6f; // under a fit it is followed while the fitted magnet goes no more than this a round (60 mm a second): slower than a hand going somewhere, faster than what a turn of the thing makes a held probe seem to do
+constexpr uint64_t EARTH_STUCK_US = 1000000; // a magnet no fit explains for this long: see earth_round
+constexpr uint64_t EARTH_FIT_SETTLES_US = 400000; // under a fit it is followed once the fits have held this long (check_desk's magnet, put there in one round, was 2.4 mm too high a third of a second on while its first fits were followed)
+void earth_round(bool lies) { // after the locator's round. lies: the probe is in its holder
+  static Vec3 beyond[tmag::N], model[tmag::N]; // each sensor's reading beyond its zero and the fitted magnet, smoothed; the fitted magnet's field at it, as last fitted
+  static bool begun;
+  static uint64_t model_at;
+  const float follow = EARTH_FOLLOW;
+  earth_follows = false;
+  if (follow <= 0) return void(earth_now = {0, 0, 0});
+  if (!magArray.baselineReady() || (dock_step >= 1 && dock_step <= 4)) return void(begun = false); // (a zero is being taken; or the holder is being taught, and what the probe reads on its way in is the teaching's to read whole)
+  const MagProbeFix &fix = locator.fix;
+  const uint64_t t = fit_clock_us();
+  // HAS THE THING TURNED? The earth's field is the same field all day: what each sensor has of it changes when the thing
+  // is turned, and at no other time. The tilt sensor says so (tilt.h), by its rate of turn summed up: the angle the
+  // thing has turned by, each axis by itself, less the rate it shows at rest (its own offset, up to 5 degrees a second
+  // on an MPU: what it read through a second of lying still, EARTH_STILL_DPS; and between such seconds followed a
+  // tenth of a degree a second each second, toward whichever side the rate is on, so the middle of what it reads and
+  // not a turn's share of it). Each EARTH_TURN_DEG it has turned by opens the following for EARTH_TURN_US. A hand's tremor sums to
+  // nothing; a thing on a desk never opens it, and has the readings exactly as it had them before any of this (every
+  // rule of the locator's and the holder's as it was). A part with no rate of turn (an accelerometer alone) opens it
+  // when down goes another way by EARTH_LEAN_G: any jolt, and a turn about the way down not at all.
+  // With no tilt sensor answering, or one that reads wrong, there is nothing to say when: NOTHING is followed, and
+  // the readings are as they are read. (Followed then wherever the locator saw no magnet, a weak magnet far in front
+  // of the panel, which all sixteen read nearly alike, went into it in the rounds the locator let go of it: check_tmag's
+  // "57 mm in front" held it in 871 rounds of 1000 for 900.)
+  static float spin_rest[3], down_rest[3], turn[3], turn_ref[3];
+  static float still_lo[3], still_hi[3], still_sum[3]; // the rates of turn of this second: their least, their most, their sum
+  static int still_n;
+  static uint64_t turned_at, looked_at;
+  static bool tilt_begun;
+  const int has = tilt_now.has;
+  const bool chip = tilt_now.there && !(has & 8);
+  if (chip) {
+    const float dt = looked_at ? fminf((t - looked_at) / 1e6f, 0.05f) : 0;
+    float far = 0, lean = 0;
+    for (int a = 0; a < 3; a++) {
+      const float rate = tilt_now.spin[a], down = tilt_now.down[a];
+      if (!tilt_begun) spin_rest[a] = rate, down_rest[a] = down, turn[a] = turn_ref[a] = 0, still_n = 0;
+      if (!still_n) still_lo[a] = still_hi[a] = rate, still_sum[a] = 0;
+      still_lo[a] = fminf(still_lo[a], rate), still_hi[a] = fmaxf(still_hi[a], rate), still_sum[a] += rate;
+      spin_rest[a] += (rate > spin_rest[a] ? EARTH_REST_SLEW : -EARTH_REST_SLEW) * dt;
+      turn[a] += (rate - spin_rest[a]) * dt;
+      far += (turn[a] - turn_ref[a]) * (turn[a] - turn_ref[a]), lean = fmaxf(lean, fabsf(down - down_rest[a]));
+      down_rest[a] += 0.005f * (down - down_rest[a]);
+    }
+    tilt_begun = true;
+    if (++still_n >= EARTH_STILL_ROUNDS) { // a second in which no axis' rate went EARTH_STILL_DPS: the thing lay still, and what it read is its rate at rest
+      if (still_hi[0] - still_lo[0] < EARTH_STILL_DPS && still_hi[1] - still_lo[1] < EARTH_STILL_DPS && still_hi[2] - still_lo[2] < EARTH_STILL_DPS)
+        for (int a = 0; a < 3; a++) spin_rest[a] = still_sum[a] / still_n;
+      still_n = 0;
+    }
+    if (has & 1 ? far > EARTH_TURN_DEG * EARTH_TURN_DEG : lean > EARTH_LEAN_G) turned_at = t ? t : 1, memcpy(turn_ref, turn, sizeof turn_ref);
+  } else tilt_begun = false;
+  looked_at = t ? t : 1;
+  // ...AND WHAT WAS FOLLOWED WITH NO FIT TO GO BY IS LOOKED AT UNDER THE NEXT FIT (`unsure`): the middle one of sixteen
+  // cannot tell the earth from a probe 100 mm off, which all of them read nearly alike (the thing picked up with the
+  // probe in the other hand: up to 0.03 mT of the probe went into it, and stayed when the thing came to rest); and
+  // with the probe lying in its holder it is right to 0.005 mT, no nearer (turned over with it there and taken up:
+  // 2 mm off at a hover for as long as the thing then lay still). The first fit that holds the probe in use says
+  // where the probe is; for EARTH_TURN_US of it the following is open again, turned or not.
+  // The same after a start that had a magnet in its zero (start_zero's third case: what all the sensors moved by was
+  // guessed with the probe's field among it), tilt sensor or none.
+  static bool unsure, start_seen;
+  if (!start_seen) start_seen = true, unsure = zero_start == 2;
+  const bool turning = chip && turned_at && t - turned_at < EARTH_TURN_US;
+  static uint64_t fitted_since; // since when there has been a fit to go by (a round or two without one in between is no end of it)
+  static Vec3 was_at;
+  static float pace_mm = 99; // how far the fitted magnet goes in a round, smoothed
+  if (fix.present && fix.valid) {
+    for (int n = 0; n < tmag::N; n++) model[n] = magFitDipoleField(magArray.position[n], fix.rawMagnet, {fix.axis.x * fix.strength, fix.axis.y * fix.strength, fix.axis.z * fix.strength});
+    model_at = t ? t : 1;
+    const float gone = sqrtf((fix.rawMagnet.x - was_at.x) * (fix.rawMagnet.x - was_at.x) + (fix.rawMagnet.y - was_at.y) * (fix.rawMagnet.y - was_at.y) + (fix.rawMagnet.z - was_at.z) * (fix.rawMagnet.z - was_at.z));
+    pace_mm += 0.2f * (fminf(gone, 20.0f) - pace_mm), was_at = fix.rawMagnet;
+  }
+  bool fitted = fix.present && model_at && t - model_at < 500000;
+  if (fitted && !(fix.present && fix.valid)) { // no fit this round: the last one's magnet stands for it only while the readings are still mostly that magnet (taken away, it is not to be taken off them)
+    float with = 0, without = 0;
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n), r = magArray.raw[n], m = model[n];
+      without += (r.x - b.x) * (r.x - b.x) + (r.y - b.y) * (r.y - b.y) + (r.z - b.z) * (r.z - b.z);
+      with += (r.x - b.x - m.x) * (r.x - b.x - m.x) + (r.y - b.y - m.y) * (r.y - b.y - m.y) + (r.z - b.z - m.z) * (r.z - b.z - m.z);
+    }
+    fitted = with < 0.5f * without;
+  }
+  static bool was_fitted;
+  if (fitted != was_fitted) begun = false, was_fitted = fitted, fitted_since = t; // (what was smoothed with the magnet in it, or with it taken off, is no measure of the other: afresh)
+  float axis[3][tmag::N];
+  int count = 0;
+  // With no fit, what the readings have of the HOLDER's field is not the earth's either (the probe lying in it, or on
+  // its way: a weak holder's field is on every sensor, and the middle one of sixteen has its share): as much of the
+  // taught field as the readings hold along it is taken off them first.
+  float held = 0;
+  if (dock_taught && !fitted) {
+    float there = 0, whole = 0;
+    for (int n = 0; n < tmag::N; n++) {
+      const Vec3 b = magArray.baselineOf(n), d = dock_field[n], r = magArray.raw[n];
+      there += (r.x - b.x) * d.x + (r.y - b.y) * d.y + (r.z - b.z) * d.z, whole += d.x * d.x + d.y * d.y + d.z * d.z;
+    }
+    held = whole > 0 ? there / whole : 0;
+  }
+  for (int n = 0; n < tmag::N; n++) {
+    if (!magArray.fresh[n]) continue;
+    const Vec3 b = magArray.baselineOf(n), r = magArray.raw[n], m = fitted ? model[n] : Vec3{held * dock_field[n].x, held * dock_field[n].y, held * dock_field[n].z}, here = {r.x - b.x - m.x, r.y - b.y - m.y, r.z - b.z - m.z};
+    beyond[n] = begun ? Vec3{beyond[n].x + 0.2f * (here.x - beyond[n].x), beyond[n].y + 0.2f * (here.y - beyond[n].y), beyond[n].z + 0.2f * (here.z - beyond[n].z)} : here;
+    axis[0][count] = beyond[n].x, axis[1][count] = beyond[n].y, axis[2][count] = beyond[n].z, count++;
+  }
+  begun = true;
+  if (count < tmag::N / 2) return; // (too few read this round for a middle one to mean anything)
+  float alike[3];
+  for (int a = 0; a < 3; a++) std::sort(axis[a], axis[a] + count), alike[a] = (axis[a][(count - 1) / 2] + axis[a][count / 2]) / 2;
+  float pace = follow;
+  static uint64_t unfitted_since; // since when a magnet has been there that no fit explains (0: there is none such)
+  if (!fix.present || fitted) unfitted_since = 0;
+  else if (!unfitted_since) unfitted_since = t ? t : 1;
+  static uint64_t used_since; // since when a fit has held the probe somewhere other than in its holder
+  if (!fitted || lies) used_since = 0;
+  else if (!used_since) used_since = t ? t : 1;
+  if (unsure && used_since && t - used_since > EARTH_TURN_US + EARTH_FIT_SETTLES_US) unsure = false; // (looked at: below)
+  if (!(earth_follows = turning || (unsure && used_since))) return; // (all of the above is kept up shut or open: what was fitted where and since when, how fast it goes, what each sensor reads beyond it)
+  if (fitted) {
+    if (pace_mm > EARTH_SLOW_MM) return; // the probe is on its way somewhere: the fit is of readings an eighth of a second old where they are weak (the locator's smoothing), and what it leaves over of this round's is the way gone since, not the earth
+    if (t - fitted_since < EARTH_FIT_SETTLES_US) return; // a probe just come: its first fits are still finding it, and what they leave over is not the earth (held: it was right before the probe came)
+  } else if (!lies) { // no fit says where a magnet is: followed only while every sensor reads alike. (With "no magnet" too: a probe put there is in the readings a round or two before the locator says so, and the middle one of sixteen would have its field)
+    bool all = true;
+    for (int n = 0; n < tmag::N && all; n++)
+      if (const float x = beyond[n].x - alike[0], y = beyond[n].y - alike[1], z = beyond[n].z - alike[2]; magArray.fresh[n]) all = x * x + y * y + z * z <= EARTH_ALIKE_MT * EARTH_ALIKE_MT;
+    // ...but for a magnet that has gone unexplained for EARTH_STUCK_US: the thing was turned while the probe hung at the
+    // edge of reach, and with the earth's field that wrong no fit will ever hold it (check_tmag: no pointer for as long
+    // as the probe stayed). Then the middle one of sixteen is followed after all, a tenth as fast: what it has of the
+    // probe's own field is under 0.02 mT, far less wrong than what holds the fit off, and a fit puts it right.
+    if (!all && !(unfitted_since && t - unfitted_since > EARTH_STUCK_US)) return;
+    if (!all) pace = follow / 10;
+  }
+  pace *= fminf(1.0f, sqrtf(alike[0] * alike[0] + alike[1] * alike[1] + alike[2] * alike[2]) / EARTH_SURE_MT);
+  if (!fitted || lies) unsure = true; // (with no fit, or with one of the probe lying in its holder, which is hardly a fit: the first one of the probe in use looks at it)
+  float *const now[3] = {&earth_now.x, &earth_now.y, &earth_now.z};
+  float step[3];
+  for (int a = 0; a < 3; a++) {
+    const float to = fminf(EARTH_MOST_MT, fmaxf(-EARTH_MOST_MT, *now[a] + fminf(EARTH_STEP_MT, fmaxf(-EARTH_STEP_MT, pace * alike[a]))));
+    step[a] = to - *now[a], *now[a] = to;
+  }
+  for (int n = 0; n < tmag::N; n++) beyond[n] = {beyond[n].x - step[0], beyond[n].y - step[1], beyond[n].z - step[2]}; // (the next readings come with that much less)
 }
 
 constexpr float LEVEL_PER_MT = MAG_WEIGHT_REFERENCE_MT / MagArray::NOISE_MT; // a mT of these sensors in the locator's levels
@@ -1238,10 +1542,10 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     if (!(fresh >> n & 1)) continue;
     float back[3];
     tmag::to_array(raw[n], tmag::TURN[n], back);
-    reading[n] = {-back[0], back[1], -back[2]};
+    reading[n] = {-back[0] - earth_now.x, back[1] - earth_now.y, -back[2] - earth_now.z}; // (less the earth's field as the thing is held now: earth_round)
   }
   std::lock_guard<std::mutex> held_lock(levers_lock);
-  if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false, away_at = 0; // (asked for: the probe is away, by whoever asked. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
+  if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false, away_at = 0, zero_asked_at = ask_zero_away.exchange(false) ? 0 : fit_clock_us() | 1; // (asked for. Whether the probe is away or in its holder is found out when the zero is there: dock_round. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
   // The strength: the calibration's, PINNED (Hubba's own rule, kept: held again every round, which also empties the ring
   // of near fits the locator would measure another magnet by), or with none given FREE, every fit its own (the locator's
   // "K"; the calibration reads it so at its first three crosses). The locator's own learner (its "k": a ring of near
@@ -1287,6 +1591,8 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     if (moving >= 3) holder_busy_until = fit_clock_us() + 300000;
   }
   dock_round(now, now.valid, now.present);
+  earth_round(now.in_holder);
+  now.earth[0] = earth_now.x, now.earth[1] = earth_now.y, now.earth[2] = earth_now.z, now.earth_follows = earth_follows;
   if (now.in_holder) now.present = now.valid = now.tracking = false; // lying in its holder it is no pointer, fitted or not (Kevin, 2026-12-20)
   if (now.tracking) {
     // x, y, z: the probe's point (the calibration reads these: where the point is when it rests on a cross).
@@ -1301,14 +1607,23 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
   now.presence = fminf(1.0f, fmaxf(0.0f, fix.peakLevel / locator.presentMt - 0.5f));
   now.present_mt = PRESENT_MT, now.smooth = locator.smoothAlpha, now.floor_mm = FLOOR_MM;
   now.glass_taps = tap_count, now.glass_terms = glass_terms, now.glass_grid = glass_grid.nx * glass_grid.ny;
-  // Parked (PARK_ROUNDS, above): Hubba's own rule.
-  static float parked[3];
-  static int parked_rounds;
-  if (now.tracking && now.height_mm > PARK_MM) {
-    if (!parked_rounds || fabsf(now.x - parked[0]) > PARK_MOVED_MM || fabsf(now.y - parked[1]) > PARK_MOVED_MM || fabsf(now.z - parked[2]) > PARK_MOVED_MM)
-      parked[0] = now.x, parked[1] = now.y, parked[2] = now.z, parked_rounds = 1;
-    else if (++parked_rounds > PARK_ROUNDS) magArray.startBaseline(), parked_rounds = 0;
-  } else parked_rounds = 0;
+  // Parked (PARK_S, above): Hubba's own rule. Still: its place, a second at a time, has not been in two places two of the fit's bars apart.
+  static float park_lo[3], park_hi[3], park_sum[3];
+  static int park_rounds, park_windows;
+  if (now.tracking && now.valid && now.height_mm > PARK_MM) { // (by the fit's own place for the magnet, round by round: the tracker's point is locked while the probe rests, and a hand's sway is not in it)
+    park_sum[0] += fix.rawMagnet.x, park_sum[1] += fix.rawMagnet.y, park_sum[2] += fix.rawMagnet.z;
+    if (++park_rounds == PARK_WINDOW) {
+      const float still = fmaxf(PARK_STILL_MM, PARK_BARS * now.error_mm), park_s = PARK_S;
+      bool moved = !park_windows;
+      for (int a = 0; a < 3; a++) {
+        park_sum[a] /= PARK_WINDOW, park_lo[a] = fminf(park_lo[a], park_sum[a]), park_hi[a] = fmaxf(park_hi[a], park_sum[a]);
+        moved = moved || park_hi[a] - park_lo[a] > still;
+      }
+      if (moved) memcpy(park_lo, park_sum, sizeof park_lo), memcpy(park_hi, park_sum, sizeof park_hi), park_windows = 1;
+      else if (park_s > 0 && ++park_windows * PARK_WINDOW >= park_s * 100) magArray.startBaseline(), park_windows = 0;
+      park_rounds = 0, park_sum[0] = park_sum[1] = park_sum[2] = 0;
+    }
+  } else if (!now.tracking || now.height_mm <= PARK_MM) park_rounds = park_windows = 0, park_sum[0] = park_sum[1] = park_sum[2] = 0; // (a round whose fit was refused is not counted, and ends nothing)
   // The glass, learned, while nobody has measured it (Hubba's own rule too: Testolomew's surface is its calibration's
   // or typed): a point that stays UNDER where the glass is believed to be for three seconds running is resting on the
   // glass, and the glass comes down to the shallowest it was. (2026-12-12: with the glass believed 6 mm too high every
@@ -1386,7 +1701,7 @@ void run_tmag(int core) {
       // probe was never away has nothing else to take a zero from: 2026-12-12, a calibration's rows.)
       const auto zero_row = [&] {
         fprintf(log, "Z %.3f", began / 1e6);
-        for (int n = 0; n < tmag::N; n++) fprintf(log, " %.4f %.4f %.4f", magArray.baselineOf(n).x, magArray.baselineOf(n).y, magArray.baselineOf(n).z);
+        for (int n = 0; n < tmag::N; n++) fprintf(log, " %.4f %.4f %.4f", magArray.baselineOf(n).x + earth_now.x, magArray.baselineOf(n).y + earth_now.y, magArray.baselineOf(n).z + earth_now.z); // (all that is taken off a reading: its zero, and the earth's field as the thing is held)
         fputc('\n', log);
       };
       if (!log && (log = fopen((std::string(dir ? dir : "/run/hubba") + "/tmag.log").c_str(), "w"))) zero_row();
@@ -1461,12 +1776,17 @@ void fit_say(const char *line) {
   float v;
   if (grid_say(line)) return;
   if (!strcmp(line, "zero")) ask_zero = true;
+  else if (!strcmp(line, "zero away")) ask_zero_away = true, ask_zero = true; // (the probe is away, by whoever asks: as every zero asked for was until 2026-12-28)
   else if (!strncmp(line, "dock learn", 10)) ask_dock_pace = sscanf(line + 10, "%f", &v) == 1 && v > 0 ? v : 1.0f, ask_dock = 1; // the probe's holder (above): taught, forgotten, or told how much of it the zeros have
   else if (!strcmp(line, "dock forget")) ask_dock = 2;
   else if (sscanf(line, "dock share=%f", &v) == 1 && v >= 0) ask_dock_share = v;
   else if (sscanf(line, "dock rezero=%f", &v) == 1 && v >= 0) dock_rezero_s = v; // (seconds at rest in the holder before a zero by itself; 0: never there)
   else if (sscanf(line, "dock again=%f", &v) == 1 && v >= 0) dock_again_s = v; // (seconds from one such zero to the next, in the holder or away; 0: the first only)
   else if (sscanf(line, "dock away=%f", &v) == 1 && v >= 0) dock_away_s = v;   // (seconds of nothing showing before a zero by itself with the probe away; 0: none)
+  else if (sscanf(line, "dock nudge=%f", &v) == 1 && v >= 0) dock_nudge_mt = v; // (mT a sensor by the holder reads another from one zero by itself to the next for the probe to have shifted in its holder; 0: never)
+  else if (sscanf(line, "earth follow=%f", &v) == 1 && v >= 0 && v <= 1) EARTH_FOLLOW = v; // (the share of what all sensors read alike that leaves the readings a round; 0: none of it, as until 2026-12-28)
+  else if (sscanf(line, "park=%f", &v) == 1 && v >= 0) PARK_S = v;                         // (seconds a fitted magnet hangs perfectly still before it is taken for no probe and a zero is taken; 0: never)
+  else if (sscanf(line, "park still=%f", &v) == 1 && v > 0) PARK_STILL_MM = v;             // (...and how still that is, mm)
   else if (!strcmp(line, "learn")) ask_learn = true;
   else if (sscanf(line, "present=%f", &v) == 1 && v > 0) set_present(v);
   else if (sscanf(line, "smooth=%f", &v) == 1 && v > 0 && v <= 1) SMOOTH = v;
@@ -1566,12 +1886,20 @@ int fit_report(char *to, size_t cap) {
   if (f.docking == 2 || f.docking == 4) return n + snprintf(rest, room, "teaching the holder: %s, %.0f rounds a second", f.docking == 2 ? "taking the zero" : "reading it there", f.rounds_per_s);
   if (f.docking == 5) return n + snprintf(rest, room, "the holder is taught: the probe in it reads %.3f mT at the most (S%d), %.0f rounds a second", f.dock_most_mt, f.dock_most_at, f.rounds_per_s);
   if (f.docking == 6) return n + snprintf(rest, room, "the holder: nothing felt there (%.3f mT at the most), nothing kept, %.0f rounds a second", f.dock_most_mt, f.rounds_per_s);
-  if (f.in_holder) return n + snprintf(rest, room, "the probe is in its holder (%d zeros by itself in the holder, %d away), %.0f rounds a second", f.dock_zeros, f.away_zeros, f.rounds_per_s);
+  int len;
   char holder[130] = ""; // (in brackets: the Diagnostics app drops those)
   if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder, %d away)", f.dock_share * 100, f.dock_zeros, f.away_zeros);
   else if (f.dock_zeros || f.away_zeros) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder, %d away)", f.dock_zeros, f.away_zeros);
-  if (!f.zeroed) return n + snprintf(rest, room, "taking the zero (keep the magnet away)%s, %.0f rounds a second", holder, f.rounds_per_s);
-  if (!f.present) return n + snprintf(rest, room, "no magnet%s, %.0f rounds a second", holder, f.rounds_per_s);
-  return n + snprintf(rest, room, "%s x %.1f y %.1f z %.1f mm +-%.1f, strength %.0f (held %.0f), misfit %.0f%%, a fit %.0f us (most %.0f)%s, %.0f rounds a second",
-                      f.valid ? "magnet at" : "no fit; last try", f.x, f.y, f.z, f.error_mm, f.strength, f.held, f.misfit * 100, f.fit_us, f.fit_us_most, holder, f.rounds_per_s);
+  if (f.in_holder) len = snprintf(rest, room, "the probe is in its holder (%d zeros by itself in the holder, %d away), %.0f rounds a second", f.dock_zeros, f.away_zeros, f.rounds_per_s);
+  else if (!f.zeroed) len = snprintf(rest, room, "taking the zero (keep the magnet away)%s, %.0f rounds a second", holder, f.rounds_per_s);
+  else if (!f.present) len = snprintf(rest, room, "no magnet%s, %.0f rounds a second", holder, f.rounds_per_s);
+  else
+    len = snprintf(rest, room, "%s x %.1f y %.1f z %.1f mm +-%.1f, strength %.0f (held %.0f), misfit %.0f%%, a fit %.0f us (most %.0f)%s, %.0f rounds a second",
+                   f.valid ? "magnet at" : "no fit; last try", f.x, f.y, f.z, f.error_mm, f.strength, f.held, f.misfit * 100, f.fit_us, f.fit_us_most, holder, f.rounds_per_s);
+  // What all sensors read alike (earth_round), last on the line, in brackets, and whole or not at all: hubba.cpp's line
+  // is 240 characters, a fitted magnet's is 195 of them, and half a bracket would not be dropped by Diagnostics.
+  char earth[60] = "";
+  if (f.earth[0] != 0 || f.earth[1] != 0 || f.earth[2] != 0 || f.earth_follows) snprintf(earth, sizeof earth, " (earth %+.3f %+.3f %+.3f mT%s)", f.earth[0], f.earth[1], f.earth[2], f.earth_follows ? ", followed" : "");
+  if (*earth && len >= 0 && (size_t)len + strlen(earth) < room) memcpy(rest + len, earth, strlen(earth) + 1), len += (int)strlen(earth);
+  return n + len;
 }

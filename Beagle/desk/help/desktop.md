@@ -15,6 +15,7 @@ The desktop: a list of apps under a top line that is the way out.
 - A: yes. Starts or taps what is marked.
 - B: back, out of a folder, a page or an app.
 - A and B together: for half a second, help for what shows (not in Settings or Buttons). For five seconds, back to the first list.
+- A or B alone, held a second and a half with the wand off the glass: a new zero for the wand's sensors. One long click says it was taken; two short ones say it was not (not in Settings or Buttons).
 - Knob: brightness.
 
 ## Leaving

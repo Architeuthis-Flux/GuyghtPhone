@@ -141,9 +141,11 @@ Find what you see; if the fix does not help, go on down. Each step is stronger t
    where you are, with a click.
 3. **An app is stuck, or you are lost.** Hold A and B together five seconds: out to the first list, LEDs set up
    again. This works even when the desktop itself has hung.
-4. **The pointer is off.** Put the wand in its holder for half a minute: the sensors take a new zero by
-   themselves, every minute while it rests there. By hand: Settings, Magnets, Re-zero (the first row), with the
-   wand held far away. Still off: Calibrate on the same page (three strength taps, nine crosses), then Trace
+4. **The pointer is off.** Quickest: take the wand off the glass and hold A or B, by itself, for a second and
+   a half. One long click says a new zero was taken; two short ones say it was not, because the wand is still
+   over the glass. (Not inside Settings or Buttons, which use A and B themselves.) Or put the wand in its
+   holder for half a minute: the sensors take a new zero by themselves, every minute while it rests there. By
+   hand: Settings, Magnets, Re-zero (the first row), with the wand held far away. Still off: Calibrate on the same page (three strength taps, nine crosses), then Trace
    glass.
 5. **The picture or the pointer is upside down** after turning the device: Settings, Panel, Rotation or Auto
    rotate; the pointer follows the picture. (Auto rotate leaves the picture alone inside Sand and Motion, which

@@ -21,6 +21,10 @@ struct FitNow {
   bool dock_taught, in_holder; // (in_holder: taught, and what the sensors read now is the holder's field and nothing a fit explains)
   int docking, dock_most_at, dock_zeros; // (dock_zeros: zeros taken by itself with the probe at rest in its holder, since the start)
   int away_zeros; // (...and with the probe away, nothing showing: fit.cpp, dock_again_s)
+  // What all sixteen read alike beyond their zeros (fit.cpp, "the earth's field"): the earth's field as the thing is held
+  // now, less as it was held at the start, mT, the fit's frame. Taken off every reading before the fit has it.
+  float earth[3];
+  bool earth_follows; // ...and it is being followed now (the thing has turned of late; or what was followed with no fit is being looked at under one)
   int docked; // the probe is in its holder (1) or out of it (0), as the holder's move has it (fit.cpp: steady for 0.15 s, either way it shows); -1: not known, or no holder taught
   float dock_share, dock_left_s, dock_most_mt;
   // Where the probe is on the picture, as the levers "map" and "plane" make of x, y and z: pixels (0, 0 the
@@ -73,9 +77,18 @@ constexpr int FIT_W = 135, FIT_H = 160; // the picture the probe is placed on (d
 //               the locator's own learner is not let run (fit.cpp says what it did on these two rows).
 //   learn       nothing: there is no learned strength to forget.
 //   zero        the locator looks at each new zero, and one with a magnet in it is taken again, 2 s later,
-//               three times at the most.
+//               three times at the most. With a holder taught and a zero kept, the new zero is held against the
+//               kept one (as a start's is): the holder's field over it, and the probe is in its holder, and its
+//               field comes out when it is taken up; else the probe is away. "zero away": the probe is away,
+//               whatever the kept zero says (as every zero asked for was until 2026-12-28).
 // Between zeros each sensor's follows its own drift, and holds under a magnet; readings no fit explains are
 // held half a minute (two if three sensors read them plainly), then followed too.
+// The zeros keeping themselves (fit.cpp): "earth follow=SHARE" (what all sixteen read alike, the earth's field as the
+// thing is turned, taken off the readings while the tilt sensor says it turns: so much of it a round; 0: none),
+// "park=SECONDS" and "park still=MM" (a fitted magnet that hangs so still for so long is no probe in a hand, and a
+// zero is taken; 0: never. Still: twice the fit's own bar, and this many mm at the least), and the holder's
+// "dock rezero=", "dock again=", "dock away=", "dock nudge=MT" (a sensor by the holder reads this much another from
+// one zero by itself to the next: the probe has shifted in its holder, and its field there is measured anew; 0: never).
 // The probe's light: "glow NAME=VALUE", "glow NAME=+", "glow NAME=-" (a step), "glow defaults".
 void fit_say(const char *line);
 float fit_glow_boost(); // the light's lever "boost": how many times the screen's white the probe's light may be (1: no more than it)

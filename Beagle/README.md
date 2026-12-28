@@ -700,6 +700,70 @@ lies (`TESTOLOMEW ?= ../../Testolomew` in the Makefile):
   row "Z" before the first and after the last, the zero the fit was taking off just then
   (each sensor's x y z in the fit's frame, as the locator's array has it). The calibration starts
   one and keeps the file (`desk/README.md`).
+- **The life of a zero** (the sixteen; `fit.cpp`, "the probe's holder" and "the earth's field").
+  A zero is what a sensor reads with no magnet near: its own offset, and the earth's field
+  through it as the thing is held just then. It is taken off every reading, and this is who
+  makes one and who moves one:
+  1. **A start**: the mean of the first 64 rounds, held against the zero kept from before
+     (`data/dock.zero`). The same but for what all moved by alike: the probe is away. The
+     holder's field over it: the probe is in its holder, and that field comes out when it is
+     taken up. Anything else: something magnetic is there, and the kept zero is used.
+  2. **A zero asked for** ("fit zero" in the `say` file: the Settings app's Re-zero, a button
+     held). Since 2026-12-28 it is held against the kept zero as a start's is, so it may be
+     asked for with the probe in its holder (until then it took the probe for away: taken
+     up, the fit was 105 mm off or there was no pointer). "fit zero away" is the old meaning,
+     the probe away whatever is kept: the way out if the kept zero is itself wrong.
+  3. **The locator, between zeros** (not ours: `MagLocator.cpp`, `keepZeros`): with no magnet
+     each zero follows its sensor's drift; under a fit it holds; readings no fit explains are
+     held ten seconds to two minutes and then followed; its audit mends a single sensor's
+     zero from the fits of the others, over minutes.
+  4. **The holder's rules**: what the zeros have taken of the holder's field comes out at
+     any sign of a magnet; at rest in its holder the probe gets a zero by itself (after 20 s,
+     then every minute), and so does the probe away with nothing showing (30 s, then every
+     minute; put back if the probe came into it). The field of each docking is measured at
+     its first zero there, and since 2026-12-28 again whenever a sensor by the holder reads
+     0.02 mT another from one such zero to the next ("dock nudge="): the probe has shifted
+     in its holder, as it does when the thing is carried with the probe in it. Until then
+     the shift stayed in the zeros when the probe was taken up: a twentieth of the field,
+     0.037 mT at the nearest sensor, and the pointer 1.9 mm off beside the holder.
+  5. **Parked**: a fitted magnet more than 12 mm over the glass that hangs still for half a
+     minute is an image, not a probe, and a zero is taken. Still, since 2026-12-28: its
+     place a second at a time has not been in two places two of the fit's own bars apart
+     (a millimetre at the least). It was 4 mm either way, and a hand held a wand that still.
+     Levers "park=" (seconds; 0 never) and "park still=" (mm, the least).
+  6. **The earth's field** (2026-12-28). Turned in the hand, every sensor's share of the
+     earth's field changes alike, by up to 0.08 mT: as much as the probe reads over the
+     glass's middle. Nothing knew: on the sensors made of numbers a turn of 0.02 mT put the
+     pointer 6 mm off and one of 0.05 took it away for as long as the probe stayed. Now what
+     all sixteen read alike beyond their zeros and the fitted magnet (the middle one, each
+     axis) is kept and taken off every reading before the fit has it. It is followed only
+     while the tilt sensor says the thing turns (each 3 degrees by its rate of turn opens
+     it for 2.5 s) and for 2.5 s of the first fit after it was followed with none to go by;
+     lying still, nothing of this moves a reading (the panel's recording of 2026-12-28 goes
+     through the fit round for round as it did before). With no tilt sensor answering,
+     nothing is followed. Lever
+     "earth follow=" (the share a round, 0.3; 0: off). The status's fit line ends in
+     "(earth x y z mT)", with ", followed" while it is.
+  7. **The zero kept** for the next start is written only when it is known to be right
+     (the probe in use over it; a start's, by the kept one; one taken by itself with the
+     probe lying in its holder, over zeros that were known), a minute from one writing to
+     the next. Until 2026-12-28 five seconds of "the probe is in its holder" proved it, and
+     zeros wrong by the holder's field show exactly that.
+
+  **What is still not kept right:** a probe left lying BESIDE the panel (110 to 150 mm from
+  its middle, 0.03 to 0.05 mT at the nearest sensors) is taken into the zeros by the
+  locator's rule after its hold, or by a zero by itself where it reads under the presence
+  level: on the sensors made of numbers, four minutes of that 120 mm out leave the pointer
+  3.6 mm off for as long as the probe is then in use, where a minute leaves it right. The
+  panel's own recording of 2026-12-28 has the zero at S1 0.035 mT off through a minute of
+  play (5,839 held fits leave 0.034 to 0.037 mT at S1 over the zero then in use, and 0.012
+  to 0.028 over the one the locator came to half a minute after the probe had gone; how it
+  came to be off is before the recording began). In its holder the probe's field is known
+  and comes out again; beside the panel it is not. And each sensor's gain: four of the
+  sixteen read 10 to 50 % off the table (the audit says so in the journal), which is
+  1.7 mm on average and no zero mends it.
+  `check_tmag` has all of it under "the zeros keeping themselves": each case with the
+  pointer's error as it is now and as it was.
 - **The sensor positions are a copy**, eight lines in `fit.cpp`, from
   `magarray/MagArrayConfig.h` (the WigLEDmag's rows, the board by itself). That header pulls
   in the board's pins and sensor drivers and does not compile anywhere else.

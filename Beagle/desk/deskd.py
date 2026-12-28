@@ -573,7 +573,8 @@ def from_computer(text):
                 (ab["down"].add if w[2] == "1" else ab["down"].discard)(w[1])
                 if chord(w[1], w[2] == "1", time.monotonic()):
                     help_here(*ab["front"])
-                zero_hold(w[1], w[2] == "1", time.monotonic())  # (one of them held alone: a zero, when the clock below says it has been long enough)
+                if (key := zero_hold(w[1], w[2] == "1", time.monotonic())) and not (apps and wants(apps[-1][0], OWN_AB)):  # (one of them held alone: a zero, when the clock below says it has been long enough; here only if that look came too late, at its letting go)
+                    held_zero(key, probe.ok_at, time.monotonic())
             if w and w[0] in ("sleep", "step"):  # the line's menu, from outside this program (the Mac skin's Special: `desk/tell`)
                 sleep_now_asked() if w[0] == "sleep" else step_this_run(*w[1:3])
                 continue

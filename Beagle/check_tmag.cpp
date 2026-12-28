@@ -175,10 +175,12 @@ static FakeChip thread_chip;
 // A round is each part's reading of a magnet (or of none), its own offset, and noise if any, straight into the fit's
 // round (tmag_round) a hundredth of a second after the last. Minutes of the locator's rules pass in a second.
 static float offset_of[tmag::N][3], noise_mt;
+static Vec3 earth_is, held_in[tmag::N]; // a field alike on all sixteen (the earth's, as the thing is held), and one that is not (the probe in its holder): the fit's frame, mT. None until zero_case, below
 static std::mt19937 dice(1);
 static void readings(float raw[tmag::N][3], const float *at, const float *moment) {
   for (int n = 0; n < tmag::N; n++) {
-    const Vec3 b = at ? magFitDipoleField(PLACE[n], {at[0], at[1], at[2]}, {moment[0], moment[1], moment[2]}) : Vec3{0, 0, 0};
+    const Vec3 m = at ? magFitDipoleField(PLACE[n], {at[0], at[1], at[2]}, {moment[0], moment[1], moment[2]}) : Vec3{0, 0, 0};
+    const Vec3 b = {m.x + earth_is.x + held_in[n].x, m.y + earth_is.y + held_in[n].y, m.z + earth_is.z + held_in[n].z};
     const float back[3] = {-b.x, b.y, -b.z};
     tmag::to_sensor(back, tmag::TURN[n], raw[n]);
     for (int a = 0; a < 3; a++) raw[n][a] += offset_of[n][a] + noise_mt * std::normal_distribution<float>()(dice);
@@ -209,6 +211,173 @@ static FitNow rounds_as_it_was(int count, const float *at = nullptr, const float
     replay_us += 10000, fields_in(field, use);
   }
   return fit_now();
+}
+
+// ---- the zeros keeping themselves (fit.cpp: "the earth's field", "parked", a zero asked for; Kevin, 2026-12-28: "still the
+// zeroing is wonky. we need soe way to constantly adjust the zero so the probe is alway spot on without needing to run
+// a rezero every boot") ----
+// A case is a process of its own (the fit's state is the process's), on the check's own clock, with the sensors' noise
+// in the readings. What comes back, in the exit status, is how far off the pointer is, in tenths of a millimetre: 250
+// and more is "no pointer". `follow`: the earth's field is followed, as it comes; not: "earth follow=0", the readings
+// as they are read, which is how it was until that night.
+static const float KEVINS_HOLDER[tmag::N][3] = {{-0.5251f, -0.3220f, 0.1522f}, {-0.2372f, 0.4688f, -0.0912f}, {0.0901f, 0.2633f, -0.0519f}, {0.0952f, 0.1251f, -0.0289f}, {0.0547f, 0.0519f, -0.0091f}, {0.0373f, 0.0223f, -0.0015f}, {0.0235f, 0.0137f, -0.0037f}, {0.0183f, 0.0084f, -0.0035f},
+                                                 {-0.0128f, 0.0016f, -0.0006f}, {-0.0107f, -0.0016f, -0.0012f}, {-0.0112f, 0.0011f, 0.0019f}, {-0.0097f, 0.0036f, -0.0025f}, {-0.0073f, 0.0077f, -0.0039f}, {-0.0013f, 0.0017f, -0.0012f}, {0.0001f, 0.0009f, 0.0035f}, {0.0006f, 0.0029f, -0.0011f}}; // the holder of his case as he taught it that night (data/dock: the fit's frame, mT)
+static int zero_case(int which, bool follow) {
+  const float S = 18914, wand[3] = {S * 0.33f, S * 0.33f, S * 0.884f}; // his wand's magnet, as the calibration measured it, leaning as a pen is held
+  const float middle[3] = {0, 0, 30}, side[3] = {40, 25, 25}, edge[3] = {0, 110, 45}; // 20 mm over the glass's middle; half way out; where the sensors see it and no fit holds it
+  const auto off = [](const FitNow &f, const float *at) { return !f.tracking ? 255 : (int)fminf(249, 10 * sqrtf((f.x - at[0]) * (f.x - at[0]) + (f.y - at[1]) * (f.y - at[1]) + (f.z - at[2]) * (f.z - at[2]))); };
+  const auto off_at = [&](float seconds, const float *at) { // the wand there for so long: how far off the pointer is over the last half second of it, on average, tenths of a mm (255: no pointer in a round of that)
+    rounds((int)lroundf(seconds * 100) - 50, at, wand);
+    int sum = 0, worst = 0;
+    for (int k = 0; k < 50; k++) {
+      const int now = off(rounds(1, at, wand), at);
+      sum += now, worst = std::max(worst, now);
+    }
+    return worst >= 250 ? 255 : (sum + 25) / 50;
+  };
+  const auto held_as = [](float by) { earth_is = {0.42f * by, -0.30f * by, 0.857f * by}; }; // (the earth's field in the sensors: so much another than at first)
+  const auto turned = [&](float by, const float *at) { // the thing turned, in a third of a second: the earth's field in the sensors another, and the tilt sensor saying so by its rate of turn
+    held_as(by), tilt_now.spin[0] = 60;
+    rounds(30, at, wand), tilt_now.spin[0] = 0;
+  };
+  const auto lies = [](bool there) {
+    for (int n = 0; n < tmag::N; n++) held_in[n] = there ? Vec3{KEVINS_HOLDER[n][0], KEVINS_HOLDER[n][1], KEVINS_HOLDER[n][2]} : Vec3{0, 0, 0};
+  };
+  const auto s = [](float seconds) { return (int)lroundf(seconds * 100); };
+  noise_mt = 0.017f;
+  for (int n = 0; n < tmag::N; n++)
+    for (int a = 0; a < 3; a++) offset_of[n][a] = 0.05f * (float)((n * 7 + a * 3) % 11 - 5) / 5;
+  char folder[] = "/tmp/hubba-zero-XXXXXX";
+  const bool kept = which == 3 || which == 5 || which == 8 || which == 12 || which == 13, holder = which == 5 || which == 8 || which == 11 || which == 12 || which == 13; // a zero kept from the start before (the sensors' own offsets); his holder taught
+  setenv("HUBBA_DOCK", "", 1);
+  if ((kept || holder) && mkdtemp(folder)) {
+    const std::string file = std::string(folder) + "/dock";
+    setenv("HUBBA_DOCK", file.c_str(), 1);
+    if (FILE *z = kept ? fopen((file + ".zero").c_str(), "w") : nullptr) {
+      for (int n = 0; n < tmag::N; n++) {
+        float back[3];
+        tmag::to_array(offset_of[n], tmag::TURN[n], back);
+        const float *wrong = which == 12 ? KEVINS_HOLDER[n] : nullptr; // (case 12: the kept zero is the probe-away one LESS the holder's field)
+        fprintf(z, "%.4f %.4f %.4f\n", -back[0] - (wrong ? wrong[0] : 0), back[1] - (wrong ? wrong[1] : 0), -back[2] - (wrong ? wrong[2] : 0));
+      }
+      fclose(z);
+    }
+    if (FILE *d = holder ? fopen(file.c_str(), "w") : nullptr) {
+      for (int n = 0; n < tmag::N; n++) fprintf(d, "%.4f %.4f %.4f\n", KEVINS_HOLDER[n][0], KEVINS_HOLDER[n][1], KEVINS_HOLDER[n][2]);
+      fclose(d);
+    }
+  }
+  if (which == 3) held_as(0.05f); // (held another way than when the zero was kept)
+  if (which == 5) lies(true);
+  replay_us = 1;
+  tmag_begin();
+  tilt_now.there = true, tilt_now.has = 1, tilt_now.down[2] = 1; // (a tilt sensor that answers, the thing lying flat and still)
+  const float *first = which == 3 ? middle : nullptr; // (case 3: the wand is there as it starts)
+  rounds(s(1.5f), first, wand);
+  for (const char *lever : {"present=0.03", "smooth=0.12", "strength=18914"}) fit_say(lever);
+  if (!follow) fit_say("earth follow=0");
+  int out = 255;
+  if (which == 0) rounds(s(3), middle, wand), turned(0.05f, middle), out = off_at(5, middle);                                  // turned under the wand: five seconds on
+  if (which == 1) rounds(s(3), middle, wand), turned(0.02f, middle), out = off_at(2, middle);                                  // ...a tilt's worth: two seconds on
+  if (which == 2) turned(0.08f, nullptr), rounds(s(1)), out = off_at(2, middle);                                               // turned over with the wand away; the wand comes a second later
+  if (which == 3) out = off_at(2, middle);                                                                                      // a start with the wand over the glass
+  if (which == 4) rounds(s(5), edge, wand), turned(0.05f, edge), rounds(s(5), edge, wand), out = off_at(3, middle);            // turned while the wand hangs at the edge of reach
+  if (which == 5) rounds(s(3)), turned(0.08f, nullptr), rounds(s(5)), lies(false), out = off_at(3, middle);                    // turned over with the probe in its holder, then taken up
+  if (which == 6) { // held in a hand over the glass's middle for a minute: a hand sways (here by a millimetre and a half, each way at its own pace)
+    if (!follow) fit_say("earth follow=0.3"), fit_say("park still=4"); // (`follow` here: still is a millimetre, as it comes; not: 4 mm, as it was)
+    FitNow f = fit_now();
+    for (int k = 0; k < 6000; k++) {
+      const float t = k * 0.01f, here[3] = {1.5f * sinf(t * 0.9f), 1.5f * sinf(t * 0.6f + 1), 30 + sinf(t * 0.4f)};
+      f = rounds(1, here, wand);
+    }
+    out = off(f, middle);
+    if (out < 250) out = off_at(1.5f, side);
+  }
+  if (which == 7) out = rounds(s(36), middle, wand).present ? 254 : 0; // laid down there, not a hair's sway: after half a minute a zero, and nothing shows
+  if (which == 8) { // a zero asked for with the probe in its holder, then the probe taken up
+    fit_say("dock rezero=0"), fit_say("dock away=0");
+    rounds(s(2), middle, wand), lies(true), rounds(s(6));
+    fit_say("zero"), rounds(s(3)), lies(false);
+    const int first_off = off_at(1.5f, middle);
+    out = std::max(first_off, off_at(1.5f, side));
+  }
+  if (which == 11) { // a start with the holder taught, NO zero kept and the probe AWAY: such a start is taken for the probe in its holder, and the first sign of a magnet takes the holder's field out of zeros that never had it
+    fit_say("dock rezero=3"); // (a zero by itself after three seconds at rest "in its holder", not twenty: before the locator takes what shows there into the zeros by its own rule)
+    rounds(s(3), middle, wand), rounds(s(45)); // the wand over the glass, no fit; then away, while those zeros show the holder's field: "in its holder", and a zero by itself
+    fit_say("zero"), rounds(s(3)); // a zero asked for with the probe away
+    out = off_at(2, middle);
+  }
+  if (which == 12) { // ...and with a zero kept that is itself wrong by the holder's field: "zero" is held against it and cannot know; "zero away" is the way out, and the kept zero is put right by the probe in use
+    rounds(s(3), middle, wand), rounds(s(10));
+    fit_say(follow ? "zero away" : "zero"), rounds(s(3));
+    out = off_at(3, middle);
+    if (follow && out < 250) rounds(s(70)), fit_say("zero"), rounds(s(3)), out = std::max(out, off_at(2, middle)); // (a minute on, the kept zero is the right one: a "zero" is held against it, and is right)
+  }
+  if (which == 13) { // the probe shifts in its holder after its first zero there (the thing carried with the probe in it), lies on through two more zeros by itself, and is taken up and used beside the holder
+    if (!follow) fit_say("dock nudge=0"); // (`follow` here: the shift is looked for, as it comes; not: as until 2026-12-28)
+    rounds(s(3), middle, wand), lies(true), rounds(s(40));
+    for (int n = 0; n < tmag::N; n++) held_in[n] = {1.05f * (KEVINS_HOLDER[n][0] + 0.03f * KEVINS_HOLDER[n][1]), 1.05f * (KEVINS_HOLDER[n][1] - 0.03f * KEVINS_HOLDER[n][0]), 1.05f * KEVINS_HOLDER[n][2]}; // a twentieth more of its field, turned by two degrees: 0.037 mT at S1
+    rounds(s(160)), lies(false);
+    const float beside[3] = {magArray.position[0].x * 0.6f, magArray.position[0].y * 0.6f, 25}; // over the glass, toward S1 (the sensor by his holder)
+    out = off_at(3, beside);
+  }
+  if (which == 9 || which == 10) { // the thing rocked in the hand all the while (the tilt sensor says "turning" throughout) with the earth's field in the sensors as it was: the wand going about the glass for 40 s, held for 20, taken away. 9: how far off the pointer was on average; 10: how far the earth's term strayed
+    float most = 0, sum = 0;
+    int counted = 0;
+    FitNow f = fit_now();
+    for (int k = 0; k < 6300; k++) {
+      const float t = k * 0.01f, about[3] = {60 * sinf(t * 0.7f), 38 * sinf(t * 1.1f + 1), 22 + 8 * sinf(t * 0.5f)};
+      tilt_now.spin[0] = 25 * sinf(t * 3); // (to and fro, a few degrees each way)
+      f = rounds(1, k < 4000 ? about : k < 6000 ? side : nullptr, wand);
+      most = fmaxf(most, fmaxf(fabsf(f.earth[0]), fmaxf(fabsf(f.earth[1]), fabsf(f.earth[2]))));
+      if (k >= 200 && k < 4000) sum += f.tracking ? fminf(25, sqrtf((f.x - about[0]) * (f.x - about[0]) + (f.y - about[1]) * (f.y - about[1]) + (f.z - about[2]) * (f.z - about[2]))) : 25, counted++;
+    }
+    out = f.present ? 255 : which == 9 ? (int)lroundf(10 * sum / counted) : (int)fminf(249, lroundf(most * 10000)); // (tenths of a mm; tenths of a microtesla)
+  }
+  if ((kept || holder) && system((std::string("rm -rf ") + folder).c_str())) {}
+  return out;
+}
+static void zero_checks() {
+  const auto run = [](int which, bool follow) {
+    fflush(stdout);
+    const pid_t child = fork();
+    if (!child) {
+      if (!freopen("/dev/null", "w", stderr)) {} // (the locator's and the start's own words)
+      _exit(zero_case(which, follow));
+    }
+    int status = 0;
+    return waitpid(child, &status, 0) == child && WIFEXITED(status) ? WEXITSTATUS(status) : 255;
+  };
+  const auto says = [](int tenths) { return tenths >= 250 ? std::string("NO POINTER") : std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " mm off"; };
+  static const struct {
+    const char *what;
+    int most, worse; // tenths of a mm it may be off with the following (the mean of the last half second); and what it is off by AT THE LEAST without
+  } cases[] = {{"the thing turned in the earth's field (every sensor alike by 0.05 mT) under a wand held 20 mm over the glass's middle, 5 s on", 15, 250},
+               {"...tilted (0.02 mT), 2 s on", 15, 40},
+               {"turned over (0.08 mT) with the wand away, the wand over the middle a second later, 2 s on", 15, 250},
+               {"a start with the wand over the glass, the thing held another way (0.05 mT) than when the zero was kept, 2 s on", 25, 80},
+               {"turned (0.05 mT) while the wand hangs at the edge of reach, then the wand over the middle, 3 s on", 15, 250},
+               {"turned over (0.08 mT) with the probe in its holder (his, as taught 2026-12-28), then taken up, 3 s on", 15, 250}};
+  char line[500];
+  for (int k = 0; k < 6; k++) {
+    const int with = run(k, true), without = run(k, false);
+    snprintf(line, sizeof line, "%s: %s (the earth's field not followed, as until 2026-12-28: %s)", cases[k].what, says(with).c_str(), says(without).c_str());
+    check(with <= cases[k].most && without >= cases[k].worse, line);
+  }
+  const int hand = run(6, true), hand_was = run(6, false), laid = run(7, true), asked = run(8, true), about = run(9, true), about_was = run(9, false), strayed = run(10, true), none_kept = run(11, true), wrong_kept = run(12, false), wrong_away = run(12, true), nudged = run(13, true), nudged_was = run(13, false);
+  snprintf(line, sizeof line, "a wand held in a hand 20 mm over the glass's middle for a minute, swaying by a millimetre and a half, keeps its pointer and its zero: moved, it is %s (still taken for 4 mm, as until 2026-12-28: %s)", says(hand).c_str(), says(hand_was).c_str());
+  check(hand <= 20 && hand_was >= 250, line);
+  check(laid == 0, "...and one laid down there, which does not sway, is taken for no probe after half a minute as before: a new zero, and nothing shows");
+  snprintf(line, sizeof line, "a zero asked for with the probe in its holder, and the probe then taken up: %s half way out (until 2026-12-28 the zero had the holder's field and nothing knew: 105 mm off, then no pointer)", says(asked).c_str());
+  check(asked <= 20, line);
+  snprintf(line, sizeof line, "a start with the holder taught, no zero kept and the probe away (taken for the probe in its holder), the holder's field then taken out of zeros that never had it: a zero asked for with the probe away puts it right, %s (so it was before; with a zero by itself in that state kept as known, it was held against that and stayed wrong)", says(none_kept).c_str());
+  check(none_kept <= 15, line);
+  snprintf(line, sizeof line, "...and with a zero kept that is itself wrong by the holder's field: after \"zero\", held against it, %s; after \"zero away\" %s, and a minute of use on a \"zero\" is right too (the kept zero is put right)", says(wrong_kept).c_str(), says(wrong_away).c_str());
+  check(wrong_kept >= 40 && wrong_away <= 15, line);
+  snprintf(line, sizeof line, "the probe shifted in its holder after its first zero there (a twentieth of the field, 0.037 mT at the nearest sensor), two more zeros by itself, then taken up and used beside the holder: %s (the shift not looked for, as until 2026-12-28: %s)", says(nudged).c_str(), says(nudged_was).c_str());
+  check(nudged <= 10 && nudged_was >= 15, line);
+  snprintf(line, sizeof line, "the thing rocked in the hand for a minute with the wand going about the glass: the pointer is %s on average (not followed: %s), the earth's term never more than %.4f mT from where it belongs, and nothing shows when the wand goes", says(about).c_str(), says(about_was).c_str(), strayed / 10000.0f);
+  check(about < 250 && about_was < 250 && about <= about_was + 3 && strayed <= 120, line);
 }
 
 static void locator_checks() {
@@ -604,6 +773,8 @@ int main() {
   fflush(stdout);
   if (const pid_t child = fork(); !child) locator_checks(), fflush(stdout), _exit(failed != 0);
   else if (int status = 0; waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) failed++;
+  printf("the zeros keeping themselves, on the check's own clock:\n");
+  zero_checks();
 
   tilt_checks();
 

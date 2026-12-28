@@ -737,7 +737,7 @@ def main():
     def entries():
         if zero_at[0] and time.monotonic() >= zero_at[0]:
             zero_at[0] = 0.0
-            say("fit zero")
+            say("fit zero"), say("fit zero away")  # the probe is AWAY, as the row has just asked: the zero is taken for that whatever the kept zero says (../fit.cpp, "zero away", since 2026-12-28: a plain "zero" is held against the kept one, which is what a held button asks, deskd.py). Both lines: a Hubba from before then knows only the first
         if touch_at[0] and time.monotonic() >= touch_at[0]:
             touch_at[0] = 0.0
             touch_here()
