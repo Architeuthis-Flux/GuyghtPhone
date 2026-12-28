@@ -54,7 +54,8 @@ done
 # The apps' help pages are the docs' app pages: one text for the device and for the web.
 rsync -rc --delete "$FROM/Beagle/desk/help/" "$TO/docs/apps/"
 mkdir -p "$TO/mech"
-rsync -rc --delete $COMMON --include='*.3mf' --include='*.step' --include='*.STEP' --include='*.stl' --include='*.f3d' --include='*.txt' --include='*.md' --exclude='*' "$FROM/mech/" "$TO/mech/"
+# (mech/README.md is this repo's own signpost, written here: it is kept through the copy)
+rsync -rc --delete --filter='protect /README.md' --exclude=/README.md $COMMON --include='*.3mf' --include='*.step' --include='*.STEP' --include='*.stl' --include='*.f3d' --include='*.txt' --include='*.md' --exclude='*' "$FROM/mech/" "$TO/mech/"
 # The working folder's helpers name the development card's first user and one Mac's folder: here they take the
 # user from BOARD_USER (the user made when the card was written; "debian" on a stock image) and their own place.
 for f in first-run/bbn first-run/push_board.sh cross.sh guyghtphone.sh; do

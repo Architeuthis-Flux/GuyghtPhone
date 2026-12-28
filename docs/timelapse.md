@@ -43,7 +43,7 @@ Then the builder watched the 3 minutes and asked for two trims, which is all the
 been: the meals eaten at the bench cut down to a few frames each, and a stretch left out in which the camera
 was taken off its arm to film close-ups of a joystick. The two shorter films got the same trims after it.
 
-The scripts are in [media/timelapse/tools/](../media/timelapse/tools/): `sparse.py` (reads one frame in twenty
+The scripts are in [media/make/timelapse/](../media/make/timelapse/): `sparse.py` (reads one frame in twenty
 of every recording, by seeking, because the drive the recordings are on is slow), `sheets.py` (a day as one
 picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks), `finish.py` (the
 three films to keep, and the trims by hand).

@@ -9,7 +9,7 @@ What is in each folder here, and which of it is real.
 | [models/](models/) | the case's printed parts drawn in 3D: pictures, turntables, and a page to turn them yourself | **drawn from the printable files** in [../mech/](../mech/) |
 | [apps/](apps/) | the older app pictures: a screenshot set into a photo of the device | a real screenshot in a real photo, put together |
 | [timelapse/](timelapse/) | the build as a film: three cuts, a poster, and the scripts that chose the frames | **real footage** of the workbench |
-| [make/](make/) | the script that draws the case's pictures | |
+| [make/](make/) | the scripts that make pictures: `render3d.py` draws the case, [make/timelapse/](make/timelapse/) cut the build's film. (The films of the screen are made by [Beagle/sim/](../Beagle/sim/), beside the code they run.) | |
 
 ## The films of the screen are simulations
 
