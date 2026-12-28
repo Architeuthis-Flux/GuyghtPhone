@@ -9,13 +9,15 @@ A camera over the workbench takes a frame whenever the picture changes, quickly 
 hardly at all while nothing is. It first has the panel on 2026-12-11, already lit; from then to midday on
 2026-12-26 that came to some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of
 the first eight days of December show other work on the same bench; the panel first appears on the 11th.)
+The last day was added afterwards: 2026-12-27 from 09:49 and on past midnight to 02:01 on the 28th, another
+6,451 frames, in which the case is opened up again, the back is fitted and the finished thing is played with.
 
 | Film | Length | What it is |
 |---|---|---|
-| [30 seconds](../media/timelapse/30s.mp4) | 0:26 | the liveliest stretches only |
-| [1 minute](../media/timelapse/1min.mp4) | 0:55 | the same, with more of each day |
-| [3 minutes](../media/timelapse/3min.mp4) | 2:52 | the whole build, a day mark in the corner |
-| every frame | 2:24:29 | everything the camera took, in order: 260,073 frames, counted against the recordings. Not in this repo and not looked through: see below |
+| [30 seconds](../media/timelapse/30s.mp4) | 0:27 | the liveliest stretches only |
+| [1 minute](../media/timelapse/1min.mp4) | 0:59 | the same, with more of each day |
+| [3 minutes](../media/timelapse/3min.mp4) | 3:02 | the whole build, a day mark in the corner |
+| every frame | 2:24:29 | everything the camera took to midday on 2026-12-26, in order: 260,073 frames, counted against the recordings. Not in this repo and not looked through: see below |
 
 The copies here are small ones for the web (1280 x 720, and 960 x 540 for the long one). Full-size copies
 (1920 x 1080) are kept with the device.
@@ -43,16 +45,30 @@ Then the builder watched the 3 minutes and asked for two trims, which is all the
 been: the meals eaten at the bench cut down to a few frames each, and a stretch left out in which the camera
 was taken off its arm to film close-ups of a joystick. The two shorter films got the same trims after it.
 
+**The last day (days 17 and 18 in the corner) was added once the films had been watched,** and so without
+choosing the others again: a new day chosen together with the old ones would have moved every frame of them.
+It was chosen by the same rules as if it had been there: its share of the film is what its weight would have
+earned it among the other days (228 frames of the 27th and 81 of the small hours of the 28th: ten seconds of
+the 3 minutes, four of the 1 minute, a second and a half of the 30 seconds), its frames are at equal steps of
+weight along it, and the shorter films take its liveliest stretches. Every frame of it was then looked at,
+which is more than the other days got: see what was left out, below. That is why the films now run a little
+over or under their names.
+
 The scripts are in [media/make/timelapse/](../media/make/timelapse/): `sparse.py` (reads one frame in twenty
 of every recording, by seeking, because the drive the recordings are on is slow), `sheets.py` (a day as one
 picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks), `finish.py` (the
-three films to keep, and the trims by hand).
+three films to keep, and the trims by hand), `add_day.py` (a day more at the end, with nothing before it moved).
 
 ## What is not in it
 
-- **The last afternoon and evening, from 12:36 on 2026-12-26.** The recorder had fallen onto a camera that
-  showed nothing, and nobody noticed until this film was made. The second clicker, the cutoff switch and the
-  last of the case are not on film.
+- **From 12:36 on 2026-12-26 to 09:49 on 2026-12-27.** The recorder had fallen onto a camera that
+  showed nothing, and nobody noticed until this film was made. The second clicker and the cutoff switch are
+  not on film.
+- **Of the last day** (2026-12-27 and the first two hours of the 28th), by hand, after every sampled frame
+  and then every chosen frame had been looked at: a stretch of the evening in which a phone lay on the bench
+  with a conversation on its screen; a few frames with a pencilled number on a sheet under a circuit board;
+  and three hours of the afternoon thinned to a third, when the open case lay still and the work was at the
+  computer. Its two meals are one frame and two.
 - **2026-12-15 and 2026-12-20:** almost nothing was recorded.
 - **The first hours of 2026-12-22:** the same dead camera, for a while.
 - **The first 36 minutes of 2026-12-24:** the camera was being moved and was looking at the builder, not the
@@ -72,4 +88,4 @@ three films to keep, and the trims by hand).
 
 The every-frame film has not been looked through. It shows a working desk for sixteen days, whatever lay on
 it, and for that reason it is not published and is not on the device: it stays with the builder until he has
-watched it.
+watched it. The last day is not in it.

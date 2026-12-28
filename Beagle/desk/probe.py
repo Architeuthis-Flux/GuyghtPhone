@@ -164,6 +164,40 @@ def chord(name, down, now, held={}):
     return began is not None and CHORD_LEAST_S <= now - began <= CHORD_MOST_S
 
 
+ZERO_HOLD_S = 1.5
+
+
+def zero_hold(name, down, now, held={}):
+    """A or B held ALONE for ZERO_HOLD_S asks for a new zero of the wand's sensors (Kevin, 2026-12-28: "make holding a
+    button for 1.5 seconds rezero the probe (unless its very clearly being held)"; whether the wand is in a hand is
+    deskd.py's to say: held_zero). Given each of their keys as Hubba says them (F1, F2), and between them the clock
+    alone (name None): -> the key, once, when it has been down that long with the other never down beside it (the two
+    together are the help, and the way home). held: when each went down, and what this press has come to (kept
+    between calls)."""
+    if name in ("F1", "F2"):
+        if down:
+            held[name] = now
+            if "F1" in held and "F2" in held:
+                held["not"] = True  # the two together: not this, for as long as either stays down
+        else:
+            held.pop(name, None)
+            if "F1" not in held and "F2" not in held:
+                held.pop("not", None), held.pop("done", None)
+        return None
+    alone = [key for key in ("F1", "F2") if key in held]
+    if len(alone) == 1 and "not" not in held and "done" not in held and now - held[alone[0]] >= ZERO_HOLD_S:
+        held["done"] = True
+        return alone[0]
+    return None
+
+
+def spent(name, held=yes_no.__defaults__[0]):
+    """That key of A's or B's, which is down, has been used for something of its own (the zero by a hold): its
+    letting go is to be no yes and no cancel. (yes_no's own word for it: as if the other had been down beside it.)"""
+    if name in held:
+        held[name] = True
+
+
 DRUM_PUSH = "KP_Enter"  # Hubba's key for the drum's own push (../toy.h)
 
 
@@ -767,6 +801,18 @@ def check():
     way = {"top": "left", "at": -9.0, "other": 0.0}
     assert all(auto_top(way, (0, -0.9, -0.3), t, hold=True) == "left" for t in (20.0, 20.5, 21.0, 25.0)) and way["other"] == 0.0
     assert auto_top(way, (0, -0.9, -0.3), 25.2) == "left" and auto_top(way, (0, -0.9, -0.3), 25.8) == "left" and auto_top(way, (0, -0.9, -0.3), 26.0) == "right"
+    # a button held alone for a second and a half is a zero asked for, once; let go sooner it is nothing; the two together never; and the held key's letting go is then no yes or cancel
+    h = {}
+    assert zero_hold("F2", True, 10.0, h) is None and zero_hold(None, False, 11.4, h) is None and zero_hold(None, False, 11.5, h) == "F2" and zero_hold(None, False, 12.0, h) is None
+    assert zero_hold("F2", False, 12.5, h) is None and h == {} and zero_hold("F1", True, 20.0, h) is None and zero_hold("F1", False, 21.0, h) is None and zero_hold(None, False, 22.0, h) is None
+    zero_hold("F1", True, 30.0, h), zero_hold("F2", True, 30.1, h)
+    assert zero_hold(None, False, 33.0, h) is None and zero_hold("F2", False, 33.1, h) is None and zero_hold(None, False, 35.0, h) is None  # (one of the two let go: the other, still down, is not alone in this press)
+    zero_hold("F1", False, 35.1, h)
+    assert h == {} and zero_hold("F1", True, 40.0, h) is None and zero_hold(None, False, 41.6, h) == "F1"
+    y = {}
+    assert yes_no("F2", True, y) is None and y == {"F2": False}
+    spent("F2", y)
+    assert yes_no("F2", False, y) is None and yes_no("F1", True, y) is None and yes_no("F1", False, y) == ("Return", True, True)
     print("probe.py: all of it passed")
 
 

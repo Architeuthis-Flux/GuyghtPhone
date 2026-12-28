@@ -11,7 +11,7 @@ New here? Take [the tour](tour.md) first.
 |---|---|---|
 | <img src="../media/screens/home.png" width="96" alt="The first list on the panel, simulated"> | **[The tour](tour.md)** | Every app and game, with a film or a picture of each and what to try with the wand. |
 | <img src="../media/screens/light.png" width="96" alt="The wand's light on a dark screen, simulated"> | **[How it works](how-it-works.md)** | The panel, the magnet wand, the desktop and the clicks, for the curious. Also how the films on these pages are made. |
-| <img src="../media/timelapse/poster.jpg" width="96" alt="The lit panel propped on a box on a workbench"> | **[The build as a film](timelapse.md)** | Sixteen days of a workbench in thirty seconds, one minute or three. |
+| <img src="../media/timelapse/poster.jpg" width="96" alt="The lit panel propped on a box on a workbench"> | **[The build as a film](timelapse.md)** | Seventeen days and a night of a workbench in thirty seconds, one minute or three. |
 
 ## Use one
 

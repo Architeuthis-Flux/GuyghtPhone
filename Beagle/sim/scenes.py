@@ -273,11 +273,12 @@ def semi_way(w):  # the example "electric dipole": two charges and the field bet
     w.to(70, 82).hold(1.2).away(0.4)
 
 
-# The folders' rows, as rows_of() in desk/deskd.py places them (a folder of up to seven words: 19 apart from 27; Games
-# has eleven since Duel, 2026-12-28: 13 apart from 21). NEVER a tap on Apps' Hubba or Testolomew, nor on System's Terminal.
-GAMES = dict(back=21, paint=34, sand=47, bricks=60, swarm=73, crawl=86, fence=99, wrangle=112, duel=125, body3=138, glow=151)
-APPS = dict(back=27, motion=46, circuit=103, semi=122)
-SYSTEM = dict(back=27, files=65, diagnostics=84, buttons=103)
+# The folders' rows, as rows_of() in desk/deskd.py places them (a folder of up to seven words: 19 apart from 27; Games,
+# the games alone since 2026-12-28, has eight: 18 apart from 24; Apps has nine: 16 apart from 23). NEVER a tap on Apps'
+# Hubba or Testolomew, nor on System's Terminal.
+GAMES = dict(back=24, sand=42, bricks=60, swarm=78, crawl=96, fence=114, wrangle=132, duel=150)
+APPS = dict(back=23, paint=39, body3=55, glow=71, motion=87, circuit=135, semi=151)
+SYSTEM = dict(back=27, diagnostics=65, buttons=84, files=103)
 
 
 def into(w, folder, row, wait=1.8):
@@ -293,13 +294,13 @@ def home_way(w):
     for name in ("games", "apps", "system", "tools", "settings", "help"):  # down the list: the word under the wand is lettered in the rainbow
         w.to(34, ROWS[name], 24, 0.32).hold(0.22)
     w.to(34, ROWS["games"], 24, 0.7).tap(30, ROWS["games"], 0.6)  # Games: its folder
-    for y in (GAMES["paint"], GAMES["bricks"], GAMES["fence"], GAMES["glow"]):
+    for y in (GAMES["sand"], GAMES["swarm"], GAMES["fence"], GAMES["duel"]):
         w.to(36, y, 24, 0.35).hold(0.25)
     w.tap(30, GAMES["back"], 0.7).to(70, 70).hold(0.5).away(0.4)
 
 
 def body3_way(w):  # 3 Body: the wand is one more body, heavier the nearer the glass (and never touching: a touch in a corner is its settings)
-    into(w, "games", GAMES["body3"], 2.0).cut()
+    into(w, "apps", APPS["body3"], 2.0).cut()
     w.to(67, 80, 40, 0.8).hold(1.2)
     for i in range(1, 61):  # round the middle, coming down, then out and round the other way
         a = i / 60 * 2 * math.pi * 1.5
@@ -376,7 +377,7 @@ def settings_way(w):  # Settings: its first page, Panel, a number's editor slid 
 
 
 def paint_way(w):  # Paint's soft brush: it draws before the wand touches, more colour the nearer the glass
-    into(w, "games", GAMES["paint"], 2.2).cut()
+    into(w, "apps", APPS["paint"], 2.2).cut()
     w.to(30, 120, 20, 0.7)
     for i in range(1, 91):  # a long wave across, coming down to the glass in its middle and lifting off again
         k = i / 90
@@ -426,7 +427,7 @@ SCENES = {
     "buttons": dict(way=still("system", SYSTEM["buttons"]), still=1.0),
     "motion": dict(way=still("apps", APPS["motion"]), still=1.0),
     **{"x-" + name: look((30, y)) for name, y in ROWS.items()},
-    "x-paint": dict(way=lambda w: into(w, "games", GAMES["paint"], 2.5).to(6, 40, 20, 0.6).hold(1.5).away(0.3), film=False),
+    "x-paint": dict(way=lambda w: into(w, "apps", APPS["paint"], 2.5).to(6, 40, 20, 0.6).hold(1.5).away(0.3), film=False),
     "x-contrast": dict(way=lambda w: into(w, None, ROWS["settings"], 1.3).tap(40, 33, 1.0).tap(40, 46, 1.5).away(0.3), film=False),
 }
 

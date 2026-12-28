@@ -411,6 +411,9 @@ class App:
         win.set_wm_name("Bricks")
         win.set_wm_class("bricks", "Bricks")
         win.change_property(d.intern_atom("_HUBBA_NO_DWELL"), Xatom.CARDINAL, 32, [1])  # the paddle held still under the ball is not a click
+        nothing = win.create_pixmap(1, 1, 1)  # the pointer's arrow is not shown over the game (Kevin, 2026-12-28: "hide the mouse pointer when we use the trackball for pong"): the paddle is where the pointer is: the arrow over it says nothing more, and with the trackball (no light of the wand's to take its place) it sat on the paddle. A cursor with nothing in it, as 3 Body's
+        nothing.fill_rectangle(nothing.create_gc(foreground=0), 0, 0, 1, 1)
+        win.change_attributes(cursor=nothing.create_cursor(nothing, (0, 0, 0), (0, 0, 0), 0, 0))
         win.change_property(d.intern_atom("_HUBBA_BOTH_HANDS"), Xatom.CARDINAL, 32, [1])  # the drum does not take the pointer from the wand here (deskd.py): with two players each has a paddle, and with one the wheel only nudges
         self.font, self.gcs = d.open_font("5x7"), {}  # (a gc for each colour, made when it is first drawn with: a frame is then two or three requests and no change of colour)
         try:

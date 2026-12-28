@@ -17,6 +17,15 @@ W, H, FPS = 1920, 1080, 30
 SIZE = W * H * 3 // 2
 
 cuts = json.load(open(os.path.join(WORK, "cuts.json")))
+# Days added at the films' end after he had watched them (Kevin, 2026-12-28: "add today's desklapse to the videos";
+# add_day.py: work/cuts-add.json, and their frames in work/master-add.mp4). They follow the master's own frames, so
+# nothing that was there moves: the master is read first, then the addition, and a frame's number goes on counting.
+masters = [os.path.join(WORK, "master-3min-uncut.mp4")]
+if os.path.exists(os.path.join(WORK, "cuts-add.json")):
+    added = json.load(open(os.path.join(WORK, "cuts-add.json")))
+    for key in ("180", "60", "30"):
+        cuts[key] = cuts[key] + added[key]
+    masters.append(os.path.join(WORK, "master-add.mp4"))
 long = [tuple(p) for p in cuts["180"]]
 place = {p: i for i, p in enumerate(long)}
 # Left out after the master was looked through: stretches that boost.json now has at 0 but that were still in the
@@ -56,21 +65,23 @@ outs = {}
 for name in want:
     outs[name, "1080p"] = encoder(os.path.join(OUT, "guyghtphone-timelapse-%s-1080p.mp4" % name), ["-c:v", "libx264", "-preset", "medium", "-crf", "20"])
     outs[name, "web"] = encoder(os.path.join(OUT, "web", name + ".mp4"), ["-vf", "scale=960:540" if name == "3min" else "scale=1280:720", "-c:v", "libx264", "-preset", "slow", "-crf", "29" if name == "3min" else "27"])
-master = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", os.path.join(WORK, "master-3min-uncut.mp4"), "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
 n, sent = 0, {name: 0 for name in want}
-while True:
-    frame = master.stdout.read(SIZE)
-    if len(frame) < SIZE:
-        break
-    for name in want:
-        if n in want[name]:
-            outs[name, "1080p"].stdin.write(frame), outs[name, "web"].stdin.write(frame)
-            sent[name] += 1
-    n += 1
+for path in masters:
+    master = subprocess.Popen(["ffmpeg", "-v", "error", "-nostdin", "-i", path, "-fps_mode", "passthrough", "-pix_fmt", "yuv420p", "-f", "rawvideo", "-"], stdout=subprocess.PIPE)
+    while True:
+        frame = master.stdout.read(SIZE)
+        if len(frame) < SIZE:
+            break
+        for name in want:
+            if n in want[name]:
+                outs[name, "1080p"].stdin.write(frame), outs[name, "web"].stdin.write(frame)
+                sent[name] += 1
+        n += 1
+    master.wait()
 for p in outs.values():
     p.stdin.close()
 bad = [k for k, p in outs.items() if p.wait()]
-print("the master: %d frames; sent: %s; encoders that failed: %s" % (n, sent, bad), flush=True)
+print("the master%s: %d frames; sent: %s; encoders that failed: %s" % (" and what was added" if len(masters) > 1 else "", n, sent, bad), flush=True)
 for name in want:
     for path in (os.path.join(OUT, "guyghtphone-timelapse-%s-1080p.mp4" % name), os.path.join(OUT, "web", name + ".mp4")):
         got = int(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip().strip(",") or 0)

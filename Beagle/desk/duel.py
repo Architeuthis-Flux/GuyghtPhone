@@ -292,6 +292,9 @@ class App:
         win.set_wm_class("duel", "Duel")
         for name in ("_HUBBA_NO_DWELL", "_HUBBA_BOTH_HANDS", "_HUBBA_DRUM_PUSH"):  # a shooter held still is no click; the drum does not take the pointer from the wand; the drum's push comes as KP_Enter and not as the A button (deskd.py)
             win.change_property(d.intern_atom(name), Xatom.CARDINAL, 32, [1])
+        nothing = win.create_pixmap(1, 1, 1)  # the pointer's arrow is not shown over the game: the shooter is where the pointer is, as Bricks' paddle (Kevin, 2026-12-28: "hide the mouse pointer when we use the trackball for pong"). A cursor with nothing in it, as 3 Body's
+        nothing.fill_rectangle(nothing.create_gc(foreground=0), 0, 0, 1, 1)
+        win.change_attributes(cursor=nothing.create_cursor(nothing, (0, 0, 0), (0, 0, 0), 0, 0))
         self.font, self.gcs = d.open_font("5x7"), {}
         self.game = Game(mode=2 if os.environ.get("DUEL_MODE") == "CPU" else 1)
         self.begin(timed)

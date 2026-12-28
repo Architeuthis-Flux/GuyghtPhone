@@ -295,7 +295,7 @@ Shift, and `ctl` is Ctrl: each waits for the next key and then lets go, so Shift
   shut down), and that one powers the board off as Settings → System → Power off does.
   A second tap on the line closes it. On the Mac skin the same is in **Special**: Sleep, Desk Mode On, Desk Mode
   Off (it does not show which is in force). From a shell: `desk/tell sleep`, `desk/tell step desk_mode off`.
-- **The list** is two deep. **Games** (Paint, Sand, Bricks, Swarm, Crawl, Fence, Wrangle, Duel, 3 Body, Glow), **Apps** (every
+- **The list** is two deep. **Games** (Sand, Bricks, Swarm, Crawl, Fence, Wrangle, Duel: the games alone since 2026-12-28, Kevin: "put it in games, glow, paint and 3 body can go in apps"), **Apps** (Paint, 3 Body and Glow first, then every
   other app: one dropped into `apps/` is there) and **System** (Settings, Terminal, Files,
   Diagnostics) each open a list of their own, whose first word, **< Back**, is the way
   back. After them stand the apps that are on the first list themselves and start at a tap:

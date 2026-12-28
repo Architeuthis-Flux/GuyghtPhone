@@ -42,7 +42,7 @@ from Xlib import X, XK, display, error
 from Xlib.ext import xtest
 
 from battery import LOW, Battery, low
-from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, uses, yes_no
+from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, spent, uses, yes_no, zero_hold
 from buttons import any_held, held_long, read_controls
 
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
@@ -154,6 +154,24 @@ def say(line):  # a line for Hubba (../desk.h: said). Added to the file, not wri
 
 def click(kind):  # the clicker (../click.h)
     say("click " + kind)
+
+
+IN_HAND_S = 1.0  # a fit of the wand this short a while ago: it is in a hand over the glass
+
+
+def held_zero(key, tracked_at, now):
+    """A or B has been held alone for a second and a half (probe.py: zero_hold; Kevin, 2026-12-28: "make holding a
+    button for 1.5 seconds rezero the probe (unless its very clearly being held)"): a new zero of the wand's
+    sensors, as Settings' Re-zero row asks one, and a long click to say so. Not while the wand is plainly in a hand
+    over the glass (a fit within IN_HAND_S: its field would be in the zero): then two short clicks and nothing
+    else. Either way the button's letting go is no yes and no cancel."""
+    spent(key)
+    if now - tracked_at < IN_HAND_S:
+        say("click 8 70 8")
+        print("zero by a held button: not taken, the wand is over the glass", flush=True)
+    else:
+        say("fit zero"), say("click 70")
+        print("zero by a held button", flush=True)
 
 
 REINIT_EVERY_S = 60.0
@@ -555,6 +573,7 @@ def from_computer(text):
                 (ab["down"].add if w[2] == "1" else ab["down"].discard)(w[1])
                 if chord(w[1], w[2] == "1", time.monotonic()):
                     help_here(*ab["front"])
+                zero_hold(w[1], w[2] == "1", time.monotonic())  # (one of them held alone: a zero, when the clock below says it has been long enough)
             if w and w[0] in ("sleep", "step"):  # the line's menu, from outside this program (the Mac skin's Special: `desk/tell`)
                 sleep_now_asked() if w[0] == "sleep" else step_this_run(*w[1:3])
                 continue
@@ -1146,7 +1165,7 @@ LABEL = {"3body": "3 Body"}  # an app's word, where its file's name with a capit
 # its list, whose first word is the way back. FOLDERS in the first list's order, each with its apps (None: every app
 # that is in no other folder, so one dropped into apps/ is in Apps); after them the apps that stand on the first
 # list themselves, which the settings choose (shelves()).
-FOLDERS = [("Games", ["paint", "sand", "bricks", "swarm", "crawl", "fence", "wrangle", "duel", "3body", "glow"]), ("Apps", None), ("System", ["settings", "terminal", "files", "diagnostics", "buttons"])]  # (the bench's two in System since 2026-12-20: Kevin, "bench tools one folder down")
+FOLDERS = [("Games", ["sand", "bricks", "swarm", "crawl", "fence", "wrangle", "duel"]), ("Apps", None), ("System", ["settings", "terminal", "files", "diagnostics", "buttons"])]  # (the bench's two in System since 2026-12-20: Kevin, "bench tools one folder down". Games is the games since 2026-12-28: Kevin, "why is duel in apps, put it in games, glow, paint and 3 body can go in apps": those three are Apps' first words now, by ORDER)
 apps = []  # the apps' windows, the newest last: [window, name, placed]. Not placed: one that takes the whole screen for itself (Testolomew)
 light = {"under": -1, "struck": (-1, 0.0), "folder": None}  # the word under the pointer; the word last tapped, and until when it is shown the other way round (black on a white bar): the tap was taken; the folder whose list shows (None: the first list)
 
@@ -1644,6 +1663,8 @@ def main():
             if off_now(after, after + 1, usb_now()):
                 say("power off")
         probe_does(probe.tick(now), now)
+        if (key := zero_hold(None, False, now)) and not (apps and wants(apps[-1][0], OWN_AB)):  # (not where the window in front takes A and B for itself, Settings and Buttons: as the help by the two together)
+            held_zero(key, probe.ok_at, now)
         pay_ball(now)
         if arrow_shown and now - arrow_moved[0] > ARROW_RESTS_S:
             arrow(False)  # (move() shows it again)
