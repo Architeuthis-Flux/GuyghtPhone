@@ -129,6 +129,11 @@ holder learn, etc options at the top of its settings menu"):
                    A START counts as the probe in its holder: begun with the probe out, the middle is
                    off by that field until Re-zero (probe away) or a start with it in
     Forget holder  (shown once taught) back to how it was before
+    Iron calibrate the compass and the sixteen sensors against one another (iron.py): after the Yes, take the
+                   probe FAR away (five seconds), then turn the thing every way for a minute: the row counts.
+                   One long click: done (~/iron-calibration.txt has what it found); two short: not (the row
+                   says why: "probe away!", "not all ways", "magnet near")
+    Forget iron    (shown once done) the compass sets itself by a sphere again (motion.py)
     Touch = here   with the probe resting on the glass: Touch at becomes its height and 2 mm,
                    read a second after the tap ("keep it there"). At the tap itself the
                    probe is still on its way down and just under the height that made the
@@ -174,6 +179,7 @@ DWELLS = ["%g" % (n / 20) for n in range(61)]  # hold to click: never ("0"), the
 TOUCHES = [str(mm) for mm in range(6, 42, 2)]
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
 STATUS = "/tmp/hubba-status"
+IRON = os.environ.get("HUBBA_IRON") or os.path.expanduser("~/.guyghtos-iron")  # what the involved calibration found (iron.py)
 # Hubba's settings on the Panel page: its name for each (../../src/menu.h) and the row's word
 MENU = HERE + "/testolomew.menu"  # Testolomew's own menu, every item with its help: a line an item, as ../testolomew/menudump.cpp writes it (`make menu`)
 PAGES = {"Tracking": (("tracking",), "track"), "LEDs": (("LEDs", "colors"), "glow"), "Tools": (("tools",), None)}  # the first page's row: Testolomew's page, and the word Hubba knows that page's levers by
@@ -673,6 +679,9 @@ def main():
     def calibrate():
         subprocess.Popen([sys.executable, HERE + "/calibrate.py"], start_new_session=True)
 
+    def iron():  # the involved calibration of the compass and the sixteen (iron.py): a program of its own, which lives through this app's being left; its row shows the one line it says
+        subprocess.Popen([sys.executable, HERE + "/iron.py", "--run"], start_new_session=True)
+
     def glass():  # the calibration's second step alone: the tip slid over the glass (it follows the crosses by itself)
         subprocess.Popen([sys.executable, HERE + "/calibrate.py", "--glass"], start_new_session=True)
 
@@ -835,7 +844,10 @@ def main():
                 ("Touch = here", "keep it there" if touch_at[0] else "no fit" if z is None else f"z {z:.0f} mm", lambda _: touch_at.__setitem__(0, time.monotonic() + 1)),
                 ("Calibrate", "done" if "probe_map" in read() else "not yet", lambda _: ask("Calibrate", calibrate)),  # (asked first: one stray tap replaced the calibration from its third cross on)
                 ("Trace glass", "done" if "probe_grid" in read() else "not yet" if "probe_map" in read() else "calibrate 1st", lambda _: ask("Trace glass", glass) if "probe_map" in read() else None),
-                ("Learn strength", held.group(1) if held and held.group(1) != "0" else "none", lambda _: say("fit learn"))  # ("none yet" was a pixel too long for the mac skin's 125: the row lost its h)
+                ("Learn strength", held.group(1) if held and held.group(1) != "0" else "none", lambda _: say("fit learn")),  # ("none yet" was a pixel too long for the mac skin's 125: the row lost its h)
+                # (Kevin, 2026-12-28: "let me trigger a more involved hard and soft iron calibration. using the magnetometer array and the compass": after the Yes, the probe far away and the thing turned every way for a minute; the row counts it down)
+                ("Iron calibrate", text_of(RUN + "/iron").strip() or ("done" if os.path.exists(IRON) else "not yet"), lambda _: ask("Iron calibrate", iron, "probe away")),
+                *([("Forget iron", ">", lambda _: ask("Forget iron", lambda: subprocess.run([sys.executable, HERE + "/iron.py", "--forget"])))] if os.path.exists(IRON) else [])
             ] + [a_setting(*row) for row in magnets()]
         if page[0] == "favorites":  # the rows A has been held on (hold()), each as its own page has it now
             # ponytail: every page that has a favorite is made whole each time the rows are asked for (once a second), for its one or two rows,
@@ -983,7 +995,8 @@ def check():
     assert how["colour"] == (0, list(COLOURS.values())) and how["startup"][1][0] == "Desktop" and how["probe_flip"] == (1, ["none", "x", "y", "xy"])
     assert editor_of(1, ["12 %", "100 %"], False) == (1, 2) and editor_of(1, ["12 %", "100 %"]) is None  # the brightness cut to two steps: still no tap from the least to the most
     assert [editor_of(*light[n]) for n in ("on", "scheme", "bright", "bright_amount")] == [None, (1, ["classic", "height", "sure", "aim", "rainbow"]), (13, 20), (20, 41)] and editor_of(0, ["1.2"]) == (0, 1)
-    global FILE  # the file's writers: a setting put, changed, taken out; nothing left beside the file
+    global FILE, IRON, RUN  # the file's writers: a setting put, changed, taken out; nothing left beside the file
+    IRON = RUN = "/nowhere/at/all"  # (the device's own calibration and what it says of one are not this check's)
     import tempfile
     with tempfile.TemporaryDirectory() as folder:
         FILE = folder + "/desk"
@@ -1032,7 +1045,8 @@ def check():
         # Magnets: what is done comes first, the zero and the holder at the very top, and what is set after it (2026-12-27)
         got["tap"](FIRST.index("Magnets"), 1)
         names = [r[0] for r in got["rows"]()]
-        assert names[:3] == ["< Back", "Re-zero", "Probe holder"] and names.index("Calibrate") < names.index("Learn strength") < names.index("Magnet probe") and names[-1] == "Corners", names
+        assert names[:3] == ["< Back", "Re-zero", "Probe holder"] and names.index("Calibrate") < names.index("Learn strength") < names.index("Iron calibrate") < names.index("Magnet probe") and names[-1] == "Corners", names
+        assert "Forget iron" not in names and dict((r[0], r[1]) for r in got["rows"]())["Iron calibrate"] == "not yet"  # (none kept in the check's folder, and nothing running)
         got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == FIRST
     # the favorites' line: read and written (no space, no bracket, no comma or slash of a word's own), a row made one and one no more, the first page, the rows of the page

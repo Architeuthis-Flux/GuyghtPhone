@@ -187,6 +187,17 @@ counts them), and is then kept out of the zeros (`../fit.cpp`, "the probe's hold
 status's fit line says "the probe is in its holder" while it is. Not taught, nothing changes. **Tried on
 sensors made of software only.**
 
+**Iron calibrate** (Settings → Magnets; [iron.py](iron.py), 2026-12-28) measures the compass and the sixteen
+sensors against one another. After the Yes: the probe far away for five seconds, then the thing turned every
+way for a minute (the row counts). With the probe away, all that changes at any sensor is how the earth's field
+lies in the thing, and that is one field for all of them. It finds the compass's own field and the matrix that
+makes a ball of its readings (hard and soft iron); each of the sixteen's zero with no earth in it and what each
+of its axes reads of a known field (a gain told from a place, which a magnet over the glass cannot); and how the
+compass chip lies against the array. Kept in the home folder: `.guyghtos-compass` (which
+[motion.py](motion.py) reads: the compass is right from then on, and its page no longer sets itself),
+`.guyghtos-iron` (all of it), `iron-calibration.txt` (the same for a reader), and the recording itself
+(`hubba-iron-tmag.log`, `hubba-iron-motion.log`). **The fit takes none of it up yet.** Forget iron undoes it.
+
 **The corners** count the probe as on the glass from 4 mm higher up than the rest of the picture
 (`probe_corner`, Settings → Magnets → Corners; `probe.py`): the way out of an app is the top line, and the
 corners are where the height is read worst.
@@ -289,7 +300,7 @@ Shift, and `ctl` is Ctrl: each waits for the next key and then lets go, so Shift
 
 - **The line is a menu** (2026-12-26; Kevin: "something like a menu bar from macos ... setting from the menu bar
   only changes this run, in the settings it's the persistent default"). With no app open, a tap on the line opens
-  a list: **< Back**, **Sleep now**, **Sleep 10 min**, **Off 1 h**, **Desk mode off**, **Power off**. A tap on one
+  a list: **< Back**, **Settings**, **Sleep now**, **Sleep 10 min**, **Off 1 h**, **Desk mode off**, **Power off**. A tap on one
   of the three before the last steps it, for this run only (until the desktop next starts); Settings → Desktop has
   the ones that hold. **Power off** opens a list of two, **< Back** and **Power off now** (a stray tap is not a
   shut down), and that one powers the board off as Settings → System → Power off does.

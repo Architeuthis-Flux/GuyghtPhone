@@ -22,6 +22,13 @@ The pages, with their dots down the right as every list of more than a screen ha
               lying down, of the way you look into it with the panel standing. Under it the bearing, the
               field's strength and its dip. The earth's field is 25 to 65 microtesla: a reading outside
               that is a magnet near the chip (the probe's swamps it), and the rose says so.
+              IT SETS ITSELF: what the chip reads is the earth's field AND a field of the thing's own (the
+              chip's zero, the steel and the magnets about it), which turns with the thing where the earth's
+              does not. Turned every way with this page showing, the readings lie on a sphere about that own
+              field: its middle is kept (TRIM, below) and taken off every reading from then on, here and for
+              every other reader of the file (read_motion). The page says CALIBRATED when it has done so.
+              (Kevin, 2026-12-28, the first chip on a desk with north drawn on it: the rose was 60 degrees
+              out and said MAGNET NEAR with the probe away, the field 23 microtesla for the earth's 48.)
     Level     a bubble in a ring with the panel lying down; a horizon with it standing. The tilt in degrees.
     Turn      the three rates of turn as bars, each with the most it has reached.
     All       every number, as text.
@@ -46,6 +53,8 @@ RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
 PAGES = ("Compass", "Level", "Turn", "All")
 RAINBOW = [0xED1C24, 0xEC008C, 0x92278F, 0x2E5BFF, 0x00AEEF, 0x00A651, 0x8DC63F, 0xFFF200, 0xF7941D, 0xF15A22]  # deskd.py's
 EARTH_UT = (25.0, 65.0)  # the earth's field is between these everywhere on it
+TRIM = os.environ.get("HUBBA_COMPASS") or os.path.expanduser("~/.guyghtos-compass")  # the compass's own field: "x y z" in microtesla, the file's axes (then the sphere's radius and how well it fitted, for a reader)
+CLOUD_S = 30.0           # the Compass page keeps this long of what the compass read, to find a sphere in
 STALE_S = 0.5            # a file older than this is a chip that has stopped answering
 DOT, PITCH, GUTTER = 5, 9, 8  # the pages' dots, as listapp.py's
 
@@ -64,6 +73,9 @@ def read_motion(text):
                     out[name] = values
                     if name == "field":
                         out["beyond"] = "beyond" in words[3:]
+                        own, ball = trim()
+                        less = tuple(v - o for v, o in zip(values, own))  # (as the chip read it; less the thing's own field; and through the matrix, where there is one)
+                        out["raw"], out["field"] = values, tuple(sum(row[k] * less[k] for k in range(3)) for row in ball) if ball else less
             elif name == "warm":
                 out[name] = float(rest)
             elif name == "shakes":
@@ -121,6 +133,70 @@ def compass_word(bearing):
     return ("N", "NE", "E", "SE", "S", "SW", "W", "NW")[int((bearing + 22.5) % 360 // 45)]
 
 
+_trim = [None, (0.0, 0.0, 0.0), None]  # the file's time when last read, the middle it held, its matrix
+
+
+def trim():
+    """-> (the thing's own field at the compass, the matrix that makes a ball of what is left or None), from TRIM
+    (microtesla, the file's axes): 0 0 0 and None with no file, or one that does not say. The matrix is the
+    calibration's that is asked for by hand (iron.py: Settings, Magnets, Iron calibrate), the file's sixth number
+    to its fourteenth; a sphere found by the Compass page has none. Read again whenever the file is newer: an app
+    that is open has a new one at once."""
+    try:
+        at = os.stat(TRIM).st_mtime
+        if at != _trim[0]:
+            got = [float(v) for v in open(TRIM).read().split()]
+            _trim[:] = [at, tuple(got[:3]) if len(got) >= 3 else (0.0, 0.0, 0.0), (got[5:8], got[8:11], got[11:14]) if len(got) >= 14 else None]
+    except (OSError, ValueError):
+        _trim[:] = [None, (0.0, 0.0, 0.0), None]
+    return _trim[1], _trim[2]
+
+
+def sphere(points):
+    """The sphere nearest a cloud of points, by least squares -> (its middle, its radius, how far off it the points
+    lie: rms), or None where they do not say (too few; all in a plane or on a line)."""
+    if len(points) < 20:
+        return None
+    mid = tuple(sum(p[a] for p in points) / len(points) for a in range(3))  # (about their own middle: the sums stay small)
+    rel = [tuple(p[a] - mid[a] for a in range(3)) for p in points]
+    rows = [(2 * x, 2 * y, 2 * z, 1.0, x * x + y * y + z * z) for x, y, z in rel]  # |p|^2 = 2 c.p + (r^2 - |c|^2): a line in c and the rest
+    a = [[sum(r[i] * r[j] for r in rows) for j in range(5)] for i in range(4)]
+    for i in range(4):
+        best = max(range(i, 4), key=lambda k: abs(a[k][i]))
+        if abs(a[best][i]) < 1e-9:
+            return None
+        a[i], a[best] = a[best], a[i]
+        for k in range(4):
+            if k != i:
+                share = a[k][i] / a[i][i]
+                a[k] = [u - share * v for u, v in zip(a[k], a[i])]
+    c = tuple(a[i][4] / a[i][i] for i in range(3))
+    squared = a[3][4] / a[3][3] + dot(c, c)
+    if squared <= 0:
+        return None
+    r = math.sqrt(squared)
+    rms = math.sqrt(sum((size(tuple(p[i] - c[i] for i in range(3))) - r) ** 2 for p in rel) / len(rel))
+    return tuple(c[i] + mid[i] for i in range(3)), r, rms
+
+
+def own_field(points):
+    """What the compass read while the thing was turned -> the thing's own field (the middle of the sphere the
+    readings lie on), or None while they do not say: not turned every way yet (each axis must have seen 0.6 of the
+    sphere's radius: a turn flat on a desk leaves the third anywhere), or no sphere of the earth's size, or one the
+    readings lie more than an eighth of its radius off (a magnet about: the probe's is no sphere).
+    ponytail: a sphere, so the thing's steel is taken to pull every way alike; an ellipsoid when a calibrated rose is
+    seen to be right one way and wrong another."""
+    if len(points) < 100 or any(max(p[a] for p in points) - min(p[a] for p in points) < 0.6 * EARTH_UT[0] for a in range(3)):
+        return None  # (the cheap look first: this is asked every second)
+    got = sphere(points)
+    if not got:
+        return None
+    c, r, rms = got
+    if any(max(p[a] for p in points) - min(p[a] for p in points) < 0.6 * r for a in range(3)) or not EARTH_UT[0] <= r <= EARTH_UT[1] or rms > r / 8:
+        return None
+    return c, r, rms
+
+
 def tilt(down, level=(0.0, 0.0)):
     """Lying down -> ("flat", degrees off level, the bubble's place as a share of its ring's radius: x right, y down the
     picture; 1 is `FULL_TILT` degrees). Standing -> ("standing", degrees the picture's top leans off straight up, to
@@ -147,8 +223,11 @@ def rose(bearing, radius):
 
 
 def check():
+    global TRIM
+    import random, tempfile
+    TRIM = os.path.join(tempfile.mkdtemp(), "compass")  # (none there yet: the readings as they are read)
     m = read_motion("down 0.010 -0.020 -0.990\nspin 1.5 -2 0\nwarm 31.2\nfield 20.0 0.0 -40.0 beyond\nshakes 3\nchip MPU-9250 at 0x68\nwhat is this\ndown 1 2\n")
-    assert m == {"down": (0.01, -0.02, -0.99), "spin": (1.5, -2.0, 0.0), "warm": 31.2, "field": (20.0, 0.0, -40.0), "beyond": True, "shakes": 3, "chip": "MPU-9250 at 0x68"}, m
+    assert m == {"down": (0.01, -0.02, -0.99), "spin": (1.5, -2.0, 0.0), "warm": 31.2, "field": (20.0, 0.0, -40.0), "raw": (20.0, 0.0, -40.0), "beyond": True, "shakes": 3, "chip": "MPU-9250 at 0x68"}, m
     assert read_motion("") == {} and read_motion("field 1 2 3\n")["beyond"] is False
     assert read_motion("down -0.13 2.00 0.67\nodd\n") == {"down": (-0.13, 2.0, 0.67), "odd": True} and "odd" not in m
     near = lambda a, b: abs((a - b + 180) % 360 - 180) < 1e-6
@@ -169,6 +248,41 @@ def check():
     assert tilt((lean[0], 0, -math.cos(math.radians(10))), lean)[1] < 1e-6  # B on a slope: that slope is level from then on
     at = {deg: (round(x, 6), round(y, 6)) for deg, x, y in rose(90, 10)}
     assert at[90] == (0, -10) and at[0] == (-10, 0) and at[180] == (10, 0) and len(at) == 12  # facing east: E is at the top, N to the left
+    # the compass's own field: the earth's 48 uT (22 level, 43 down) turned every way about (7, 21, 30), each reading a uT of noise
+    rnd = random.Random(7)
+    def turned(n, flat):
+        out = []
+        for i in range(n):
+            if flat:  # a turn on a desk: the level part goes round, the part down stays
+                v = (22 * math.cos(i * 0.05), 22 * math.sin(i * 0.05), -43.0)
+            else:
+                while True:
+                    v = tuple(rnd.uniform(-1, 1) for _ in range(3))
+                    if 0.2 < size(v) <= 1:
+                        break
+                v = tuple(48 * x / size(v) for x in v)
+            out.append(tuple(v[a] + (7.0, 21.0, 30.0)[a] + rnd.gauss(0, 1) for a in range(3)))
+        return out
+    every_way = turned(300, False)
+    c, r, rms = own_field(every_way)
+    assert max(abs(c[a] - (7.0, 21.0, 30.0)[a]) for a in range(3)) < 0.5 and abs(r - 48) < 0.5 and rms < 1.5, (c, r, rms)
+    assert own_field(turned(300, True)) is None and own_field(every_way[:50]) is None  # flat on a desk, a whole turn: the third axis is anywhere; too few
+    assert own_field([(p[0], p[1], p[2] + (60 if i % 3 == 0 else 0)) for i, p in enumerate(every_way)]) is None  # a magnet coming and going: no sphere
+    assert own_field([tuple(3 * v for v in p) for p in every_way]) is None  # three times the earth's field: not the earth's
+    assert sphere([(1.0, 2.0, 3.0)] * 30) is None and sphere(turned(300, True)[:25]) is not None  # (a point is no sphere; a ring has one, which own_field does not believe)
+    # ...kept, and off every reading from then on; a new one is taken up by a reader that is open
+    assert trim() == ((0.0, 0.0, 0.0), None)
+    open(TRIM, "w").write("7.0 21.0 30.0 48.0 1.0\n")
+    m = read_motion("field -8.0 0.0 -13.0\n")
+    assert m["raw"] == (-8.0, 0.0, -13.0) and m["field"] == (-15.0, -21.0, -43.0), m
+    assert near(heading(face_up, m["field"])[0], heading(face_up, (-15, -21, -43))[0]) and abs(heading(face_up, m["field"])[2] - size((15, 21, 43))) < 1e-9
+    open(TRIM, "w").write("nothing to read\n")
+    os.utime(TRIM, (1, 1))
+    assert trim() == ((0.0, 0.0, 0.0), None) and read_motion("field 1 2 3\n")["field"] == (1.0, 2.0, 3.0)
+    open(TRIM, "w").write("7 21 30 45.0 1.0  2 0 0  0 1 0.5  0 0.5 1\n")  # the calibration asked for by hand: a matrix after the middle (iron.py)
+    os.utime(TRIM, (2, 2))
+    m = read_motion("field 8 23 34\n")
+    assert m["raw"] == (8.0, 23.0, 34.0) and m["field"] == (2.0, 4.0, 5.0) and trim()[1] is not None, m
     print("motion.py: all of it passed")
 
 
@@ -194,6 +308,7 @@ def main():
     gc = win.create_gc(foreground=0xFFFFFF, background=0, font=mid, graphics_exposures=False)
     win.map()
     page, held, level, most, seen = 0, None, (0.0, 0.0), [0.0, 0.0, 0.0], None
+    cloud, looked, set_at = [], 0.0, 0.0  # the Compass page's: (when, what the compass read) of the last CLOUD_S; when a sphere was last looked for in them; when one was kept
     pix = [win.create_pixmap(W, H, screen.root_depth)]
 
     def text(f, colour, at_x, at_y, words, centre=False):
@@ -265,8 +380,10 @@ def main():
                     text(mid, RAINBOW[0] if deg == 0 else 0xFFFFFF, cx + dx * 0.62, cy + dy * 0.62 + 4, "NESW"[deg // 90], True)
             line(RAINBOW[7], (cx, cy - radius - 5), (cx - 3, cy - radius - 1), (cx + 3, cy - radius - 1), (cx, cy - radius - 5))  # the mark the rose turns under
             text(big, 0xFFFFFF, cx, cy + radius + 20, "%03.0f %s" % (bearing % 360, compass_word(bearing)), True)
-            text(small, RAINBOW[0] if doubt else 0xFFFFFF, cx, cy + radius + 30, "MAGNET NEAR" if doubt else ("the top points" if lying(down) else "you look"), True)
-            text(small, 0xFFFFFF, cx, H - 2, "%.0f uT  dip %.0f" % (strength, dip), True)
+            fresh, unset = set_at and time.monotonic() - set_at < 4, _trim[0] is None  # its own field just found and kept; none kept yet
+            text(small, RAINBOW[5] if fresh else RAINBOW[7] if unset else RAINBOW[0] if doubt else 0xFFFFFF, cx, cy + radius + 30,
+                 "CALIBRATED" if fresh else "NOT CALIBRATED" if unset else "MAGNET NEAR" if doubt else ("the top points" if lying(down) else "you look"), True)
+            text(small, 0xFFFFFF, cx, H - 2, "turn it every way" if unset and not fresh else "%.0f uT  dip %.0f" % (strength, dip), True)
         elif PAGES[page] == "Level":
             got = tilt(down, level)
             if got[0] == "flat":
@@ -320,9 +437,31 @@ def main():
                 text(small, 0xFFFFFF, 3, 20 + i * 9, words[: room // 5])
 
     def show():
-        nonlocal seen
+        nonlocal seen, looked, set_at
         r = held if held is not None else now_reads()
         seen = r
+        # The compass sets itself (the docstring's Compass page): what it read in the last CLOUD_S, and once a second
+        # a look whether the thing has been turned every way in them (own_field). Then the sphere's middle is kept.
+        now = time.monotonic()
+        if PAGES[page] != "Compass" or held is not None:
+            del cloud[:]  # (what was read before another page is not of this turning)
+        elif "raw" in r and not r.get("beyond") and _trim[2] is None:  # (not over a calibration asked for by hand: iron.py's holds until Settings forgets it)
+            if not cloud or cloud[-1][1] != r["raw"]:
+                cloud.append((now, r["raw"]))
+            while now - cloud[0][0] > CLOUD_S:
+                del cloud[0]
+            if now - looked >= 1.0:
+                looked = now
+                got = own_field([p for _, p in cloud])
+                try:
+                    if got:
+                        with open(TRIM + ".new", "w") as f:
+                            f.write("%.2f %.2f %.2f %.1f %.1f\n" % (got[0] + got[1:]))
+                        os.replace(TRIM + ".new", TRIM)
+                        del cloud[:]
+                        set_at = now
+                except OSError:
+                    pass  # (nowhere to keep it: the rose is as it was)
         draw(r)
         win.copy_area(gc, pix[0], 0, 0, W, H, 0, 0)
 

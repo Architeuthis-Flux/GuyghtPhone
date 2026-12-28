@@ -1198,7 +1198,8 @@ def the_list():  # -> [(word, what a tap on it does)]: the first list (the folde
     if light["folder"] == POWER:  # the line's menu: sleep and off for this run (Settings' Desktop page has what holds from start to start)
         s = timers()
         step = lambda name: lambda: (step_this_run(name), draw_home())
-        return [("< Back", lambda: go(None)), ("Sleep now", lambda: (go(None), sleep_now_asked())),
+        return [("< Back", lambda: go(None)), ("Settings", lambda: (go(None), start("settings"))),  # (Kevin, 2026-12-28: "put settings as a shortcut when you click on guyghtOS on the top")
+                ("Sleep now", lambda: (go(None), sleep_now_asked())),
                 ("Sleep " + SPAN.get(s.get("sleep_after", "600"), "?"), step("sleep_after")), ("Off " + SPAN.get(s.get("off_after", "3600"), "?"), step("off_after")),
                 ("Desk mode " + ("on" if s.get("desk_mode", "off") == "on" else "off"), step("desk_mode")), ("Help", lambda: (go(None), start("help"))), ("Power off", lambda: go(OFF))]
     if light["folder"] == OFF:
