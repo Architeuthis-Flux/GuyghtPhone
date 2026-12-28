@@ -860,6 +860,17 @@ static void dock_place(float x, float y, bool keep) { // the holder is where the
 }
 constexpr float DOCK_UNLIKE = 0.15f; // a fitted magnet is the probe in its holder when no more than this of its readings (squared, against the holder's field) is not that field
 int dock_zeros; // such zeros since the start
+// WHAT COMES OUT OF THE ZEROS IS WHAT THIS DOCKING PUT INTO THEM, not the teaching's field (Kevin, 2026-12-27, the
+// holder of his case taught that day, 0.64 mT at the nearest sensor: "the probe fit actually seems worse now after
+// it's been in the holder"). So near, a millimetre of seat is a tenth of the field: the start that day found 0.98 of
+// the taught field and 0.04 mT that was neither, with the probe not moved since, and a zero wrong by so much moves
+// the fit in the glass's middle by millimetres. `dock_field`, the teaching's, is what the probe lying there is KNOWN
+// by (like, unlike, the share); `dock_now` is the field as it lies there THIS time, measured: the first zero by
+// itself after it is laid there (the zeros are still the probe-away ones: dock_rezero_s is shorter than the
+// locator's hold) is that field over those zeros, at every sensor. It is what leaves the zeros when the probe is
+// taken up, and what the kept zero is reckoned without. Until one is measured it is the teaching's. (A start with
+// the probe in its holder: the fresh zero over the zero that was kept, less what all sensors moved by alike.)
+Vec3 dock_now[tmag::N];
 Vec3 dock_field[tmag::N], dock_from[tmag::N], dock_zero[tmag::N], dock_sum[tmag::N]; // the holder's field at each sensor (mT, the fit's frame); the zeros when the counting began; the teaching's zero and readings
 bool dock_taught, dock_counting;
 float dock_share, dock_share_from, dock_pace = 1, dock_most_mt;
@@ -891,6 +902,7 @@ void dock_load() { // at a start: the holder's field as it was taught, and the p
   while (got < tmag::N && fscanf(f, "%f %f %f", &dock_field[got].x, &dock_field[got].y, &dock_field[got].z) == 3) got++;
   fclose(f);
   dock_taught = got == tmag::N, dock_share = dock_taught ? 1 : 0;
+  for (int n = 0; n < tmag::N; n++) dock_now[n] = dock_field[n];
   int edge = -1, along = 0; // where the holder is on the picture, as a fit of the probe lying there last had it (dock_place)
   if (FILE *at = fopen((from + ".at").c_str(), "r")) {
     if (fscanf(at, "%d %d", &edge, &along) == 2 && edge >= 0 && edge < 4 && along >= 0 && along < (edge < 2 ? FIT_H : FIT_W)) dock_edge = edge, dock_along = along;
@@ -987,6 +999,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
   static Vec3 itself_from[tmag::N]; // a zero taken by itself (below): the zeros as it began, how much of the holder's field they had, and when (0: none is being taken)
   static float itself_share, itself_p, itself_low, itself_high; // (..._p: the readings along the holder's field while it is taken, against the zeros of before, smoothed; its least and most)
   static uint64_t itself_at;
+  static bool itself_first; // ...and it is the first since the probe was last in use: the one this docking's field is measured by (dock_now)
   static Vec3 away_from[tmag::N];     // a zero taken by itself with the probe away (below): the zeros as it began
   static uint64_t away_done;          // ...when it was there (0: not yet; away_at, above, is when it was begun)
   static bool away_came;              // ...and the probe came into it: the zeros of before are back
@@ -1007,6 +1020,9 @@ void dock_round(FitNow &now, bool fits, bool present) {
       const StartZero is = start_zero(fresh, zero_kept, dock_field, dock_taught);
       zero_start = is.what, proven = is.what != 2;
       if (is.what != 1) dock_share = 0; // (the probe is not in its holder: none of that field is in this zero)
+      else
+        for (int n = 0; n < tmag::N; n++) // (in it: the field as it lies there now is this zero over the kept one, which is the probe-away zero of a minute before the last stop)
+          if (zero_kept[n].x != 0 || zero_kept[n].y != 0 || zero_kept[n].z != 0) dock_now[n] = {fresh[n].x - zero_kept[n].x - is.common.x, fresh[n].y - zero_kept[n].y - is.common.y, fresh[n].z - zero_kept[n].z - is.common.z};
       if (is.what == 2)
         for (int n = 0; n < tmag::N; n++)
           if (zero_kept[n].x != 0 || zero_kept[n].y != 0 || zero_kept[n].z != 0) magArray.shiftBaseline(n, {fresh[n].x - zero_kept[n].x - is.common.x, fresh[n].y - zero_kept[n].y - is.common.y, fresh[n].z - zero_kept[n].z - is.common.z});
@@ -1031,6 +1047,19 @@ void dock_round(FitNow &now, bool fits, bool present) {
       // The readings stood still along the holder's field while it was taken: the probe lay there throughout, and the
       // zero has all of that field (what else the zeros moved by is the sensors' drift, which belongs in them). They
       // moved: it was taken up meanwhile, and the zero has as much of the field as the zeros moved by along it.
+      // ...and lying still, with the zeros of before the probe-away ones (none of the field in them yet), what the zeros
+      // moved by IS the field of this docking (dock_now, above). ONCE A DOCKING, at the first such zero since the probe
+      // was in use: a later one (a sign of a magnet took the field out of the zeros meanwhile, and it lies there
+      // still) moves the zeros by that field AND by what the sensors have drifted since, and the drift belongs in the
+      // zeros (measured anew then, a night's drift was lost: check_tmag). Not when the field was in the zeros
+      // already. Nor when it is not the holder's by its size (the share's own bounds).
+      // ponytail: a probe nudged in its holder without ever being fitted away from it keeps the field of before the
+      // nudge. If that shows: measure anew when the readings jump by more than drift can.
+      if (itself_first && itself_high - itself_low <= 0.5f && itself_share < 0.1f && along / whole > 0.5f && along / whole < 1.5f)
+        for (int n = 0; n < tmag::N; n++) {
+          const Vec3 b = magArray.baselineOf(n);
+          dock_now[n] = {b.x - itself_from[n].x + itself_share * dock_now[n].x, b.y - itself_from[n].y + itself_share * dock_now[n].y, b.z - itself_from[n].z + itself_share * dock_now[n].z};
+        }
       dock_share = itself_high - itself_low > 0.5f ? fminf(1.0f, fmaxf(0.0f, itself_share + along / whole)) : 1.0f;
       like -= dock_share - itself_share; // (the readings have as much less of it as the zeros have more: no second in which it is neither there nor in the zeros)
       proven = itself_high - itself_low <= 0.5f; // (it lay in its holder throughout: this zero is the holder's, known)
@@ -1066,7 +1095,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
       for (int n = 0; n < tmag::N; n++) {
         dock_field[n] = {dock_sum[n].x / DOCK_ROUNDS, dock_sum[n].y / DOCK_ROUNDS, dock_sum[n].z / DOCK_ROUNDS};
         if (const float size = sqrtf(dock_field[n].x * dock_field[n].x + dock_field[n].y * dock_field[n].y + dock_field[n].z * dock_field[n].z); size > dock_most_mt) dock_most_mt = size, dock_most_at = n;
-        dock_from[n] = magArray.baselineOf(n);
+        dock_from[n] = magArray.baselineOf(n), dock_now[n] = dock_field[n];
       }
       dock_taught = dock_most_mt >= DOCK_LEAST_MT; // (less is a reading's own noise: the holder is out of the sensors' reach, and there is nothing to take out)
       dock_share = dock_share_from = 0, dock_from_us = t, dock_counting = dock_taught; // it lies in its holder now: what the zeros take of it is counted from here
@@ -1093,8 +1122,12 @@ void dock_round(FitNow &now, bool fits, bool present) {
     // wrong zero is what keeps the fit from holding there). With no sign of one (a start with the probe in its
     // holder: the first zero has it all) it comes out at the first sign.
     if ((fits || present) && dock_share > 0.02f) {
-      for (int n = 0; n < tmag::N; n++) magArray.shiftBaseline(n, {dock_field[n].x * dock_share, dock_field[n].y * dock_share, dock_field[n].z * dock_share});
-      like += dock_share, there += dock_share * whole; // (the readings have that much more of it from this round on)
+      float now_along = 0; // (this docking's field along the teaching's: about its square)
+      for (int n = 0; n < tmag::N; n++) {
+        magArray.shiftBaseline(n, {dock_now[n].x * dock_share, dock_now[n].y * dock_share, dock_now[n].z * dock_share}); // what this docking put in (dock_now), not the teaching's
+        now_along += dock_now[n].x * dock_field[n].x + dock_now[n].y * dock_field[n].y + dock_now[n].z * dock_field[n].z;
+      }
+      like += dock_share * now_along / whole, there += dock_share * now_along; // (the readings have that much more of it from this round on)
       dock_share = 0, from_here();
     }
     like += 0.02f * (there / whole - like);
@@ -1147,6 +1180,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     else if ((t - rest_since) / 1e6f >= wait_s) {
       for (int n = 0; n < tmag::N; n++) itself_from[n] = magArray.baselineOf(n);
       itself_share = dock_share, itself_at = t, itself_p = itself_low = itself_high = there / whole;
+      itself_first = !rested;
       magArray.startBaseline(), dock_counting = false, rest_since = 0, rested = true, dock_zeros++, away_at = 0;
     }
   }
@@ -1179,7 +1213,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     Vec3 zero[tmag::N];
     float moved = 0;
     for (int n = 0; n < tmag::N; n++) {
-      const Vec3 b = magArray.baselineOf(n), d = dock_taught ? dock_field[n] : Vec3{0, 0, 0};
+      const Vec3 b = magArray.baselineOf(n), d = dock_taught ? dock_now[n] : Vec3{0, 0, 0};
       zero[n] = {b.x - dock_share * d.x, b.y - dock_share * d.y, b.z - dock_share * d.z};
       moved += (zero[n].x - zero_kept[n].x) * (zero[n].x - zero_kept[n].x) + (zero[n].y - zero_kept[n].y) * (zero[n].y - zero_kept[n].y) + (zero[n].z - zero_kept[n].z) * (zero[n].z - zero_kept[n].z);
     }

@@ -752,7 +752,27 @@ int main() {
   check(snatched.valid && apart(snatched, clean[0]) < 2.0f, line);
   snprintf(line, sizeof line, "the same with no zero by itself: the fit there is %.1f mm off", apart(unrested, clean[0]));
   check(apart(unrested, clean[0]) > 2 * apart(rested, clean[0]) + 0.5f, line);
-  holder(1), fit_model_magnet(nullptr, nullptr);
+  // A DOCKING THAT IS NOT THE TEACHING'S (Kevin, 2026-12-27, his holder 0.64 mT at the nearest sensor, where a
+  // millimetre of seat is a tenth of the field: "the probe fit actually seems worse now after it's been in the holder").
+  // The probe is laid in its holder a little nearer than it was taught, 1.3 times the field; it is zeroed there by
+  // itself and taken up. What comes out of the zero then must be what this docking put INTO it (fit.cpp: dock_now),
+  // not the teaching's field: with that, three tenths of the holder's field stayed in the zeros.
+  const auto holder_times = [](float times) {
+    for (int n = 0; n < tmag::N; n++)
+      for (int a = 0; a < 3; a++) model_offset[n][a] += times * DOCK[n][a];
+  };
+  fit_model_magnet(nullptr, nullptr), zero_again();
+  (void)fit_there(PLACES[0]); // (in use over the probe-away zero)
+  holder_times(1.3f), fit_model_magnet(nullptr, nullptr), usleep(300000);
+  const int zeros_reseat = fit_now().dock_zeros;
+  fit_say("dock rezero=0.6");
+  wait_for([&](const FitNow &f) { return f.dock_zeros > zeros_reseat && f.zeroed; });
+  fit_say("dock rezero=0"), usleep(300000), wait_for([](const FitNow &f) { return f.zeroed; });
+  holder_times(-1.3f);
+  const FitNow reseated = fit_there(PLACES[0]);
+  snprintf(line, sizeof line, "laid in its holder nearer than it was taught (1.3 times the field), zeroed there by itself and taken up: the fit in the glass's middle is %.2f mm from where it is with no holder", apart(reseated, clean[0]));
+  check(fit_now().dock_zeros > zeros_reseat && reseated.valid && apart(reseated, clean[0]) < 0.5f, line);
+  holder(1), fit_model_magnet(nullptr, nullptr), usleep(300000); // (as the next lines expect it: the probe in its holder, as it was taught)
   fit_say("dock forget"), holder(-1), fit_model_magnet(nullptr, nullptr), zero_again();
   fit_say("dock learn 0.02"); // ...and taught with nothing moved (as on the panel that night, where a reading's noise was first taken for a holder): nothing felt, nothing kept
   wait_for([](const FitNow &f) { return f.docking >= 1 && f.docking <= 4; }); // (begun: the last teaching's outcome may still be up)
