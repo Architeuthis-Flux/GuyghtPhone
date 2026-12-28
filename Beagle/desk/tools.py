@@ -227,12 +227,12 @@ def app():
             shown.extend([lambda: page.__setitem__(0, None)] + [lambda t=t: page.__setitem__(0, ("ask", t)) for t in tools])
         elif isinstance(page[0], tuple):
             t = page[0][1]
-            out = [("Remove " + t["label"] + "?", ""), ("Yes", ""), ("Cancel", "")]
-            shown.extend([lambda: None, lambda: (remove(t["id"]), page.__setitem__(0, "manage")), lambda: page.__setitem__(0, "manage")])
+            out = [("< Back", ""), ("Remove " + t["label"] + "?", ""), ("Yes", ""), ("Cancel", "")]  # (its own way back, to Manage: the one listapp puts over a list that has none leaves the app, and so did B here until 2026-12-28)
+            shown.extend([lambda: page.__setitem__(0, "manage"), lambda: None, lambda: (remove(t["id"]), page.__setitem__(0, "manage")), lambda: page.__setitem__(0, "manage")])
         elif page[0] == "how":
             out = [("< Back", ""), ("A tool is a folder", ""), ("in ~/tools with a", ""), ("lighttool.toml.", ""), ("From a shell:", ""), ("tools.py new ID LABEL", ""), ("tools.py install URL", ""), ("More: TOOLS.md", "")]
             shown.extend([lambda: page.__setitem__(0, None)] + [lambda: None] * 7)
-        else:
+        else:  # (the first list: listapp.py puts "< Back" over it, which leaves)
             out = [(t["label"], ">") for t in tools] or [("No tools yet", "")]
             shown.extend([lambda t=t: start(t) for t in tools] or [lambda: None])
             out += [("Manage", ">")] * bool(tools) + [("How to add one", ">")]

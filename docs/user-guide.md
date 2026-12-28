@@ -15,7 +15,7 @@ the home folder.
 | **The drum** | Moves the mark through a list or a toolbar. | Its push is another A. |
 | **The trackball** | Moves the pointer. Its press is a tap, and it drags. | In Paint it turns a colour wheel. |
 | **A** | Yes: starts or taps what is marked. | |
-| **B** | Back: out of a page, a folder, an app. | |
+| **B** | Back: out of a page, a folder, an app. | Every list also has a Back row at its top: a tap on it is the same. |
 | **A and B together** | Half a second: the help page for what is on the screen. Five seconds: back to the first list, and the LEDs are set up again. | Not in Settings or on the Buttons page, which take A and B for themselves: their pages are in Help's list. |
 | **The knob** | Brightness. Push it in to hide it. | |
 | **The button** | Sleep and wake; held, off. | Below. |

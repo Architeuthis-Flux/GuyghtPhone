@@ -142,7 +142,7 @@ Every control is a switch to ground on a plain GPIO with the pad's own pull-up. 
 ## Clickers
 
 Two 3 V relays, used only for the sound and the kick of the armature. The desktop picks which one plays each
-kind of click (Settings, Controls, Clicks).
+kind of click (Settings, Clicks).
 
 Each relay has its own driver. **A header pin never drives a coil itself:** the coil wants about 120 mA, and
 the first coil wired straight to a pin held that pin low.

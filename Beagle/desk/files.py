@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Files: the board's folders as a list (listapp.py). The first row is the folder being
-shown: a tap on it goes up. A tap on a folder goes in; a tap on a file opens it in the
+"""Files: the board's folders as a list (listapp.py). Under "< Back", which leaves the app in
+whatever folder it shows (listapp.py's own, over every list that has none: 2026-12-28), the
+first row is the folder being shown: a tap on it goes up. A tap on a folder goes in; a tap on a file opens it in the
 Terminal app with `less` (q leaves it). Folders first, then files with their sizes.
 
     python3 files.py [FOLDER]      begins there instead of the home folder

@@ -56,8 +56,9 @@ buttons do something in every screen and app"; ../TOOLS.md has the table for eve
                            setting"; drum_sign()). The mark stays where it was: OK taps it, as before.
                            A chooser's list and a help's page are lists: there the drum is the mark
     OK (Return, space)     a tap on what is marked: the buttons' mark, or with none what the pointer is on
-    Back (Escape, q)       out of an editor; else a tap on the page's first row if that is "< Back";
-                           else the app is left
+    Back (Escape, q)       out of an editor; else a tap on the page's first row, "< Back": every list has
+                           one, the app's own or, on a list that has none (an app's first), one put over
+                           its rows here that leaves the app (backed(); Kevin, 2026-12-28)
     Next (F3), Tab         the next page (after the last, the first)
     A, B                   OK and Back: since 2026-12-19 deskd.py sends them as Return and Escape (held
                            together they are still the way home). A keyboard's F1 and F2: in a list the
@@ -80,7 +81,7 @@ The look follows the skin (DESK_SKIN, as diag.py): grey and black on the mac ski
 black on the light one. -geometry WxH+X+Y as any X program; the light skin's deskd.py makes
 the window fill the screen, and the rows and the editor follow its size.
 
-    python3 listapp.py --check     the paging, the tap, A held, the drum in an editor, the editor's places and the slider's sums, without an X server
+    python3 listapp.py --check     the paging, the way back on every list, the tap, A held, the drum in an editor, the editor's places and the slider's sums, without an X server
 """
 import os, re, select, sys, time
 
@@ -254,6 +255,31 @@ def slid(k, dx, per):
     return round(dx / per) if abs(dx - k * per) >= per / 2 + FINEST / 2 else k
 
 
+def backed(rows, tap, held=None):
+    """Every list has a way back as its first row (Kevin, 2026-12-28: "put a back button at the top of settings (and
+    anything where back isn't in the list)"). A list whose own first row is "< Back" is left as it is; one with none
+    (an app's first list: Settings' categories, Files, Help's pages, Tools, a tool's first screen) gets one over its
+    rows, and that one leaves the app, as Back's button does there. -> (rows, tap, held) with it: the app's own rows
+    keep the numbers the app knows them by."""
+    own = [True]  # whether the rows as they were last asked for had a way back of their own (a tap is on those rows)
+
+    def all_rows():
+        got = list(rows())
+        own[0] = bool(got) and got[0][0].startswith("< Back")
+        return got if own[0] else [("< Back", "")] + got
+
+    def a_tap(row, steps):
+        if not own[0] and row == 0:
+            sys.exit(0)
+        tap(row - (not own[0]), steps)
+
+    def a_hold(row):  # (A held on the row made here: nothing. Never the app's row -1, which in Python is its last)
+        if own[0] or row:
+            held(row - (not own[0]))
+
+    return all_rows, a_tap, a_hold if held else None
+
+
 def run(title, rows, tap, every=1.0, held=None):
     """Show rows() until the window is closed. rows() -> [(left, right)], asked again after
     each tap and every `every` seconds. A tap on a row is tap(row, 1): its one thing done.
@@ -266,6 +292,7 @@ def run(title, rows, tap, every=1.0, held=None):
     held(row), if the app gives one: A held for HOLD_S on a row of the list (no editor open, no paging slot) is
     that, once, and the rows are asked for again; A is then a tap only as it is let go (above: "A held")."""
     from Xlib import X, XK, Xutil, display
+    rows, tap, held = backed(rows, tap, held)  # (no list without its "< Back")
     look = SKINS.get(os.environ.get("DESK_SKIN"), SKINS["mac"])
     light = look is SKINS["light"]  # the Light skin: its paged lists have the pages' marks, its slider is the Light SDK's bar
     W, H, x, y = 125, 118, 2, 22  # (mlvwm's frame is a few pixels each side: 125 fits the 135 screen)
@@ -644,6 +671,18 @@ def check():
             break
         top = paged(203, top, 9, 1)
     assert seen == list(range(203)), seen[:20]
+    # every list has its way back: a list's own is left as it is; a list with none gets one over it, which leaves the app, and the app's rows keep their numbers (a tap, an editor's step, A held; A held on the row made here is nothing)
+    lists, taps = [[("< Back", ""), ("a", "1")], [("Panel", ">"), ("System", ">")]], []
+    r, t, h = backed(lambda: lists[0], lambda row, steps: taps.append((row, steps)), taps.append)
+    assert r() == lists[0] and (t(1, 1), t(0, 1), h(1), h(0)) and taps == [(1, 1), (0, 1), 1, 0]
+    del lists[0], taps[:]
+    assert r() == [("< Back", ""), ("Panel", ">"), ("System", ">")] and (t(2, -3), h(2), h(0)) and taps == [(1, -3), 1]
+    try:
+        t(0, 1)
+        raise AssertionError("a tap on the way back made here did not leave")
+    except SystemExit as left:
+        assert left.code == 0 and taps == [(1, -3), 1]  # (and the app was told of no tap)
+    assert backed(lambda: [], None)[0]() == [("< Back", "")] and backed(lambda: [], None)[2] is None
     # the buttons' way: down and up a thing, the paging slots and the track stepped over, the page turned past its last row
     page_two = ["up", 8, 9, 10, "down"]
     assert stepped_to(page_two, None, 1) == (8, 0) and stepped_to(page_two, None, -1) == (10, 0) and stepped_to(page_two, 9, 1) == (10, 0) and stepped_to(page_two, 9, -1) == (8, 0)

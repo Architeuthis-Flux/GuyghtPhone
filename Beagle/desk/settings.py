@@ -10,9 +10,11 @@ its ends. editor_of() says which a setting gets.
 They are the lines of ~/.guyghtos (`session` lists them); all but the skin take hold at
 once, as they are changed, and the skin begins the desktop again.
 
-The first page is the categories and nothing else, nine rows: one screen in either skin
-(the Mac skin's window, in its frame, shows nine). Once there is a favorite it has a tenth row,
-its first, "Favorites" (the Mac skin's window then pages its last row; the Light skin's shows all).
+The first page is the categories and nothing else, nine of them, under its "< Back", which leaves
+the app (Kevin, 2026-12-28: "put a back button at the top of settings (and anything where back isn't
+in the list)": listapp.py puts one over every list that has none of its own, backed()). Once there
+is a favorite, "Favorites" is the row under it: eleven rows then, which is one screen of the Light
+skin (the Mac skin's window, in its frame, shows nine and pages the rest).
 
     Favorites >    (Kevin, 2026-12-26: "make a favorites list in settings that shows near the top. make
                    holding A add remove from favorites") the rows A has been held on, in the order they
@@ -52,12 +54,15 @@ its first, "Favorites" (the Mac skin's window then pages its last row; the Light
                    for each app, whether it stands on the Light skin's first list itself or
                    in its folder (top_NAME=yes or no)
     Magnets >      the magnet probe and the fit behind it
-    Controls >     the trackball and the tilt sensor. "Ball set-up" there finds out which of
+    Controls >     the trackball and the tilt sensor (the clicks were its last row until 2026-12-28:
+                   they are a category now). "Ball set-up" there finds out which of
                    the ball's four lines is which way: tap it, then roll the ball up, down,
                    left and right as the row says, four seconds each (the first to get
                    going). It keeps what it found as ball_map=, the picture's top it was rolled at
                    as ball_top=, and puts Ball turn back to 0;
                    "no right" after it is a way no line stepped for (that wire, or that Hall)
+    Clicks >       which of the clicker's two relays plays each kind of click, and for how long
+                   (clicks(); Kevin, 2026-12-28: "clicks should be a top level thing in settings")
     Tracking >, LEDs >, Tools >
                    Testolomew's own pages of those names: below. LEDs is all of the light's
                    levers on one page, Testolomew's two pages of them (LEDs and colors) and
@@ -65,14 +70,16 @@ its first, "Favorites" (the Mac skin's window then pages its last row; the Light
                    how bright, the spot's shape, what moves in it, its colour), and at its end
                    "In apps >": the probe's light while each app has the screen, full, dim or
                    off, and how bright dim is (probe.py: light_in)
-    3 Body >       the 3 Body app's own: Bodies (2 to 6), Edges (open, loop, bounce), Reset (a new
-                   system when one body is left, when one leaves, or never), Size, Speed, Trails,
-                   Probe pull, and New system. The app's corner opens this page alone
-                   (`settings.py --page body`: its "< Back" then leaves)
     System >       Internet (whether the board reaches it: a ping, at most every 15 s; a tap
                    asks again), Testolomew only (its pages that have nothing here), and Reboot
                    (the board, begun again: asked first; Hubba does it, on the `say` file's
                    "reboot")
+
+Not on the first page (Kevin, 2026-12-28: "3 body shouldn't"; it was, from 2026-12-13): 3 Body's own
+page, Bodies (2 to 6), Edges (open, loop, bounce), Reset (a new system when one body is left, when
+one leaves, or never), Size, Speed, Trails, Probe pull, and New system. The app's corner opens it,
+alone (`settings.py --page body`: its "< Back" then leaves), and a favorite made of one of its rows
+is on the Favorites page as any other.
 
 Tracking, LEDs, Colors and Tools are Testolomew's menu pages, every item in Testolomew's order
 under its own label, with Testolomew's help (testolomew.menu beside this file: Testolomew's
@@ -209,7 +216,7 @@ BOOST = "How many times as bright as the screen's white the probe's light may be
 PANEL = [("GCLK", "GCLK kHz"), ("data rate", "Data kbit/s"), ("DCLK edges", "DCLK edges"), ("grey bits", "Grey bits"), ("PWM section", "PWM section"), ("GCLK multiplier", "GCLK x2")]
 
 
-FIRST = ["Panel", "Desktop", "Magnets", "Controls", "Tracking", "LEDs", "Tools", "3 Body", "System"]  # the first page: categories and nothing else, nine rows, which is one screen of either skin (Kevin, 2026-12-13: "put brightnes and contrast iside panel, we sould get all the categorieds to fit in one page"; first_rows() has "Favorites" over them once there is one). Nine and not ten: the Mac skin's window, in its frame under the menu bar, shows nine. So Colors, the light's colours, is part of LEDs
+FIRST = ["Panel", "Desktop", "Magnets", "Controls", "Clicks", "Tracking", "LEDs", "Tools", "System"]  # the first page: categories and nothing else, nine of them (Kevin, 2026-12-13: "put brightnes and contrast iside panel, we sould get all the categorieds to fit in one page"; first_rows() has "Favorites" over them once there is one, and listapp.py its "< Back" over that, since 2026-12-28: eleven rows at the most, which is what the Light skin's window shows; the Mac skin's, in its frame under the menu bar, shows nine and pages the rest). So Colors, the light's colours, is part of LEDs. Clicks is one of them and 3 Body is not (Kevin, 2026-12-28: "clicks should be a top level thing in settings and 3 body shouldn't"): until then Clicks was the last row of Controls, and 3 Body's page, which the app's own corner opens, was here as well
 OF_PANEL = ("level", "contrast", "fps", "top", "rotate_auto")  # the settings of table() that are on the Panel page; the rest of them are the Desktop page
 
 
@@ -286,7 +293,7 @@ def controls():  # the Controls page's settings: the trackball (deskd.py turns a
             ("Tilt turn", "tilt_turn", list("01234567"), {}, "4", False)]
 
 
-def clicks():  # the Clicks page (a row of the Controls page): which of the clicker's two relays plays each kind of click (probe.py: CLICK_RELAYS; deskd.py says them to Hubba, and plays the kind changed)
+def clicks():  # the Clicks page (a category of the first page): which of the clicker's two relays plays each kind of click (probe.py: CLICK_RELAYS; deskd.py says them to Hubba, and plays the kind changed)
     words = {"a": "A", "b": "B", "step": "Drum turn", "drum": "Drum click", "roll": "Ball roll", "ball": "Ball click", "tap": "Probe tap", "ask": "Apps"}  # (Kevin, 2026-12-26: "add separate options for A, B, drum click, ball movement, ball click". ask: whatever an app asks for)
     # "Softer" (Kevin, 2026-12-26: "let's make an even softer click for the ball by pulsing for a shorter duration and make it selectable in the menu"): the soft relay, each pulse cut to the last row's milliseconds. On every row: the ball's two are what he asked it for
     return [(words[kind], "click_" + kind, list(CLICK_WORDS), {word: word.capitalize() for word in CLICK_WORDS}, relay, False) for kind, relay in CLICK_RELAYS.items()] + [
@@ -775,7 +782,7 @@ def main():
             # "name=value" too (../desk.h: set_by_text): a Cancel that says the value it was could be made of that, if it is missed
             return [back] + [a_setting(*row) for row in table(light) if row[1] in OF_PANEL] + [(word, have.get(name, "?"), lambda steps, name=name: hubba(f"{name}={'+' if steps > 0 else '-'}"), (0, 0)) for name, word in PANEL] + [
                 ("Re-init panel", "tap", lambda _: hubba("re-init panel"))]
-        if page[0] == "body":  # 3 Body's own. "New system": a file written anew, which the app sees within a second
+        if page[0] == "body":  # 3 Body's own, opened by the app's corner alone (`--page body`: no row of the first page leads here since 2026-12-28). "New system": a file written anew, which the app sees within a second
             return [back] + [a_setting(*row) for row in bodies()] + [("New system", "tap", lambda _: whole_to(RUN + "/3body-new", "%r\n" % time.time()))]
         if page[0] == "desktop":
             return [back] + [a_setting(*row) for row in table(light) if row[1] not in OF_PANEL] + [("Any colour", ">", lambda _: any_colour())] * (not light) + [("Top menu", ">", lambda _: go("tops"))]
@@ -810,9 +817,9 @@ def main():
             lost = [way for way, letter in zip(WAYS, "udlr") if lines and letter not in lines]
             return [back] + [a_setting(*row) for row in controls()] + [
                 ("Roll the ball" if ball.began else "Ball set-up", ball.says(time.monotonic()) if ball.began else "try again" if ball.again else "no " + lost[0] if len(lost) == 1 else "%d lost" % len(lost) if lost else "done" if lines else "tap, roll",
-                 lambda _: ball.start(time.monotonic())), ("Clicks", ">", lambda _: go("clicks"))]
-        if page[0] == "clicks":  # (a row of the Controls page: the way back is to there)
-            return [("< Back", "", lambda _: go("toy"))] + [a_setting(*row) for row in clicks()]
+                 lambda _: ball.start(time.monotonic()))]
+        if page[0] == "clicks":  # (a category of the first page since 2026-12-28; until then a row of the Controls page)
+            return [back] + [a_setting(*row) for row in clicks()]
         if page[0] == "magnets":
             z, held = probe_z(), re.search(r"\(held (\d+)\)", text_of(STATUS))
             fit = next((line for line in text_of(STATUS).splitlines() if line.startswith("fit")), "")
@@ -836,7 +843,7 @@ def main():
             theirs = favorite_rows(favorites_of(read().get("favorites", "")), page_of)
             known[:] = [None] + [fav for fav, _ in theirs]
             return [back] + [row for _, row in theirs]
-        to = {"Favorites": "favorites", "Panel": "panel", "Desktop": "desktop", "Magnets": "magnets", "Controls": "toy", "3 Body": "body", "System": "system"}
+        to = {"Favorites": "favorites", "Panel": "panel", "Desktop": "desktop", "Magnets": "magnets", "Controls": "toy", "Clicks": "clicks", "System": "system"}
         return [(name, ">", lambda _, name=name: go(to.get(name, name))) for name in first_rows(favorites_of(read().get("favorites", "")))]
 
     def page_of(key):  # another page's rows, as it would show them just now (the Favorites page's)
@@ -982,44 +989,45 @@ def check():
         FILE = folder + "/desk"
         put("a", "1"), put("b", "2"), put("a", "3"), forget("b")
         assert text_of(FILE) == "a=3\n" and os.listdir(folder) == ["desk"]
-        # Settings itself on that file, listapp's window left out: A held on rows of 3 Body's page, the first page with its Favorites, a favorite stepped on the Favorites page and made one no more there
+        # Settings itself on that file, listapp's window left out (and with it the "< Back" listapp puts over the first page: its own check has that): A held on rows of the Controls page, the first page with its Favorites, a favorite stepped on the Favorites page and made one no more there
         got = {}
         real, listapp.run = listapp.run, lambda title, rows, tap, held: got.update(rows=rows, tap=tap, held=held)
         try:
             main()
+            first = got.copy()
+            sys.argv, was = ["settings.py", "--page", "body"], sys.argv  # ...and as 3 Body's corner starts it: that page alone, which no row of the first page leads to (2026-12-28)
+            main()
+            sys.argv, got, alone = was, first, got
         finally:
             listapp.run = real
-        assert [r[0] for r in got["rows"]()] == FIRST
-        got["held"](0), got["tap"](FIRST.index("3 Body"), 1)  # (A held on a category: nothing)
-        body = got["rows"]()
-        got["held"](0), got["held"](1), got["held"](2)  # "< Back": nothing; Bodies and Edges: favorites
-        assert body[1] == ("Bodies", "3", (1, 5)) and read()["favorites"] == "body/Bodies,body/Edges" and got["rows"]()[1:3] == [body[1], ("Edges", "+ fav")]  # (the row says so, and for that second has no editor)
+        assert [r[:2] for r in alone["rows"]()][:3] == [("< Back", ""), ("Bodies", "3"), ("Edges", "open")] and "3 Body" not in FIRST and [r[0] for r in got["rows"]()] == FIRST
+        got["held"](0), got["tap"](FIRST.index("Controls"), 1)  # (A held on a category: nothing)
+        toy = got["rows"]()
+        got["held"](0), got["held"](1), got["held"](2)  # "< Back": nothing; Ball turn and Ball speed: favorites
+        assert toy[1] == ("Ball turn", "0/4 turn", (0, 4)) and read()["favorites"] == "toy/Ball%20turn,toy/Ball%20speed" and got["rows"]()[1:3] == [toy[1], ("Ball speed", "+ fav")]  # (the row says so, and for that second has no editor)
         got["tap"](2, 1), got["tap"](0, 1)  # (a tap on it meanwhile: nothing.) Back: the first page has Favorites, first
-        assert "body_edges" not in read() and [r[0] for r in got["rows"]()] == ["Favorites"] + FIRST
+        assert "ball_speed" not in read() and [r[0] for r in got["rows"]()] == ["Favorites"] + FIRST
         got["tap"](0, 1)
-        assert got["rows"]()[:2] == [("< Back", ""), body[1]]  # the Favorites page: the row as its own page has it, value and editor
+        assert got["rows"]()[:2] == [("< Back", ""), toy[1]]  # the Favorites page: the row as its own page has it, value and editor
         got["tap"](1, 1)  # ...and its tap: a step of its editor
-        assert read()["body_count"] == "4" and got["rows"]()[1] == ("Bodies", "4", (2, 5))
+        assert read()["ball_turn"] == "1" and got["rows"]()[1] == ("Ball turn", "1/4 turn", (1, 4))
         got["held"](1)  # A held on it here: one no more, and gone from the page
-        assert read()["favorites"] == "body/Edges" and [r[0] for r in got["rows"]()] == ["< Back", "Edges"]
+        assert read()["favorites"] == "toy/Ball%20speed" and [r[0] for r in got["rows"]()] == ["< Back", "Ball speed"]
         got["held"](1)  # the last one
         assert read()["favorites"] == "" and got["rows"]() == [("< Back", "")]
-        got["held"](1), got["tap"](0, 1)  # (A held on a row that is not there: nothing)
+        got["held"](1), got["tap"](0, 1), forget("ball_turn")  # (A held on a row that is not there: nothing)
         assert [r[0] for r in got["rows"]()] == FIRST and os.listdir(folder) == ["desk"]  # none left: the first page as it was
-        # Controls, its last row: Clicks, a relay for each kind of click as they come; a tap steps one and it is in the file; back twice is the first page
+        # Clicks, a category (2026-12-28; until then the last row of Controls, which has it no more): a relay for each kind of click as they come; a tap steps one and it is in the file; back is the first page
         got["tap"](FIRST.index("Controls"), 1)
         toy = [r[0] for r in got["rows"]()]
-        got["tap"](len(toy) - 1, 1)
-        assert toy[-1] == "Clicks" and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]
+        got["tap"](0, 1), got["rows"](), got["tap"](FIRST.index("Clicks"), 1)  # (a tap is on the rows as they were last asked for)
+        assert toy[0] == "< Back" and "Clicks" not in toy and toy[-1] in ("Ball set-up", "Roll the ball") and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]
         got["tap"](7, 1)
         assert read()["click_tap"] == "soft" and got["rows"]()[7][:2] == ("Probe tap", "Soft")
         got["tap"](7, 1), got["tap"](10, -1), got["tap"](9, 1), got["tap"](11, -1)  # (the next word on is "softer"; its length a step down, Soft's a step up, by a millisecond since 2026-12-27; the fast roll's more a step down)
         assert read()["click_tap"] == "softer" and read()["click_short"] == "2" and read()["click_long"] == "13" and read()["click_fast"] == "5" and [r[:2] for r in got["rows"]()][7:] == [
             ("Probe tap", "Softer"), ("Apps", "Main"), ("Soft ms", "13 ms"), ("Softer ms", "2 ms"), ("Fast roll +", "+5 ms")]
-        forget("click_short", "click_long", "click_fast")
-        got["tap"](0, 1)
-        assert [r[0] for r in got["rows"]()] == toy
-        forget("click_tap"), got["tap"](0, 1)
+        forget("click_short", "click_long", "click_fast", "click_tap"), got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == FIRST and os.listdir(folder) == ["desk"]
         # Magnets: what is done comes first, the zero and the holder at the very top, and what is set after it (2026-12-27)
         got["tap"](FIRST.index("Magnets"), 1)

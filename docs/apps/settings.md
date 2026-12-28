@@ -2,13 +2,13 @@
 Everything there is to set, as a list of pages.
 
 ## How it works
-- The first page is the categories. Tap one to open it; its Back row returns.
+- The first page is the categories, under a Back row that leaves Settings. Tap one to open it; its Back row returns.
 - Panel: Brightness, Contrast, Frames, Rotation, Auto rotate (the picture turns when the device is turned over; not inside Sand or Motion), Re-init panel.
 - Desktop: Skin, At start, Dream after, Sleep after, Desk mode, Off after, Dream, Top menu.
 - Magnets: Re-zero and Probe holder first, then Touch = here, Calibrate, Trace glass; under them the wand on or off, Hold to click and the rest.
-- Controls: the trackball, Ball set-up, Clicks (which clicker, how long, and how much longer a fast roll's is).
+- Controls: the trackball, Ball set-up, Tilt turn.
+- Clicks: which clicker plays each kind of click, how long, and how much longer a fast roll's is.
 - Tracking, LEDs, Tools: how the wand is followed, its light, its tools.
-- 3 Body: that app's settings.
 - System: Internet, Reboot, Power off, About.
 - A tap turns a setting of two values over. Any other opens an editor: a slider to slide along, minus and plus, Cancel and Back.
 - Changes take hold at once. Skin and Rotation begin the desktop again.
@@ -25,4 +25,4 @@ Everything there is to set, as a list of pages.
 - Knob: the brightness. It or the Brightness row, whichever moved last, has the say.
 
 ## Leaving
-Tap the top line, or press B until you are out.
+Tap Back on the first page, tap the top line, or press B until you are out.

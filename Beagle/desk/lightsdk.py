@@ -47,7 +47,8 @@ invalidate.
 NAVIGATION. self.navigate_to(Screen, on_result=None) puts a screen on top (a class, or
 anything that makes one when called); self.go_back(result=None) takes this one off and hands
 the result to the on_result the screen under it gave. A screen that is not the first has
-"< Back" as its first row (which is go_back() with no result: on_result(None)). The SDK's hooks, by their Python names: will_show(),
+"< Back" as its first row (which is go_back() with no result: on_result(None)); the first has one too, listapp.py's own, which
+leaves the tool as closing its window does (no hook is called: 2026-12-28). The SDK's hooks, by their Python names: will_show(),
 will_hide(), on_back_pressed() -> True to keep the screen, and on a view model
 on_screen_show(screen), on_cleared().
 

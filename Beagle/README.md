@@ -122,7 +122,7 @@ three tables, and the header's own supply, ground and USB pins from sheet 16 of 
   low. Back (`main.cpp`'s GP17) has no pin now and reads as never pressed.
 - **Which relay plays each kind of click is his to pick** (Kevin: "keep current relay on the probe taps and make a menu
   item to pick for each thing, we can also do doubles where both fire on button presses"; then "add separate options for
-  A, B, drum click, ball movement, ball click"): **Settings → Controls → Clicks** has a row a kind, each Main, Soft,
+  A, B, drum click, ball movement, ball click"): **Settings → Clicks** (a category of its first page since 2026-12-28; until then under Controls) has a row a kind, each Main, Soft,
   Softer, Both or Off, and three last rows, **Soft ms**, **Softer ms** and **Fast roll +**:
 
   | Row | setting | the click ([click.h](click.h)) | as it comes |

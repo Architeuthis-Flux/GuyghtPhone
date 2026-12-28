@@ -4,7 +4,7 @@
 help menu from within the game and in the docs/github". The same files are the docs' pages (the repo's docs/apps/,
 made from them), so there is one text an app.
 
-    python3 help.py            the list of pages; a tap opens one, its "< Back" is the list again
+    python3 help.py            the list of pages (its "< Back" is listapp.py's, and leaves); a tap opens one, its "< Back" is the list again
     python3 help.py NAME       that app's page at once (deskd.py: A and B together in an app, with the name of the
                                window in front); "< Back", or B, leaves. A name no page has: the list
     python3 help.py --check    the reading, the finding and the wrapping, without an X server

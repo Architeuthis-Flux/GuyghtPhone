@@ -2,7 +2,7 @@
 The board's folders as a list, beginning at the home folder.
 
 ## How it works
-- The first row is the folder being shown. Tap it to go up.
+- The first row is Back: it leaves Files. Under it is the folder being shown. Tap that to go up.
 - Folders come first, then files with their sizes.
 - Tap a folder to go in.
 - Tap a file to read it. It opens in the Terminal: tap the top line to close it.
@@ -20,4 +20,4 @@ The board's folders as a list, beginning at the home folder.
 - B: leaves.
 
 ## Leaving
-Tap the top line, or press B.
+Tap Back, tap the top line, or press B.

@@ -147,7 +147,7 @@ with `lightsdk` gets the "any list" column for nothing; a window of your own sho
 | the wand | pointer, button 1 | a tap starts it | a tap on a row | a tap: the next page | the game's own |
 | the drum | buttons 4, 5 | the mark up, down | the mark up, down; past a page's end, the next page. In an editor of a number: the value, up is more | the page before, the next | the game's own |
 | OK | Return | starts the marked one | a tap on the marked row | the next page | the game's own |
-| Back | Escape | out of a folder | back a page; from the first page, out | out | out |
+| Back | Escape | out of a folder | back a page; from the first page, out. The same as a tap on the list's first row, "< Back", which every list has (an app's first list too, since 2026-12-28) | out | out |
 | Next | F3 | the mark down | the next page (after the last, the first) | the next page | the game's own |
 | A, B | Return, Escape, a tap each (since 2026-12-19: yes and cancel, what OK and Back are; before, F1 and F2) | as OK, as Back | as OK, as Back | as OK, as Back | as OK, as Back (Bricks' paddle is the pointer's, the drum's and a keyboard's arrows' now; Paint's undo and redo are a keyboard's F1 and F2 or z and y) |
 | Back held | (the line `home`) | | out of whatever shows, cut off | | |
@@ -184,9 +184,9 @@ And one file takes lines **from** you, `/run/hubba/say` (append to it: `echo "cl
 | line | what it does | from `lightsdk` |
 |---|---|---|
 | `click tap` (or `press`, `step`, `ab`, `ask`, `a`, `b`, `drum`, `ball`, `roll`) | the clicker in the case: one of its named clicks | `light.click("tap")` |
-| `click relays tap=main step=soft a=both roll=off` | which relay plays each named click: `main` (the first), `soft` (the second), `softer` (the second, each pulse cut short), `both`, `off`. Until Hubba stops; the desktop says its settings (`click_a`, `click_b`, `click_step`, `click_drum`, `click_roll`, `click_ball`, `click_tap`, `click_ask`: Settings → Controls → Clicks) each minute | |
+| `click relays tap=main step=soft a=both roll=off` | which relay plays each named click: `main` (the first), `soft` (the second), `softer` (the second, each pulse cut short), `both`, `off`. Until Hubba stops; the desktop says its settings (`click_a`, `click_b`, `click_step`, `click_drum`, `click_roll`, `click_ball`, `click_tap`, `click_ask`: Settings → Clicks) each minute | |
 | `click soft 12 30 12` (or `both`, `main`, `softer`) | numbers played on that relay | |
-| `click short 3` | the milliseconds a pulse on `softer` is in for at the most (1 to 60; plays nothing; the desktop says its setting `click_short`, Settings → Controls → Clicks → Softer ms, each minute) | |
+| `click short 3` | the milliseconds a pulse on `softer` is in for at the most (1 to 60; plays nothing; the desktop says its setting `click_short`, Settings → Clicks → Softer ms, each minute) | |
 | `click long 12` | the milliseconds every pulse on `soft` is in for (1 to 60, or 0: as the click's pattern has it; plays nothing; the setting `click_long`, the row Soft ms) | |
 | `click 15 40 15` | a click of your own: milliseconds in, out, in (six numbers at the most, 60 ms in at the most) | `light.click("15 40 15")` |
 | `re-init panel` | the LED chips' set-up written again (a frame's flicker); the desktop does it by itself when apps change. It also brings back a panel that is out | |
