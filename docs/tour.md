@@ -104,9 +104,10 @@ playing, and in most of them hovering is enough: the touch is for starting, or f
 ![Bricks: a paddle follows the wand and a ball breaks rows of bricks](../media/screens/bricks.gif)
 
 A brick-breaker for one player or two. The paddle is under the pointer. For two, the wand has the bottom paddle
-and the drum one at the top, with the bricks between.
+and the drum one at the top, with an hourglass of bricks between, and the drum's player serves. Take the bricks
+away and it is a rally, first to seven: against the drum, or against a paddle that plays by itself.
 
-**Try:** before the first ball goes, turn the drum to 2P and hand someone the drum.
+**Try:** before the first ball goes, turn the drum: 1P, 2P, VS, CPU. Pick VS and hand someone the drum.
 [Its page](apps/bricks.md)
 
 ### Swarm

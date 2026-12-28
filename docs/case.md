@@ -50,12 +50,12 @@ Three backs have been drawn. All of them go over the same opening.
 |---|---|
 | ![The flat cover](../media/models/cover.png) | **The flat cover**, [`HubbaCover.3mf`](../mech/HubbaCover.3mf), 2026-12-14. 130.4 x 167.9 mm and 5.7 mm thick, with an emblem cut through it and a loop at one end. Saved thirteen seconds after the newest shell, which suggests the two were drawn as a pair. |
 | ![The deep back](../media/models/back.png) | **The deep back**, 2026-12-23: the same footprint (130.4 x 167.6 mm), but 14.1 mm deep, which leaves room behind the panel. It comes as two halves, [`back (1).3mf`](../mech/back%20%281%29.3mf) and [`back.3mf`](../mech/back.3mf) (the two reds here), and a day later as three pieces (`back (2) (1)`, `back (2)`, `back (2) (2)`). |
-| ![The newest back](../media/models/newback.png) | **The newest back**, 2026-12-27: three files, [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) (red, with the emblem), [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) (green, a strip with two pegs) and [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) (yellow, a flap standing at an angle on a hinge barrel). The flap looks like a stand or a door. That is a guess. |
+| ![The newest back](../media/models/newback.png) | **The newest back**, 2026-12-27: three files, [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) (red, with the emblem), [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) (green, a strip with two pegs) and [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) (yellow, a flap standing at an angle on a hinge barrel). The flap is a stand: folded out, it props the phone up. |
 
 ![The deep back, turning](../media/models/back.gif)
 
-**Which back is on the device?** The files do not say. The newest are the three of 2026-12-27; Kevin will confirm
-which set was printed and fitted.
+**Which back is on the device?** The deep back, the two halves of 2026-12-23 (Kevin, 2026-12-28). The three
+files of 2026-12-27 are the next one, with a stand, drawn but not the one fitted.
 
 ## Put together
 
@@ -130,9 +130,9 @@ shell. Two contact sheets have all of them at a glance: [one](../media/models/al
 | <img src="../media/models/thumbs/back-2-1-3mf.png" width="130" alt=""> | [`back (2) (1).3mf`](../mech/back%20%282%29%20%281%29.3mf) | 130.4 x 77.6 x 14.1 | 12-24 10:58 | The deep back cut in three: one end. | likely |
 | <img src="../media/models/thumbs/back-2-2-3mf.png" width="130" alt=""> | [`back (2) (2).3mf`](../mech/back%20%282%29%20%282%29.3mf) | 130.4 x 65.1 x 13 | 12-24 11:05 | The deep back cut in three: the other end. | likely |
 | <img src="../media/models/thumbs/back-2-3mf.png" width="130" alt=""> | [`back (2).3mf`](../mech/back%20%282%29.3mf) | 130.4 x 61.7 x 13.6 | 12-24 11:05 | The deep back cut in three: the middle, with the emblem. | likely |
-| <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: a flap that stands at an angle**, with a hinge barrel. | guess: a stand or a door |
+| <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: the stand**, a flap on a hinge barrel, drawn folded out at an angle. | sure (Kevin, 2026-12-28) |
 | <img src="../media/models/thumbs/back-1-1-1-3-3mf.png" width="130" alt=""> | [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) | 151 x 44 x 12.3 | 12-27 18:20 | **Newest back: a strip across the middle**, with two pegs. | guess at its job |
-| <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; whether it is on the device, Kevin will say |
+| <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; it is not the one on the device (that is the deep back) |
 
 ## Printing
 
