@@ -152,6 +152,23 @@ def trim():
     return _trim[1], _trim[2]
 
 
+def thinned(points, size=4.0):
+    """One point for every cube of `size` that holds any: the middle of those in it. A thing that lay still for half
+    a turning has half its readings in one place, and a fit of them all fits that place and lets the rest go.
+    (2026-12-28, Kevin's turning, 24,547 readings of which most lay face up: the sphere through them all had its
+    middle 4 uT from the sphere through these, and an ellipsoid through them all was a third longer one way than
+    the other, where through these it is a ball to 3 %: "it says magnet near even though it isnt".)"""
+    cells = {}
+    for p in points:
+        key = (p[0] // size, p[1] // size, p[2] // size)
+        s = cells.get(key)
+        if s is None:
+            cells[key] = [p[0], p[1], p[2], 1]
+        else:
+            s[0] += p[0]; s[1] += p[1]; s[2] += p[2]; s[3] += 1
+    return [(s[0] / s[3], s[1] / s[3], s[2] / s[3]) for s in cells.values()]
+
+
 def sphere(points):
     """The sphere nearest a cloud of points, by least squares -> (its middle, its radius, how far off it the points
     lie: rms), or None where they do not say (too few; all in a plane or on a line)."""
@@ -179,20 +196,35 @@ def sphere(points):
     return tuple(c[i] + mid[i] for i in range(3)), r, rms
 
 
+def sides(points, middle):
+    """From how much of the way round the readings have seen the field: of the 24 patches of a ball about `middle`
+    (the six faces of a box about it, each in quarters), how many hold a reading. (Kevin's turnings, 2026-12-28:
+    a minute that saw 16 of them had its ball's middle within 0.7 uT of the whole recording's; one that saw 6,
+    though each axis had seen both ways, was 3.5 uT out.)"""
+    seen = set()
+    for p in points:
+        v = (p[0] - middle[0], p[1] - middle[1], p[2] - middle[2])
+        k = max(range(3), key=lambda a: abs(v[a]))
+        seen.add((k, v[k] > 0, v[(k + 1) % 3] > 0, v[(k + 2) % 3] > 0))
+    return len(seen)
+
+
 def own_field(points):
     """What the compass read while the thing was turned -> the thing's own field (the middle of the sphere the
-    readings lie on), or None while they do not say: not turned every way yet (each axis must have seen 0.6 of the
-    sphere's radius: a turn flat on a desk leaves the third anywhere), or no sphere of the earth's size, or one the
-    readings lie more than an eighth of its radius off (a magnet about: the probe's is no sphere).
+    readings lie on, each place they lie in counting once: thinned), or None while they do not say: not turned
+    every way yet (10 of the ball's 24 patches seen: sides; a turn flat on a desk sees four), or no sphere of the
+    earth's size, or one the readings lie more than an eighth of its radius off (a magnet about: the probe's is
+    no sphere).
     ponytail: a sphere, so the thing's steel is taken to pull every way alike; an ellipsoid when a calibrated rose is
     seen to be right one way and wrong another."""
-    if len(points) < 100 or any(max(p[a] for p in points) - min(p[a] for p in points) < 0.6 * EARTH_UT[0] for a in range(3)):
+    points = thinned(points)
+    if len(points) < 60 or any(max(p[a] for p in points) - min(p[a] for p in points) < 0.6 * EARTH_UT[0] for a in range(3)):
         return None  # (the cheap look first: this is asked every second)
     got = sphere(points)
     if not got:
         return None
     c, r, rms = got
-    if any(max(p[a] for p in points) - min(p[a] for p in points) < 0.6 * r for a in range(3)) or not EARTH_UT[0] <= r <= EARTH_UT[1] or rms > r / 8:
+    if sides(points, c) < 10 or not EARTH_UT[0] <= r <= EARTH_UT[1] or rms > r / 8:
         return None
     return c, r, rms
 
@@ -269,6 +301,14 @@ def check():
     assert own_field(turned(300, True)) is None and own_field(every_way[:50]) is None  # flat on a desk, a whole turn: the third axis is anywhere; too few
     assert own_field([(p[0], p[1], p[2] + (60 if i % 3 == 0 else 0)) for i, p in enumerate(every_way)]) is None  # a magnet coming and going: no sphere
     assert own_field([tuple(3 * v for v in p) for p in every_way]) is None  # three times the earth's field: not the earth's
+    # a thing that lies still for most of a turning, where the field is a little other than on the way round (a bench's
+    # iron: 4 uT): those readings are one point and no more
+    c0 = (7.0, 21.0, 30.0)
+    rest = tuple(c0[a] + (every_way[0][a] - c0[a]) * (1 + 4 / 48) for a in range(3))
+    piled = every_way + [tuple(rest[a] + rnd.gauss(0, 1) for a in range(3)) for _ in range(6000)]
+    fair, unfair = own_field(every_way)[0], sphere(piled)[0]
+    assert max(abs(own_field(piled)[0][a] - fair[a]) for a in range(3)) < 0.5 and max(abs(unfair[a] - fair[a]) for a in range(3)) > 1.5, (own_field(piled)[0], fair, unfair)
+    assert len(thinned([(0.1, 0.1, 0.1), (3.9, 3.9, 3.9), (4.1, 0.0, 0.0), (-0.1, 0.0, 0.0)])) == 3 and thinned([(1.0, 1.0, 1.0), (3.0, 3.0, 3.0)]) == [(2.0, 2.0, 2.0)]
     assert sphere([(1.0, 2.0, 3.0)] * 30) is None and sphere(turned(300, True)[:25]) is not None  # (a point is no sphere; a ring has one, which own_field does not believe)
     # ...kept, and off every reading from then on; a new one is taken up by a reader that is open
     assert trim() == ((0.0, 0.0, 0.0), None)

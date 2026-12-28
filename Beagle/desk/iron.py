@@ -48,6 +48,7 @@ IRON = os.environ.get("HUBBA_IRON") or HOME + "/.guyghtos-iron"
 STATUS = os.environ.get("HUBBA_STATUS", "/tmp/hubba-status")
 SECONDS = 60          # of turning
 EARTH_UT = (25.0, 65.0)
+SIDES = 12            # of the ball's 24 patches the compass must have seen the field from
 TURN = [270] * 8 + [90] * 8  # ../tmag_pins.h's: how each part lies, for its own axes to become the fit's
 
 
@@ -170,12 +171,6 @@ def ellipsoid(points):
     return middle, w, radius, math.sqrt(sum(e * e for e in off) / n), axes
 
 
-def covered(points, middle, w, radius):
-    """Has the field been seen from every side: on each axis, both ways, 0.4 of the radius out at the least."""
-    u = [apply(w, tuple(p[a] - middle[a] for a in range(3))) for p in points]
-    return all(min(x[a] for x in u) < -0.4 * radius and max(x[a] for x in u) > 0.4 * radius for a in range(3))
-
-
 # ---- 2: each of the sixteen against it ----
 def regress(times, rows, stamps, field, lag, step=1):
     """Each sensor's reading = o + A field, the field being the compass's at that row's time (between its two
@@ -281,19 +276,45 @@ def read_motion_log(path):
     return out
 
 
+def compass_fit(readings):
+    """The compass's readings of a turning -> ((its own field c, the matrix w, the earth's field's size, what is
+    left over, the half-axes, "ball" or "ellipsoid", the ball's numbers, the ellipsoid's or None, how many places
+    the readings lie in), None), or (None, why not)."""
+    # The compass's readings, ONE FOR EVERY PLACE THEY LIE IN (motion.py's thinned: a thing that lay still for half
+    # the minute has half its readings in one place, and a fit of them all fits that place). As a ball first: four
+    # numbers, which a hand's turning always settles. As an ellipsoid, nine, only where that is clearly the better
+    # of the two (what is left over a fifth less) and no wild one (the long half-axis within 1.3 of the short): on
+    # the first real turnings (Kevin, 2026-12-28) an ellipsoid through uneven readings was a third longer one way
+    # than the other and its middle 7 uT off, where the readings lie on a ball to 3 %.
+    from motion import sides, sphere, thinned
+    points = thinned(readings)
+    round_one = sphere(points)
+    if not round_one:
+        return None, "not all ways"
+    one = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    c, w, radius, rms, axes, shape = round_one[0], one, round_one[1], round_one[2], [round_one[1]] * 3, "ball"
+    as_ball = {"offset": list(c), "field": radius, "rms": rms}
+    long_one = ellipsoid(points)
+    as_ellipsoid = long_one and {"offset": list(long_one[0]), "field": long_one[2], "rms": long_one[3], "axes": long_one[4]}
+    if long_one and long_one[3] < 0.8 * rms and long_one[4][2] < 1.3 * long_one[4][0] and sides(points, long_one[0]) >= SIDES:
+        c, w, radius, rms, axes = long_one
+        shape = "ellipsoid"
+    if sides(points, c) < SIDES:  # (seen from half the way round, at the least: motion.py's sides has what less than that is worth)
+        return None, "not all ways"
+    if not EARTH_UT[0] <= radius <= EARTH_UT[1] or rms > radius / 10:
+        return None, "magnet near"
+    return (c, w, radius, rms, axes, shape, as_ball, as_ellipsoid, len(points)), None
+
+
 def solve(times, rows, motion):
     """-> (what was found: a dict, None) or (None, why not, in a few words for the Settings row)."""
     new = [m for i, m in enumerate(motion) if i == 0 or m[1] != motion[i - 1][1]]  # the compass's own readings: where it changed
     if len(new) < 300 or len(times) < 2000:
         return None, "too short"
-    got = ellipsoid([m[1] for m in new])
-    if not got:
-        return None, "not all ways"
-    c, w, radius, rms, axes = got
-    if not covered([m[1] for m in new], c, w, radius):
-        return None, "not all ways"
-    if not EARTH_UT[0] <= radius <= EARTH_UT[1] or rms > radius / 10 or axes[2] > 1.6 * axes[0]:
-        return None, "magnet near"
+    fitted, why = compass_fit([m[1] for m in new])
+    if not fitted:
+        return None, why
+    c, w, radius, rms, axes, shape, as_ball, as_ellipsoid, places = fitted
     stamps = [m[0] for m in new]
     upright = [(u[0], -u[1], u[2]) for u in (apply(w, tuple(m[1][a] - c[a] for a in range(3))) for m in new)]  # (the file's y is down the picture)
     field = [tuple(v / 1000 for v in u) for u in upright]  # mT, as the sixteen read
@@ -309,7 +330,8 @@ def solve(times, rows, motion):
     turn = [math.degrees(math.atan2(small[2][1] - small[1][2], small[1][1] + small[2][2])),
             math.degrees(math.atan2(small[0][2] - small[2][0], small[0][0] + small[2][2])),
             math.degrees(math.atan2(small[1][0] - small[0][1], small[0][0] + small[1][1]))]
-    return {"compass": {"offset": list(c), "matrix": w, "field": radius, "rms": rms, "axes": axes, "readings": len(new)},
+    return {"compass": {"offset": list(c), "matrix": w, "field": radius, "rms": rms, "axes": list(axes), "readings": len(new), "places": places,
+                        "shape": shape, "ball": as_ball, "ellipsoid": as_ellipsoid},
             "lag": lag, "lag_clear": clear, "rounds": len(times),
             "common": common, "whole": whole, "mirror": det3(u) < 0, "turn": turn,
             "sensors": [None if not s else {"zero": s[0], "matrix": s[1], "rms": s[2], "rounds": s[3],
@@ -318,12 +340,16 @@ def solve(times, rows, motion):
 
 def report(r):
     c = r["compass"]
+    e = c.get("ellipsoid")
     out = ["Iron calibration, %s" % r.get("when", ""), "",
-           "The compass (%d readings):" % c["readings"],
+           "The compass (%d readings in %d places), taken as %s:" % (c["readings"], c.get("places", 0), "an ELLIPSOID" if c.get("shape") == "ellipsoid" else "a BALL"),
            "  its own field (hard iron)  %+.1f %+.1f %+.1f uT" % tuple(c["offset"]),
-           "  the earth's field          %.1f uT, the readings %.1f uT off the ball" % (c["field"], c["rms"]),
-           "  the ellipsoid's half-axes  %.1f %.1f %.1f uT (soft iron: a ball has them alike)" % tuple(c["axes"]),
-           "  the matrix that makes a ball of it:"] + ["    %+.3f %+.3f %+.3f" % tuple(row) for row in c["matrix"]] + [
+           "  the earth's field          %.1f uT, the readings %.1f uT off it" % (c["field"], c["rms"]),
+           "  as a ball                  middle %+.1f %+.1f %+.1f, radius %.1f, %.2f uT off" % (tuple(c["ball"]["offset"]) + (c["ball"]["field"], c["ball"]["rms"])) if c.get("ball") else "",
+           "  as an ellipsoid            no ellipsoid in them" if not e else
+           "  as an ellipsoid            middle %+.1f %+.1f %+.1f, half-axes %.1f %.1f %.1f, %.2f uT off" % (tuple(e["offset"]) + tuple(e["axes"]) + (e["rms"],)),
+           "  (soft iron is the half-axes being unalike; the ellipsoid is taken only where it leaves a fifth less over than the ball)",
+           "  the matrix the readings go through:"] + ["    %+.3f %+.3f %+.3f" % tuple(row) for row in c["matrix"]] + [
            "", "The sixteen against the compass (%d rounds, the compass %.0f ms late%s):" % (r["rounds"], 1000 * r["lag"], "" if r["lag_clear"] else ", NOT a clear lag"),
            "  the array's axes are the compass's so%s:" % (", in a mirror" if r["mirror"] else "")] + ["    %+.0f %+.0f %+.0f" % tuple(row) for row in r["whole"]] + [
            "  and beyond that the compass is turned against the array by",
@@ -433,7 +459,7 @@ def run():
     tell("click 70")
 
 
-def made_up(rnd, seconds, start=100.0):
+def made_up(rnd, seconds, start=100.0, soft=None):
     """A thing made of numbers, turned every way: for the check, and for trying the whole of `run` with no thing.
     The earth's field 45 uT. Its compass: its own field (7, -21, 30) uT, x reading 13 % short and a little of y in
     it, the chip lying 10 degrees round behind the panel, each reading 0.5 uT of noise and seen 70 ms late. Its
@@ -442,7 +468,7 @@ def made_up(rnd, seconds, start=100.0):
     -> (what is true of it, [(time, a round's readings in the PARTS' own axes)], [(time seen, the compass as read)])"""
     turn_z = lambda deg: [[math.cos(math.radians(deg)), -math.sin(math.radians(deg)), 0.0], [math.sin(math.radians(deg)), math.cos(math.radians(deg)), 0.0], [0.0, 0.0, 1.0]]
     earth = (22.0, 5.0, -39.0)
-    soft = [[0.87, 0.03, 0.0], [0.03, 1.0, 0.01], [0.0, 0.01, 1.02]]
+    soft = soft or [[0.87, 0.03, 0.0], [0.03, 1.0, 0.01], [0.0, 0.01, 1.02]]
     own, late, chip = (7.0, -21.0, 30.0), 0.07, turn_z(10)
     mirror = [[0.0, -1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]  # the fit's axes of the picture's (upright): a mirror
     zeros = [tuple(rnd.uniform(-0.2, 0.2) for _ in range(3)) for _ in TURN]
@@ -503,6 +529,7 @@ def check():
     assert got, why
     c = got["compass"]
     assert max(abs(c["offset"][a] - (7.0, 21.0, 30.0)[a]) for a in range(3)) < 0.6, c["offset"]  # (y as the file has it: down)
+    assert c["shape"] == "ellipsoid" and c["ball"]["rms"] > 2 * c["rms"], (c["shape"], c["ball"], c["rms"])  # (13 % short one way: no ball)
     assert abs(c["field"] - 45.3 * det3(soft) ** (1 / 3)) < 0.6 and c["rms"] < 1.0, (c["field"], c["rms"])
     assert abs(c["axes"][0] / c["axes"][2] - 0.87 / 1.02) < 0.03, c["axes"]
     assert abs(got["lag"] - late) < 0.02 and got["lag_clear"], got["lag"]
@@ -520,6 +547,14 @@ def check():
     assert solve(times, fit_rows, flat)[1] in ("not all ways", "magnet near")
     assert solve(times, fit_rows, [(m[0], tuple(v + (60 if k % 3 == 0 else 0) for v in m[1]), m[2], m[3]) for k, m in enumerate(motion)])[1] == "magnet near"
     assert solve(times[:500], fit_rows[:500], motion)[1] == "too short"
+    # a compass that IS a ball, the thing lying still for most of the minute where the field is 4 uT other (a bench's
+    # iron): taken as a ball, its middle right, and never "magnet near"
+    truth, rounds, compass = made_up(rnd, 40.0, soft=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
+    first = compass[0][1]
+    lain = [(compass[-1][0] + 0.08 * (k + 1), tuple(7.0 * (a == 0) + 21.0 * (a == 1) + 30.0 * (a == 2) + (first[a] - (7.0, 21.0, 30.0)[a]) * (1 + 4 / 45) + rnd.gauss(0, 0.5) for a in range(3))) for k in range(3000)]
+    got, why = solve([t for t, _ in rounds], [[v for i in range(len(TURN)) for v in to_fit(row[3 * i], row[3 * i + 1], row[3 * i + 2], TURN[i])] for _, row in rounds],
+                     [(t, raw, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0)) for t, raw in compass + lain])
+    assert got and got["compass"]["shape"] == "ball" and max(abs(got["compass"]["offset"][a] - (7.0, 21.0, 30.0)[a]) for a in range(3)) < 0.6, (why, got and got["compass"])
     print("iron.py: all of it passed")
 
 
