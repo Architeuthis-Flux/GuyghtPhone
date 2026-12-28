@@ -134,6 +134,12 @@ holder learn, etc options at the top of its settings menu"):
                    One long click: done (~/iron-calibration.txt has what it found); two short: not (the row
                    says why: "probe away!", "not all ways", "magnet near")
     Forget iron    (shown once done) the compass sets itself by a sphere again (motion.py)
+    Compass in fit (a setting, off as it comes) the compass's word on the earth's field goes into the fit
+                   (../fit.cpp's earth_round), once Iron calibrate has measured how the two lie
+  Controls has, with the ball's and the tilt sensor's settings:
+    Level          the tilt chip's own zero, measured with the thing lying FACE DOWN on a level table (its glass
+                   is flat on it): after the Yes turn it over; a short click when it begins, a long one when it
+                   is done, two short if half a minute passed and it never lay still (motion.py --level)
     Touch = here   with the probe resting on the glass: Touch at becomes its height and 2 mm,
                    read a second after the tap ("keep it there"). At the tap itself the
                    probe is still on its way down and just under the height that made the
@@ -180,6 +186,7 @@ TOUCHES = [str(mm) for mm in range(6, 42, 2)]
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
 STATUS = "/tmp/hubba-status"
 IRON = os.environ.get("HUBBA_IRON") or os.path.expanduser("~/.guyghtos-iron")  # what the involved calibration found (iron.py)
+LEVEL = os.environ.get("HUBBA_LEVEL") or os.path.expanduser("~/.guyghtos-level")  # the force's zero error (motion.py --level)
 # Hubba's settings on the Panel page: its name for each (../../src/menu.h) and the row's word
 MENU = HERE + "/testolomew.menu"  # Testolomew's own menu, every item with its help: a line an item, as ../testolomew/menudump.cpp writes it (`make menu`)
 PAGES = {"Tracking": (("tracking",), "track"), "LEDs": (("LEDs", "colors"), "glow"), "Tools": (("tools",), None)}  # the first page's row: Testolomew's page, and the word Hubba knows that page's levers by
@@ -289,7 +296,8 @@ def magnets():  # the Magnets page's settings, likewise (probe.py and deskd.py h
             ("Probe flip", "probe_flip", ["none", "x", "y", "xy"], {}, "x", False),
             ("Sensitivity", "fit_sense", list(SENSE), {v: v + " of 5" for v in SENSE}, "4", False),
             ("Touch at", "probe_touch", TOUCHES, {v: v + " mm" for v in TOUCHES}, "12", False),
-            ("Corners", "probe_corner", ["0", "2", "4", "6", "8"], {v: "+" + v + " mm" for v in ("0", "2", "4", "6", "8")}, "4", False)]
+            ("Corners", "probe_corner", ["0", "2", "4", "6", "8"], {v: "+" + v + " mm" for v in ("0", "2", "4", "6", "8")}, "4", False),
+            ("Compass in fit", "fit_compass", ["off", "on"], {"on": "On", "off": "Off"}, "off", False)]  # (Kevin, 2026-12-28: "optionally use the compass in the magnetometer fit": the compass's word on the earth's field, once Iron calibrate has measured how the two lie; probe.py's kept_levers hands it over)
 
 
 def controls():  # the Controls page's settings: the trackball (deskd.py turns and scales its steps) and the tilt sensor (../tilt.h: how the chip lies)
@@ -682,6 +690,9 @@ def main():
     def iron():  # the involved calibration of the compass and the sixteen (iron.py): a program of its own, which lives through this app's being left; its row shows the one line it says
         subprocess.Popen([sys.executable, HERE + "/iron.py", "--run"], start_new_session=True)
 
+    def level():  # the level, measured with the thing lying face down (motion.py --level): a program of its own; its row shows the one line it says
+        subprocess.Popen([sys.executable, HERE + "/motion.py", "--level"], start_new_session=True)
+
     def glass():  # the calibration's second step alone: the tip slid over the glass (it follows the crosses by itself)
         subprocess.Popen([sys.executable, HERE + "/calibrate.py", "--glass"], start_new_session=True)
 
@@ -825,6 +836,8 @@ def main():
             lines = read().get("ball_map", "")
             lost = [way for way, letter in zip(WAYS, "udlr") if lines and letter not in lines]
             return [back] + [a_setting(*row) for row in controls()] + [
+                # (Kevin, 2026-12-28: "add a calibration for level (the MPU probably isn't perfctly flat, but if we place it face down we know the guyghtphone is flat": after the Yes, lay it face down on a level table; a short click, then a long one when it is done)
+                ("Level", text_of(RUN + "/level").strip() or ("done" if os.path.exists(LEVEL) else "not yet"), lambda _: ask("Level", level, "then face down")),
                 ("Roll the ball" if ball.began else "Ball set-up", ball.says(time.monotonic()) if ball.began else "try again" if ball.again else "no " + lost[0] if len(lost) == 1 else "%d lost" % len(lost) if lost else "done" if lines else "tap, roll",
                  lambda _: ball.start(time.monotonic()))]
         if page[0] == "clicks":  # (a category of the first page since 2026-12-28; until then a row of the Controls page)
@@ -995,8 +1008,8 @@ def check():
     assert how["colour"] == (0, list(COLOURS.values())) and how["startup"][1][0] == "Desktop" and how["probe_flip"] == (1, ["none", "x", "y", "xy"])
     assert editor_of(1, ["12 %", "100 %"], False) == (1, 2) and editor_of(1, ["12 %", "100 %"]) is None  # the brightness cut to two steps: still no tap from the least to the most
     assert [editor_of(*light[n]) for n in ("on", "scheme", "bright", "bright_amount")] == [None, (1, ["classic", "height", "sure", "aim", "rainbow"]), (13, 20), (20, 41)] and editor_of(0, ["1.2"]) == (0, 1)
-    global FILE, IRON, RUN  # the file's writers: a setting put, changed, taken out; nothing left beside the file
-    IRON = RUN = "/nowhere/at/all"  # (the device's own calibration and what it says of one are not this check's)
+    global FILE, IRON, LEVEL, RUN  # the file's writers: a setting put, changed, taken out; nothing left beside the file
+    IRON = LEVEL = RUN = "/nowhere/at/all"  # (the device's own calibration and what it says of one are not this check's)
     import tempfile
     with tempfile.TemporaryDirectory() as folder:
         FILE = folder + "/desk"
@@ -1034,6 +1047,7 @@ def check():
         got["tap"](FIRST.index("Controls"), 1)
         toy = [r[0] for r in got["rows"]()]
         got["tap"](0, 1), got["rows"](), got["tap"](FIRST.index("Clicks"), 1)  # (a tap is on the rows as they were last asked for)
+        assert toy[-2] == "Level" and toy.index("Tilt turn") < toy.index("Level")  # (the level's measuring, after the tilt sensor's setting and before the ball's set-up)
         assert toy[0] == "< Back" and "Clicks" not in toy and toy[-1] in ("Ball set-up", "Roll the ball") and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]
         got["tap"](7, 1)
         assert read()["click_tap"] == "soft" and got["rows"]()[7][:2] == ("Probe tap", "Soft")
@@ -1045,7 +1059,7 @@ def check():
         # Magnets: what is done comes first, the zero and the holder at the very top, and what is set after it (2026-12-27)
         got["tap"](FIRST.index("Magnets"), 1)
         names = [r[0] for r in got["rows"]()]
-        assert names[:3] == ["< Back", "Re-zero", "Probe holder"] and names.index("Calibrate") < names.index("Learn strength") < names.index("Iron calibrate") < names.index("Magnet probe") and names[-1] == "Corners", names
+        assert names[:3] == ["< Back", "Re-zero", "Probe holder"] and names.index("Calibrate") < names.index("Learn strength") < names.index("Iron calibrate") < names.index("Magnet probe") and names[-2:] == ["Corners", "Compass in fit"], names
         assert "Forget iron" not in names and dict((r[0], r[1]) for r in got["rows"]())["Iron calibrate"] == "not yet"  # (none kept in the check's folder, and nothing running)
         got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == FIRST

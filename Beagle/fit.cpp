@@ -1388,6 +1388,45 @@ constexpr uint64_t EARTH_TURN_US = 2500000; // ...and for how long after that th
 constexpr float EARTH_SLOW_MM = 0.6f; // under a fit it is followed while the fitted magnet goes no more than this a round (60 mm a second): slower than a hand going somewhere, faster than what a turn of the thing makes a held probe seem to do
 constexpr uint64_t EARTH_STUCK_US = 1000000; // a magnet no fit explains for this long: see earth_round
 constexpr uint64_t EARTH_FIT_SETTLES_US = 400000; // under a fit it is followed once the fits have held this long (check_desk's magnet, put there in one round, was 2.4 mm too high a third of a second on while its first fits were followed)
+// ---- ...and the compass's word on it ("compass fit=1": Kevin, 2026-12-28, "optionally use the compass in the
+// magnetometer fit") ----
+// The tilt chip's compass (tilt.h) reads the earth's field at one place forty times finer than a sensor of the sixteen
+// does (0.5 uT a reading for their 19), and the calibration asked for by hand (desk/iron.py) knows how its axes lie
+// in the fit's: "compass map=" (nine numbers, rows) times the compass's reading with its own field off, a ball made
+// of it and squared (tilt_now.chip_earth: the CHIP's axes, uT, which no turn of the picture changes) is the earth's
+// field in the fit's frame, mT, as a middling sensor of the sixteen reads it. "compass size=FIELD RMS": that ball's
+// radius, and what the calibration's readings lay off it, uT.
+// What is taken from it is the CHANGE between two of its readings (it gives one every eighth round: 80 ms), never the
+// field itself: the zeros move, and with them what earth_now is counted from. And only where that change is the
+// earth's:
+//   - both readings ON ITS BALL (within 6 uT of FIELD, or four times RMS): a probe near the chip, or lying in its
+//     holder, takes it off, and then it says nothing;
+//   - the thing TURNING (earth_round's own windows, by the rate of turn): a compass that changes with the thing still
+//     is a magnet on its way. (A window opens some rounds into a turn: what the compass changed by in the quarter of
+//     a second before it does is the turn's beginning, and is taken with it);
+//   - NO PROBE IN USE over the glass (a fit of one that does not lie in its holder): there what the fit leaves over
+//     is the only word, as before;
+//   - no gap in its readings (a zero of them all being taken, the following switched off): the first after one is
+//     held against nothing.
+// Its word then TAKES THE PLACE of what the rule in earth_round followed of that same change since the reading it is
+// held against (the sixteen saw the change too, a round at a time, and their middle one has been followed
+// meanwhile): of as much of that as lies along the compass's change and is no more than it, so the same change is
+// not taken twice, and what the rule has put right beyond it stands (the compass's gains are not the sixteen's:
+// 2 to 13 % apart on Kevin's, 2026-12-28). The rule itself is as it was, and goes on correcting.
+// A change under COMPASS_LEAST_MT is left to grow (two readings' own noise is 0.7 uT: taken each time, that would be
+// a walk). No more than EARTH_MOST_MT an axis in all, as the rule; but not the rule's EARTH_STEP_MT a round, which
+// eases in a guess: this is a measurement, and a hand's fastest turn (300 degrees a second) is 0.02 mT between two
+// of its readings.
+// ITS AGE: a reading is used in the round it is read (tilt.h reads it in that round), with the sixteen's of the same
+// round; in the seven rounds between two of them the rule follows as it always did. So nothing is turned forward by
+// the rate of turn (which would need the picture's turn undone to be in the chip's axes, and the chip's own rate at
+// rest known): check_tmag has what the rounds between cost.
+// Off as it comes ("compass fit=0"): none of this runs, and every round is as it was.
+std::atomic<int> COMPASS_FIT{0};
+std::atomic<float> COMPASS_MAP[9] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f}, COMPASS_SIZE{0.0f}, COMPASS_RMS{0.0f};
+constexpr float COMPASS_LEAST_MT = 0.0015f;
+constexpr uint64_t COMPASS_GAP_US = 250000; // its readings come 80 ms apart: one after this long is held against nothing; and a change with the thing still waits no longer than this for a turn's window
+std::atomic<uint64_t> compass_said_at{0};   // the fit's clock when its word last moved earth_now (0: never). For the status line
 void earth_round(bool lies) { // after the locator's round. lies: the probe is in its holder
   static Vec3 beyond[tmag::N], model[tmag::N]; // each sensor's reading beyond its zero and the fitted magnet, smoothed; the fitted magnet's field at it, as last fitted
   static bool begun;
@@ -1493,6 +1532,42 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
     axis[0][count] = beyond[n].x, axis[1][count] = beyond[n].y, axis[2][count] = beyond[n].z, count++;
   }
   begun = true;
+  // The compass's word (above: "compass fit=1"), in the round it gives a reading.
+  static unsigned compass_seen;   // how many readings it had given when last looked at
+  static Vec3 compass_was;        // the reading the next one is held against: the fit's frame, mT
+  static bool compass_on;         // ...and every one since lay on its ball
+  static uint64_t compass_at, compass_was_at; // when its last reading was looked at; when compass_was was taken
+  static float since[3];          // what the rule below has stepped by since compass_was
+  if (!COMPASS_FIT) compass_on = false, since[0] = since[1] = since[2] = 0;
+  else if (const unsigned given = tilt_now.fields; given != compass_seen) {
+    compass_seen = given;
+    const float b[3] = {tilt_now.chip_earth[0], tilt_now.chip_earth[1], tilt_now.chip_earth[2]}, field = COMPASS_SIZE;
+    const bool on = chip && (has & 2) && !(has & 4) && field > 0 && fabsf(sqrtf(b[0] * b[0] + b[1] * b[1] + b[2] * b[2]) - field) <= fmaxf(6.0f, 4 * COMPASS_RMS);
+    float is[3];
+    tilt::through(COMPASS_MAP, b, is);
+    const float word[3] = {is[0] - compass_was.x, is[1] - compass_was.y, is[2] - compass_was.z}, size2 = word[0] * word[0] + word[1] * word[1] + word[2] * word[2];
+    const bool enough = size2 >= COMPASS_LEAST_MT * COMPASS_LEAST_MT;
+    bool take = true; // this reading is the one the next is held against
+    if (!(on && compass_on && t - compass_at < COMPASS_GAP_US) || (fitted && !lies)) {} // off its ball, or after a gap, or a probe in use over the glass: it says nothing
+    else if (turning) {
+      if (enough) {
+        // (of what the rule followed since: as much as lies along this change, and no more than it, is this change seen twice)
+        const float twice = fminf(1.0f, fmaxf(0.0f, (since[0] * word[0] + since[1] * word[1] + since[2] * word[2]) / size2));
+        float *const now[3] = {&earth_now.x, &earth_now.y, &earth_now.z};
+        float moved[3];
+        for (int a = 0; a < 3; a++) {
+          const float to = fminf(EARTH_MOST_MT, fmaxf(-EARTH_MOST_MT, *now[a] + word[a] * (1 - twice)));
+          moved[a] = to - *now[a], *now[a] = to;
+          for (int k = 0; k < count; k++) axis[a][k] -= moved[a]; // (this round's, which the rule below is about to look at)
+        }
+        for (int n = 0; n < tmag::N; n++) beyond[n] = {beyond[n].x - moved[0], beyond[n].y - moved[1], beyond[n].z - moved[2]}; // (the next readings come with that much less)
+        unsure = true; // (followed with no fit of the probe in use to go by: the first one looks at it, as with the rule's own)
+        compass_said_at = t ? t : 1;
+      } else take = false; // (too small to tell from its own noise: left to grow)
+    } else if (enough && t - compass_was_at < COMPASS_GAP_US) take = false; // changed with the thing still: held, for a turn's window opens some rounds into the turn (3 degrees of it, and the rate of turn is read every fourth round). No window in a quarter of a second: it was a magnet on its way
+    if (take) compass_was = {is[0], is[1], is[2]}, compass_was_at = t, since[0] = since[1] = since[2] = 0;
+    compass_on = on, compass_at = t;
+  }
   if (count < tmag::N / 2) return; // (too few read this round for a middle one to mean anything)
   float alike[3];
   for (int a = 0; a < 3; a++) std::sort(axis[a], axis[a] + count), alike[a] = (axis[a][(count - 1) / 2] + axis[a][count / 2]) / 2;
@@ -1526,6 +1601,7 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
   for (int a = 0; a < 3; a++) {
     const float to = fminf(EARTH_MOST_MT, fmaxf(-EARTH_MOST_MT, *now[a] + fminf(EARTH_STEP_MT, fmaxf(-EARTH_STEP_MT, pace * alike[a]))));
     step[a] = to - *now[a], *now[a] = to;
+    since[a] += step[a]; // (for the compass's next word: above)
   }
   for (int n = 0; n < tmag::N; n++) beyond[n] = {beyond[n].x - step[0], beyond[n].y - step[1], beyond[n].z - step[2]}; // (the next readings come with that much less)
 }
@@ -1794,6 +1870,16 @@ void fit_say(const char *line) {
   else if (sscanf(line, "floor=%f", &v) == 1 && v >= 0) FLOOR_MM = v;
   else if (sscanf(line, "log %f", &v) == 1 && v >= 0) log_rounds = (int)v;
   else if (sscanf(line, "tilt=%f", &v) == 1 && v >= 0 && v <= 7) tilt_now.turn = (int)v; // how the tilt sensor lies (tilt.h)
+  // What the calibrations found of the tilt chip, in its own axes (tilt.h's Now has what each is; desk/probe.py hands
+  // them over from the calibrations' files, every one each time: none kept is said as none)
+  else if (float m[9]; sscanf(line, "tilt zero=%f %f %f", &m[0], &m[1], &m[2]) == 3) for (int n = 0; n < 3; n++) tilt_now.zero[n] = m[n];
+  else if (float m[9]; sscanf(line, "tilt lean=%f %f %f %f %f %f %f %f %f", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &m[6], &m[7], &m[8]) == 9) for (int n = 0; n < 9; n++) tilt_now.lean[n] = m[n];
+  else if (float m[9]; sscanf(line, "compass own=%f %f %f", &m[0], &m[1], &m[2]) == 3) for (int n = 0; n < 3; n++) tilt_now.own[n] = m[n];
+  else if (float m[9]; sscanf(line, "compass ball=%f %f %f %f %f %f %f %f %f", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &m[6], &m[7], &m[8]) == 9) for (int n = 0; n < 9; n++) tilt_now.ball[n] = m[n];
+  // ...and the compass's word on the earth's field (above earth_round): whether it has one; how its axes lie in the fit's; its ball
+  else if (sscanf(line, "compass fit=%f", &v) == 1 && (v == 0 || v == 1)) COMPASS_FIT = (int)v;
+  else if (float m[9]; sscanf(line, "compass map=%f %f %f %f %f %f %f %f %f", &m[0], &m[1], &m[2], &m[3], &m[4], &m[5], &m[6], &m[7], &m[8]) == 9) for (int n = 0; n < 9; n++) COMPASS_MAP[n] = m[n];
+  else if (float m[9]; sscanf(line, "compass size=%f %f", &m[0], &m[1]) == 2 && m[0] >= 0 && m[1] >= 0) COMPASS_SIZE = m[0], COMPASS_RMS = m[1];
   else if (sscanf(line, "strength=%f", &v) == 1 && v >= 0) {
     PINNED = v; // (the sixteen: tmag_round pins it, or with 0 lets every fit say its own)
   }
@@ -1862,7 +1948,8 @@ void fit_track_list(FILE *to) {
 }
 TiltNow fit_tilt() {
   TiltNow t = {tilt_now.there, {tilt_now.down[0], tilt_now.down[1], tilt_now.down[2]}, tilt_now.shakes, "", {tilt_now.spin[0], tilt_now.spin[1], tilt_now.spin[2]},
-               {tilt_now.field[0], tilt_now.field[1], tilt_now.field[2]}, tilt_now.warm, tilt_now.has};
+               {tilt_now.field[0], tilt_now.field[1], tilt_now.field[2]}, tilt_now.warm, tilt_now.has, tilt_now.turn,
+               {tilt_now.chip_field[0], tilt_now.chip_field[1], tilt_now.chip_field[2]}, {tilt_now.chip_force[0], tilt_now.chip_force[1], tilt_now.chip_force[2]}};
   snprintf(t.chip, sizeof t.chip, "%s", tilt_now.name.load());
   return t;
 }
@@ -1899,7 +1986,9 @@ int fit_report(char *to, size_t cap) {
   // What all sensors read alike (earth_round), last on the line, in brackets, and whole or not at all: hubba.cpp's line
   // is 240 characters, a fitted magnet's is 195 of them, and half a bracket would not be dropped by Diagnostics.
   char earth[60] = "";
-  if (f.earth[0] != 0 || f.earth[1] != 0 || f.earth[2] != 0 || f.earth_follows) snprintf(earth, sizeof earth, " (earth %+.3f %+.3f %+.3f mT%s)", f.earth[0], f.earth[1], f.earth[2], f.earth_follows ? ", followed" : "");
+  const uint64_t said = compass_said_at, clock = fit_clock_us(); // (", compass": its word moved this within the last second. earth_round, "compass fit=1")
+  if (f.earth[0] != 0 || f.earth[1] != 0 || f.earth[2] != 0 || f.earth_follows)
+    snprintf(earth, sizeof earth, " (earth %+.3f %+.3f %+.3f mT%s%s)", f.earth[0], f.earth[1], f.earth[2], f.earth_follows ? ", followed" : "", said && clock >= said && clock - said < 1000000 ? ", compass" : "");
   if (*earth && len >= 0 && (size_t)len + strlen(earth) < room) memcpy(rest + len, earth, strlen(earth) + 1), len += (int)strlen(earth);
   return n + len;
 }

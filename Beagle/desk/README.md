@@ -196,7 +196,20 @@ of its axes reads of a known field (a gain told from a place, which a magnet ove
 compass chip lies against the array. Kept in the home folder: `.guyghtos-compass` (which
 [motion.py](motion.py) reads: the compass is right from then on, and its page no longer sets itself),
 `.guyghtos-iron` (all of it), `iron-calibration.txt` (the same for a reader), and the recording itself
-(`hubba-iron-tmag.log`, `hubba-iron-motion.log`). **The fit takes none of it up yet.** Forget iron undoes it.
+(`hubba-iron-tmag.log`, `hubba-iron-motion.log`). Forget iron undoes it.
+
+**All of the tilt chip's kept numbers are in the CHIP's own axes** (2026-12-28), not the picture's: Auto rotate turns
+the picture half round, the `motion` file's `down`, `spin` and `field` with it, and a number kept in those axes is
+then the other way about (it happened twice in Kevin's first Iron calibrate, and the run was refused). So Hubba writes
+the chip's own readings beside them (`turn N`, `raw force`, `raw field`), the calibrations work from those, and the
+desktop hands what they found back to Hubba with the fit's levers ([probe.py](probe.py) `kept_levers`: `tilt zero=`,
+`tilt lean=`, `compass own=`, `compass ball=`), which takes it off every reading before it turns them into the
+picture's axes (`../tilt.h`). Three files in the home folder, each ending in a line `axes chip`: `.guyghtos-compass`
+(the Compass page's own sphere, or Iron calibrate's), `.guyghtos-iron`, and `.guyghtos-level` (**Level**, Settings →
+Controls: the force's zero error, measured with the thing lying face down, where its glass is flat on the table; a
+chip that leans, which Iron calibrate measures against the sixteen, is not taken for a zero error). **Compass in fit**
+(Settings → Magnets, off as it comes) hands the fit `compass fit=1`, `compass map=` and `compass size=`: the compass's
+word on how the earth's field has turned (`../fit.cpp`, earth_round).
 
 **The corners** count the probe as on the glass from 4 mm higher up than the rest of the picture
 (`probe_corner`, Settings → Magnets → Corners; `probe.py`): the way out of an app is the top line, and the

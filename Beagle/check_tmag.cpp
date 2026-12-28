@@ -382,6 +382,192 @@ static void zero_checks() {
   check(about < 250 && about_was < 250 && about <= about_was + 3 && strayed <= 120, line);
 }
 
+// ---- what the calibrations found of the tilt chip, handed over as levers (tilt.h's Now; fit.cpp's fit_say), and the
+// compass's word on the earth's field (fit.cpp: "compass fit=1"; Kevin, 2026-12-28: "optionally use the compass in
+// the magnetometer fit") ----
+// The chip here is the one made of software, read by tilt.h itself as Hubba's thread reads it: every fourth round, its
+// compass every eighth. A process a case, as the zeros' cases above.
+static int chip_levers_case() { // -> a bit a thing that is right
+  static FakeChip chip;
+  chip.nine = true;
+  chip.reads[0] = 1638, chip.reads[1] = -3277, chip.reads[2] = 14746; // the force: 0.1 -0.2 0.9 g, to a count
+  chip.turns[0] = 1310, chip.turns[1] = -2620, chip.turns[2] = 655;   // 10 -20 5 degrees a second
+  chip.fields[0] = 100, chip.fields[1] = -200, chip.fields[2] = 300;  // the compass: -35.625 17.8125 -53.4375 uT in the MPU's axes (tilt_checks)
+  tilt::Tilt tilt(chip, tilt_now);
+  const auto look = [&] {
+    for (int k = 0; k < 16; k++) tilt.look();
+    return fit_tilt();
+  };
+  const auto is = [](const float *a, const float *b, float sign = 1) { return fabsf(a[0] - sign * b[0]) < 2e-3f && fabsf(a[1] - sign * b[1]) < 2e-3f && fabsf(a[2] - sign * b[2]) < 2e-3f; };
+  const float g[3] = {1638 / 16384.0f, -3277 / 16384.0f, 14746 / 16384.0f}, w[3] = {10, -20, 5}, b[3] = {-35.625f, 17.8125f, -53.4375f};
+  float d[3], e[3];
+  int ok = 0;
+  TiltNow t = look(); // as it comes: what the chip reads, in the picture's axes as before; and the same in its own, raw
+  tilt::to_picture(g, 4, d), tilt::to_picture(b, 4, e);
+  ok |= (t.turn == 4 && is(t.down, d) && is(t.field, e, -1) && is(t.chip_force, g) && is(t.chip_field, b)) << 0;
+  fit_say("tilt zero=0.1 -0.2 -0.1"), t = look(); // the force's zero error comes off the force
+  const float g2[3] = {g[0] - 0.1f, g[1] + 0.2f, g[2] + 0.1f};
+  tilt::to_picture(g2, 4, d);
+  ok |= (is(t.down, d) && is(t.chip_force, g)) << 1;
+  fit_say("tilt lean=0 -1 0 1 0 0 0 0 1"), t = look(); // the lean (here a quarter turn about z: x is -y, y is x) turns the force, the rate of turn and the field alike
+  const float g3[3] = {-g2[1], g2[0], g2[2]}, w3[3] = {-w[1], w[0], w[2]}, b3[3] = {-b[1], b[0], b[2]};
+  tilt::to_picture(g3, 4, d), tilt::to_picture(w3, 4, e);
+  bool leans = is(t.down, d) && is(t.spin, e, -1);
+  tilt::to_picture(b3, 4, e);
+  ok |= (leans && is(t.field, e, -1)) << 2;
+  fit_say("compass own=4.375 -2.1875 6.5625"), fit_say("compass ball=2 0 0 0 1 0 0 0 0.5"), t = look(); // the compass: less its own field, through its matrix, then the lean
+  const float b4[3] = {-20, 2 * (b[0] - 4.375f), 0.5f * (b[2] - 6.5625f)}; // (the matrix makes -80 20 -30 of it; the lean -20 -80 -30)
+  tilt::to_picture(b4, 4, e);
+  ok |= (is(t.field, e, -1) && is(t.chip_field, b) && is(t.chip_force, g)) << 3;
+  fit_say("tilt=6"), t = look(); // the picture turned half round: `turn` says so, what is in the picture's axes turns, what is in the chip's does not
+  tilt::to_picture(g3, 6, d), tilt::to_picture(b4, 6, e);
+  ok |= (t.turn == 6 && is(t.down, d) && is(t.field, e, -1) && is(t.chip_field, b) && is(t.chip_force, g) && fabsf(tilt_now.chip_earth[0] + 20) < 2e-3f && fabsf(tilt_now.chip_earth[1] + 80) < 2e-3f && fabsf(tilt_now.chip_earth[2] + 30) < 2e-3f) << 4;
+  return ok;
+}
+// What the compass reads is the case's earth's field through a map the check knows: the fit's x is the chip's -y, its
+// y the chip's -x, its z the chip's, and 4 to 7 % more of each (as Kevin's came out, 2026-12-28), plus the chip's own
+// field there (his). So "compass map=" and "compass own=" are exact, to the compass's own steps of 0.18 uT.
+static Vec3 earth_began;       // the earth's field in the fit's frame as a case begins, mT: earth_is is what it has changed by since
+static float by_the_compass[3]; // a magnet's field at the compass and nowhere else to speak of, uT, the chip's axes
+static FitNow compass_rounds(tilt::Tilt &tilt, FakeChip &chip, int count, const float *at = nullptr, const float *moment = nullptr) {
+  FitNow f = fit_now();
+  for (int k = 0; k < count; k++) {
+    const Vec3 e = {earth_began.x + earth_is.x, earth_began.y + earth_is.y, earth_began.z + earth_is.z};
+    const float b[3] = {-e.y / 0.00104f + 3.8f + by_the_compass[0], -e.x / 0.00105f + 39.3f + by_the_compass[1], e.z / 0.00107f + 25.0f + by_the_compass[2]};
+    const float own[3] = {b[1], b[0], -b[2]}; // (the AK8963's own axes: tilt.h's field() has them the other way about)
+    for (int n = 0; n < 3; n++) chip.fields[n] = (int16_t)lroundf(own[n] / (1.1875f * 0.15f));
+    tilt.look(); // (as run_tmag: the chip is looked at before the round goes into the fit)
+    f = rounds(1, at, moment);
+  }
+  return f;
+}
+// What comes back: cases 0, 1, 4, how far off the pointer is over the second half of the wand's first second over
+// the glass's middle, on average, tenths of a mm (255: a round of it had no pointer); the same cases and ten more (10,
+// 11), how many rounds of that second pass before the pointer is within 5 mm of the wand (100: none); cases 2, 3, 5, 6,
+// how far the earth's term is from what it should be, at its worst, tenths of a microtesla; case 7, the status's words.
+static int compass_case(int which, bool with) {
+  const float S = 18914, wand[3] = {S * 0.33f, S * 0.33f, S * 0.884f}, middle[3] = {0, 0, 30}, edge[3] = {0, 110, 45}, d[3] = {0.42f, -0.30f, 0.857f}; // (d: the way zero_case's turns change the earth's field)
+  static FakeChip chip;
+  chip.nine = true;
+  tilt::Tilt tilt(chip, tilt_now);
+  noise_mt = 0.017f;
+  for (int n = 0; n < tmag::N; n++)
+    for (int a = 0; a < 3; a++) offset_of[n][a] = 0.05f * (float)((n * 7 + a * 3) % 11 - 5) / 5;
+  setenv("HUBBA_DOCK", "", 1);
+  // The earth's field is 0.048 mT in the fit's frame (45 to 46 uT of the compass's) before a turn of `by` and after it.
+  const float by = 0.05f, across = sqrtf(0.048f * 0.048f - by * by / 4);
+  earth_began = {-0.581f * across - by / 2 * d[0], -0.814f * across - by / 2 * d[1], -by / 2 * d[2]};
+  const auto s = [](float seconds) { return (int)lroundf(seconds * 100); };
+  const auto go = [&](int count, const float *at = nullptr) { return compass_rounds(tilt, chip, count, at, wand); };
+  const auto turned = [&](const float *at) { // the thing turned, in a third of a second, as zero_case's: the earth's field in the sensors (and in the compass) 0.05 mT another, the chip turning at 60 degrees a second meanwhile
+    earth_is = {d[0] * by, d[1] * by, d[2] * by}, chip.turns[0] = 60 * 131;
+    go(30, at), chip.turns[0] = 0;
+  };
+  const bool until = which >= 10; // (the rounds before the first pointer, not how far off it is)
+  if (until) which -= 10;
+  const auto first_fits = [&] { // the wand over the glass's middle from this round on, for a second
+    float sum = 0;
+    int before = 100, lost = 0;
+    for (int k = 0; k < 100; k++) {
+      const FitNow f = go(1, middle);
+      const float off = f.tracking ? sqrtf((f.x - middle[0]) * (f.x - middle[0]) + (f.y - middle[1]) * (f.y - middle[1]) + (f.z - middle[2]) * (f.z - middle[2])) : 999;
+      if (off < 5 && before == 100) before = k;
+      if (k >= 50) sum += fminf(25, off), lost += !f.tracking;
+    }
+    return until ? before : lost ? 255 : (int)fminf(249, lroundf(10 * sum / 50));
+  };
+  const auto astray = [](const FitNow &f) { return sqrtf((f.earth[0] - earth_is.x) * (f.earth[0] - earth_is.x) + (f.earth[1] - earth_is.y) * (f.earth[1] - earth_is.y) + (f.earth[2] - earth_is.z) * (f.earth[2] - earth_is.z)); };
+  replay_us = 1;
+  tmag_begin();
+  go(s(1.5f));
+  for (const char *lever : {"present=0.03", "smooth=0.12", "strength=18914", "compass own=3.8 39.3 25.0", "compass map=0 -0.00105 0 -0.00104 0 0 0 0 0.00107", "compass size=45.7 1.5"}) fit_say(lever);
+  if (with) fit_say("compass fit=1");
+  go(s(1));
+  int out = 255;
+  if (which == 0) go(s(1)), turned(nullptr), out = first_fits(); // turned with no wand, and the wand there at once
+  if (which == 1) { // turned while the wand hangs at the edge of reach (a magnet no fit explains: the rule waits a second and then goes a tenth as fast), 3 uT of it at the compass; then the wand over the middle at once
+    by_the_compass[0] = 2, by_the_compass[1] = -1, by_the_compass[2] = 2;
+    go(s(3), edge), turned(edge), by_the_compass[0] = by_the_compass[1] = by_the_compass[2] = 0, out = first_fits();
+  }
+  if (which == 2) { // a magnet on its way to the chip with the thing still: the compass goes 5 uT another in a second, on its ball throughout, and nothing turns; then back, and there again all at once
+    float most = 0;
+    for (int k = 0; k < 400; k++) {
+      const float share = k < 200 ? fminf(1, k / 100.0f) : k < 300 ? 0 : 1;
+      by_the_compass[0] = 4 * share, by_the_compass[1] = 3 * share, by_the_compass[2] = -2 * share;
+      most = fmaxf(most, astray(go(1)));
+    }
+    out = (int)fminf(249, lroundf(most * 10000));
+  }
+  if (which == 7) { // what the status line says of it, just after a turn: 1, the earth's words are there; 2, and say "compass"
+    char words[400];
+    go(s(1)), turned(nullptr), fit_report(words, sizeof words);
+    out = (strstr(words, " (earth ") ? 1 : 0) | (strstr(words, " mT, followed, compass)") ? 2 : 0);
+  }
+  if (which == 3) { // the compass off its ball (the probe in its holder beside it: 60 uT there): the thing turned, and as it goes on turning the probe shifts in its holder (15 uT more at the compass): how far out the earth's term is from then on
+    by_the_compass[0] = 60, go(s(1)), turned(nullptr), chip.turns[0] = 60 * 131, go(20), by_the_compass[0] = 75;
+    float most = 0;
+    for (int k = 0; k < 30; k++) most = fmaxf(most, astray(go(1)));
+    out = (int)fminf(249, lroundf(most * 10000));
+  }
+  if (which == 4) fit_say("tilt=6"), go(s(1)), turned(nullptr), out = first_fits();     // the picture turned half round a second before: case 0 again
+  if (which == 5 || which == 6) { // turned steadily, 100 degrees a second for a second (5) or 300 for a third of one (6), no wand: how far the earth's term is behind, at its worst from a tenth of a second in
+    const float rate = which == 5 ? 100 : 300, size = sqrtf(earth_began.x * earth_began.x + earth_began.y * earth_began.y + earth_began.z * earth_began.z);
+    const Vec3 u = {earth_began.x / size, earth_began.y / size, earth_began.z / size}, k1 = {u.y, -u.x, 0}; // (k1: across it, level)
+    const float n1 = sqrtf(k1.x * k1.x + k1.y * k1.y);
+    const Vec3 v = {k1.x / n1, k1.y / n1, 0}; // the field turns from u towards v
+    float most = 0;
+    chip.turns[0] = (int16_t)(rate * 131 > 32000 ? 32000 : rate * 131);
+    const int turning_rounds = (int)lroundf(100 * 100 / rate);
+    for (int k = 1; k <= turning_rounds; k++) {
+      const float angle = rate * 0.01f * k * 3.14159265f / 180;
+      earth_is = {size * (cosf(angle) * u.x + sinf(angle) * v.x) - earth_began.x, size * (cosf(angle) * u.y + sinf(angle) * v.y) - earth_began.y, size * (cosf(angle) * u.z + sinf(angle) * v.z) - earth_began.z};
+      const float off = astray(go(1));
+      if (k > 10) most = fmaxf(most, off);
+    }
+    out = (int)fminf(249, lroundf(most * 10000));
+  }
+  return out;
+}
+static void compass_checks() {
+  const auto run = [](int which, int with) { // (with < 0: the levers' case)
+    fflush(stdout);
+    const pid_t child = fork();
+    if (!child) {
+      if (!freopen("/dev/null", "w", stderr)) {}
+      _exit(with < 0 ? chip_levers_case() : compass_case(which, with));
+    }
+    int status = 0;
+    return waitpid(child, &status, 0) == child && WIFEXITED(status) ? WEXITSTATUS(status) : 255;
+  };
+  char line[600];
+  const int levers = run(0, -1);
+  snprintf(line, sizeof line, "what the calibrations found of the tilt chip, as levers in the chip's own axes: \"tilt zero=\" comes off the force, \"tilt lean=\" turns the force, the rate of turn and the field alike, \"compass own=\" and \"compass ball=\" make the field; "
+           "the chip's own readings and the picture's turn are told as they are whatever the levers, and \"tilt=6\" turns the picture's and not the chip's (right: %d of 5)", __builtin_popcount(levers));
+  check(levers == 31, line);
+  const auto mm = [](int tenths) { return std::to_string(tenths / 10) + "." + std::to_string(tenths % 10); };
+  const int at_once = run(0, 1), at_once_was = run(0, 0), edge = run(1, 1), edge_was = run(1, 0), still = run(2, 1), still_was = run(2, 0), off_ball = run(3, 1), off_ball_was = run(3, 0), half_round = run(4, 1), half_round_was = run(4, 0),
+            steady = run(5, 1), steady_was = run(5, 0), fast = run(6, 1), fast_was = run(6, 0), words = run(7, 1), words_was = run(7, 0), at_once_after = run(10, 1), at_once_after_was = run(10, 0), edge_after = run(11, 1), edge_after_was = run(11, 0);
+  const auto says = [&](int tenths) { return tenths >= 250 ? std::string("NO POINTER") : mm(tenths) + " mm off"; };
+  const auto after = [](int rounds) { return rounds >= 100 ? std::string("not within 5 mm of the wand in its first second") : "within 5 mm of the wand after " + std::to_string(rounds) + " rounds"; };
+  snprintf(line, sizeof line, "the compass's word (\"compass fit=1\"): the thing turned in the earth's field (0.05 mT) with no wand, and the wand over the glass's middle at once: the pointer is %s, and %s over the second half of its first second (without it, the rule alone as it comes: %s, %s)",
+           after(at_once_after).c_str(), says(at_once).c_str(), after(at_once_after_was).c_str(), says(at_once_was).c_str());
+  check(at_once <= at_once_was + 2 && at_once_after <= at_once_after_was + 2 && at_once <= 15, line);
+  snprintf(line, sizeof line, "...turned while the wand hangs at the edge of reach (a magnet no fit explains, 3 uT of it at the compass), then the wand over the middle at once: %s, %s (without: %s, %s)",
+           after(edge_after).c_str(), says(edge).c_str(), after(edge_after_was).c_str(), says(edge_was).c_str());
+  check(edge <= 15 && edge_after < 50 && edge_was >= 250, line);
+  snprintf(line, sizeof line, "a magnet on its way to the chip with the thing still (the compass 5 uT another in a second, and again all at once, nothing turning): none of it is taken for the earth's (the earth's term at most %s uT out, as without: %s)", mm(still).c_str(), mm(still_was).c_str());
+  check(still == still_was, line);
+  check(words == 3 && words_was == 1, "the status's earth words say \"followed, compass\" just after the compass's word moved them, and \"followed\" alone without it");
+  snprintf(line, sizeof line, "the compass off its ball (60 uT of the probe in its holder beside it) says nothing: the thing turned, and the probe shifting in its holder as it turns on (15 uT more at the compass), the earth's term is at most %s uT out, as without (%s)", mm(off_ball).c_str(), mm(off_ball_was).c_str());
+  check(off_ball == off_ball_was && off_ball <= 60, line);
+  snprintf(line, sizeof line, "the picture turned half round a second before (\"tilt=6\"): %s, for %s with it the first way: the compass's word is in the chip's axes (without it %s for %s: the rule's own windows, which the rate of turn opens in the picture's axes)",
+           says(half_round).c_str(), says(at_once).c_str(), says(half_round_was).c_str(), says(at_once_was).c_str());
+  check(abs(half_round - at_once) <= 2 && half_round <= 15, line);
+  snprintf(line, sizeof line, "the seven rounds between two of the compass's readings, the thing turning steadily with no wand: at 100 degrees a second the earth's term is at most %s uT behind (%.1f mm of a pointer at a hover; without the compass %s uT), at 300, %s uT (without: %s)",
+           mm(steady).c_str(), steady / 30.0f, mm(steady_was).c_str(), mm(fast).c_str(), mm(fast_was).c_str());
+  check(steady <= steady_was + 5 && fast <= fast_was + 5, line);
+}
+
 static void locator_checks() {
   char line[300];
   replay_us = 1;
@@ -777,6 +963,8 @@ int main() {
   else if (int status = 0; waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) failed++;
   printf("the zeros keeping themselves, on the check's own clock:\n");
   zero_checks();
+  printf("the tilt chip's calibrations as levers, and the compass's word on the earth's field:\n");
+  compass_checks();
 
   tilt_checks();
 

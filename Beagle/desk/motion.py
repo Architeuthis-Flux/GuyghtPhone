@@ -13,6 +13,10 @@ all in the picture's axes (x to its right, y down it, z out of the panel towards
                    (an MPU-9250 or 9255 only: the boards marked MPU-92/65)
     shakes N       shakes counted since Hubba began
     chip NAME      what answered, and where
+    turn N         how the chip lies as the picture is turned now (Settings' Tilt turn, half round with the picture)
+    raw force X Y Z   the force and the compass exactly as the chip reads them, in the CHIP's own axes, which no
+    raw field X Y Z   turn of the picture changes: what the calibrations work from (the lines above have what
+                      those found taken off already, by Hubba: ../tilt.h)
 
 No file: no chip answers. This app shows that too, and what to wire.
 
@@ -24,12 +28,19 @@ The pages, with their dots down the right as every list of more than a screen ha
               that is a magnet near the chip (the probe's swamps it), and the rose says so.
               IT SETS ITSELF: what the chip reads is the earth's field AND a field of the thing's own (the
               chip's zero, the steel and the magnets about it), which turns with the thing where the earth's
-              does not. Turned every way with this page showing, the readings lie on a sphere about that own
-              field: its middle is kept (TRIM, below) and taken off every reading from then on, here and for
-              every other reader of the file (read_motion). The page says CALIBRATED when it has done so.
+              does not. Turned every way with this page showing, the chip's readings (`raw field`) lie on a
+              sphere about that own field: its middle is kept (TRIM, below, in the chip's axes), the desktop
+              hands it to Hubba (probe.py's kept_levers), and Hubba takes it off every reading from then on,
+              for every reader of the file. The page says CALIBRATED when it has done so. It stands down
+              while a calibration asked for by hand is kept (iron.py: Settings, Magnets, Iron calibrate).
+              What is SHOWN is smoothed (calmed, below: a tremble is not followed, a turn is at once); what
+              is kept and what every other reader has is as it was read.
               (Kevin, 2026-12-28, the first chip on a desk with north drawn on it: the rose was 60 degrees
               out and said MAGNET NEAR with the probe away, the field 23 microtesla for the earth's 48.)
     Level     a bubble in a ring with the panel lying down; a horizon with it standing. The tilt in degrees.
+              The chip does not lie quite flat behind the panel and its force has a zero of its own: Settings,
+              Controls, Level measures that with the thing lying FACE DOWN, where its glass is flat on the table
+              (`--level`, below; Kevin, 2026-12-28: "if we place it face down we know the guyghtphone is flat").
     Turn      the three rates of turn as bars, each with the most it has reached.
     All       every number, as text.
 
@@ -45,6 +56,7 @@ sums rest on the axes ../tilt.h gives it, which no chip has confirmed. If the ro
 a quarter turn out, Settings, Controls, "Tilt turn" is the lever (how the chip lies behind the panel).
 
     python3 motion.py           DISPLAY; HUBBA_RUN for the file; -geometry WxH+X+Y as any X program
+    python3 motion.py --level   the level, measured face down (no window: Settings starts it and shows what it says)
     python3 motion.py --check   the sums and the file's reading, without a display
 """
 import math, os, re, select, sys, time
@@ -53,15 +65,18 @@ RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
 PAGES = ("Compass", "Level", "Turn", "All")
 RAINBOW = [0xED1C24, 0xEC008C, 0x92278F, 0x2E5BFF, 0x00AEEF, 0x00A651, 0x8DC63F, 0xFFF200, 0xF7941D, 0xF15A22]  # deskd.py's
 EARTH_UT = (25.0, 65.0)  # the earth's field is between these everywhere on it
-TRIM = os.environ.get("HUBBA_COMPASS") or os.path.expanduser("~/.guyghtos-compass")  # the compass's own field: "x y z" in microtesla, the file's axes (then the sphere's radius and how well it fitted, for a reader)
+TRIM = os.environ.get("HUBBA_COMPASS") or os.path.expanduser("~/.guyghtos-compass")  # the compass's own field: "x y z field rms" and perhaps nine of a matrix, microtesla, then a line "axes chip": the CHIP's axes (one without that line is of before 2026-12-28 noon, in the picture's, and is not used)
+LEVEL = os.environ.get("HUBBA_LEVEL") or os.path.expanduser("~/.guyghtos-level")  # the force's zero error: "x y z" in g, then "axes chip"
+IRON = os.environ.get("HUBBA_IRON") or os.path.expanduser("~/.guyghtos-iron")  # iron.py's: how the chip leans is in it
 CLOUD_S = 30.0           # the Compass page keeps this long of what the compass read, to find a sphere in
 STALE_S = 0.5            # a file older than this is a chip that has stopped answering
 DOT, PITCH, GUTTER = 5, 9, 8  # the pages' dots, as listapp.py's
 
 
 def read_motion(text):
-    """The file's text -> {"down": (x, y, z), "spin": ..., "field": ..., "warm": t, "shakes": n, "chip": name, "beyond": bool}:
-    what is there of it. A line it does not know, or one cut short, is passed over."""
+    """The file's text -> {"down": (x, y, z), "spin": ..., "field": ..., "warm": t, "shakes": n, "chip": name, "beyond": bool,
+    "turn": n, "raw": the compass as the chip reads it, "force": the force likewise}: what is there of it. A line it
+    does not know, or one cut short, is passed over."""
     out = {}
     for line in text.splitlines():
         name, _, rest = line.partition(" ")
@@ -73,9 +88,13 @@ def read_motion(text):
                     out[name] = values
                     if name == "field":
                         out["beyond"] = "beyond" in words[3:]
-                        own, ball = trim()
-                        less = tuple(v - o for v, o in zip(values, own))  # (as the chip read it; less the thing's own field; and through the matrix, where there is one)
-                        out["raw"], out["field"] = values, tuple(sum(row[k] * less[k] for k in range(3)) for row in ball) if ball else less
+            elif name == "raw":  # as the chip reads it, in its own axes: "force" or "field", then the three
+                words = rest.split()
+                values = tuple(float(v) for v in words[1:4])
+                if len(values) == 3 and words[0] in ("force", "field"):
+                    out["raw" if words[0] == "field" else "force"] = values
+            elif name == "turn":
+                out[name] = int(rest)
             elif name == "warm":
                 out[name] = float(rest)
             elif name == "shakes":
@@ -133,23 +152,46 @@ def compass_word(bearing):
     return ("N", "NE", "E", "SE", "S", "SW", "W", "NW")[int((bearing + 22.5) % 360 // 45)]
 
 
-_trim = [None, (0.0, 0.0, 0.0), None]  # the file's time when last read, the middle it held, its matrix
+_trim = [None, None]  # the compass's file: its time when last read, and what it held
 
 
 def trim():
-    """-> (the thing's own field at the compass, the matrix that makes a ball of what is left or None), from TRIM
-    (microtesla, the file's axes): 0 0 0 and None with no file, or one that does not say. The matrix is the
-    calibration's that is asked for by hand (iron.py: Settings, Magnets, Iron calibrate), the file's sixth number
-    to its fourteenth; a sphere found by the Compass page has none. Read again whenever the file is newer: an app
-    that is open has a new one at once."""
+    """What is kept of the compass, in the CHIP's axes -> (its own field, the matrix that makes a ball of what is
+    left or None), or None: nothing kept. The matrix is the calibration's that is asked for by hand (iron.py); a
+    sphere found by the Compass page has none. Read again whenever the file is newer."""
     try:
         at = os.stat(TRIM).st_mtime
         if at != _trim[0]:
-            got = [float(v) for v in open(TRIM).read().split()]
-            _trim[:] = [at, tuple(got[:3]) if len(got) >= 3 else (0.0, 0.0, 0.0), (got[5:8], got[8:11], got[11:14]) if len(got) >= 14 else None]
-    except (OSError, ValueError):
-        _trim[:] = [None, (0.0, 0.0, 0.0), None]
-    return _trim[1], _trim[2]
+            lines = open(TRIM).read().splitlines()
+            got = [float(v) for v in lines[0].split()] if len(lines) > 1 and lines[1].split() == ["axes", "chip"] else []
+            _trim[:] = [at, (tuple(got[:3]), (got[5:8], got[8:11], got[11:14]) if len(got) >= 14 else None) if len(got) >= 3 else None]
+    except (OSError, ValueError, IndexError):
+        _trim[:] = [None, None]
+    return _trim[1]
+
+
+def calmed(was, new, quick):
+    """A reading smoothed for SHOWING: as much of the way from the last shown to the new one as the two are apart,
+    an eighth of it at the least and all of it once they are `quick` apart. A tremble (the compass's 1 uT, a hand's)
+    is not followed; a turn is, at once. (Kevin, 2026-12-28: "add some smoothing on the compass".) The vector, not
+    the bearing: 359 and 1 are two degrees apart."""
+    if was is None:
+        return new
+    share = min(1.0, max(0.125, size(tuple(n - w for n, w in zip(new, was))) / quick))
+    return tuple(w + share * (n - w) for w, n in zip(was, new))
+
+
+def level_zero(force, lean=None):
+    """The force's zero error (g, the chip's axes) from what the chip reads with the thing lying FACE DOWN and
+    still, its glass flat on a level table: all that is not the one g straight through the panel. `lean`: how the
+    chip lies against the panel (iron.py's nine, rows: what the chip reads -> what it would read lying square), if
+    that is known: then a chip that leans is not taken for a zero error (the two look alike in this one pose, and are
+    opposite ways with the thing face up). Not known: all of it is the zero's.
+    ponytail: the table is taken to be level. A second reading with the thing turned half round, still face down,
+    would take the table's own slope out (the chip's part stays, the table's turns over)."""
+    lean = lean or [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    way = 1.0 if force[2] > 0 else -1.0  # which way the chip's z looks when the panel's back is up
+    return tuple(force[k] - way * lean[2][k] for k in range(3))  # (lying square it would read 0 0 way: as the chip lies, that is lean's third row)
 
 
 def thinned(points, size=4.0):
@@ -259,7 +301,10 @@ def check():
     import random, tempfile
     TRIM = os.path.join(tempfile.mkdtemp(), "compass")  # (none there yet: the readings as they are read)
     m = read_motion("down 0.010 -0.020 -0.990\nspin 1.5 -2 0\nwarm 31.2\nfield 20.0 0.0 -40.0 beyond\nshakes 3\nchip MPU-9250 at 0x68\nwhat is this\ndown 1 2\n")
-    assert m == {"down": (0.01, -0.02, -0.99), "spin": (1.5, -2.0, 0.0), "warm": 31.2, "field": (20.0, 0.0, -40.0), "raw": (20.0, 0.0, -40.0), "beyond": True, "shakes": 3, "chip": "MPU-9250 at 0x68"}, m
+    assert m == {"down": (0.01, -0.02, -0.99), "spin": (1.5, -2.0, 0.0), "warm": 31.2, "field": (20.0, 0.0, -40.0), "beyond": True, "shakes": 3, "chip": "MPU-9250 at 0x68"}, m
+    # the chip's own readings and how it lies, as a Hubba of 2026-12-28 and after writes them; what it does not know of them is passed over
+    m = read_motion("field 1 2 3\nturn 7\nraw force 0.0100 -0.0200 1.0300\nraw field 4.50 -6.00 7.25\nraw noise 1 2 3\nraw field 1 2\nturn x\n")
+    assert m == {"field": (1.0, 2.0, 3.0), "beyond": False, "turn": 7, "force": (0.01, -0.02, 1.03), "raw": (4.5, -6.0, 7.25)}, m
     assert read_motion("") == {} and read_motion("field 1 2 3\n")["beyond"] is False
     assert read_motion("down -0.13 2.00 0.67\nodd\n") == {"down": (-0.13, 2.0, 0.67), "odd": True} and "odd" not in m
     near = lambda a, b: abs((a - b + 180) % 360 - 180) < 1e-6
@@ -310,19 +355,35 @@ def check():
     assert max(abs(own_field(piled)[0][a] - fair[a]) for a in range(3)) < 0.5 and max(abs(unfair[a] - fair[a]) for a in range(3)) > 1.5, (own_field(piled)[0], fair, unfair)
     assert len(thinned([(0.1, 0.1, 0.1), (3.9, 3.9, 3.9), (4.1, 0.0, 0.0), (-0.1, 0.0, 0.0)])) == 3 and thinned([(1.0, 1.0, 1.0), (3.0, 3.0, 3.0)]) == [(2.0, 2.0, 2.0)]
     assert sphere([(1.0, 2.0, 3.0)] * 30) is None and sphere(turned(300, True)[:25]) is not None  # (a point is no sphere; a ring has one, which own_field does not believe)
-    # ...kept, and off every reading from then on; a new one is taken up by a reader that is open
-    assert trim() == ((0.0, 0.0, 0.0), None)
+    # ...kept, in the chip's axes; one of before those (no "axes chip") is not used; a new one is taken up by an app that is open
+    assert trim() is None
     open(TRIM, "w").write("7.0 21.0 30.0 48.0 1.0\n")
-    m = read_motion("field -8.0 0.0 -13.0\n")
-    assert m["raw"] == (-8.0, 0.0, -13.0) and m["field"] == (-15.0, -21.0, -43.0), m
-    assert near(heading(face_up, m["field"])[0], heading(face_up, (-15, -21, -43))[0]) and abs(heading(face_up, m["field"])[2] - size((15, 21, 43))) < 1e-9
-    open(TRIM, "w").write("nothing to read\n")
+    assert trim() is None
+    open(TRIM, "w").write("7.0 21.0 30.0 48.0 1.0\naxes chip\n")
     os.utime(TRIM, (1, 1))
-    assert trim() == ((0.0, 0.0, 0.0), None) and read_motion("field 1 2 3\n")["field"] == (1.0, 2.0, 3.0)
-    open(TRIM, "w").write("7 21 30 45.0 1.0  2 0 0  0 1 0.5  0 0.5 1\n")  # the calibration asked for by hand: a matrix after the middle (iron.py)
+    assert trim() == ((7.0, 21.0, 30.0), None)
+    open(TRIM, "w").write("7 21 30 45.0 1.0  2 0 0  0 1 0.5  0 0.5 1\naxes chip\n")  # the calibration asked for by hand: a matrix after the middle (iron.py)
     os.utime(TRIM, (2, 2))
-    m = read_motion("field 8 23 34\n")
-    assert m["raw"] == (8.0, 23.0, 34.0) and m["field"] == (2.0, 4.0, 5.0) and trim()[1] is not None, m
+    assert trim() == ((7.0, 21.0, 30.0), ([2.0, 0.0, 0.0], [0.0, 1.0, 0.5], [0.0, 0.5, 1.0]))
+    open(TRIM, "w").write("nothing to read\naxes chip\n")
+    os.utime(TRIM, (3, 3))
+    assert trim() is None
+    # what is shown, smoothed: a tremble about a reading is an eighth of itself; a turn is followed at once
+    shown = (20.0, 0.0, -40.0)
+    for k in range(40):
+        shown = calmed(shown, (20.0 + (1 if k % 2 else -1), 0.0, -40.0), 8.0)
+    assert abs(shown[0] - 20.0) < 0.2 and calmed(None, (1.0, 2.0, 3.0), 8.0) == (1.0, 2.0, 3.0)
+    assert calmed((20.0, 0.0, -40.0), (0.0, 20.0, -40.0), 8.0) == (0.0, 20.0, -40.0) and calmed((0.0, 0.0, -1.0), (0.0, 0.03, -1.0), 0.15) == (0.0, 0.006, -1.0)
+    # the level, face down: a chip that leans 3 degrees about its y and whose force reads 0.02 -0.01 too much. With the
+    # lean known (iron.py's) the zero error comes out alone; not known, all of it is taken for the zero's
+    lean = [[math.cos(math.radians(3)), 0.0, math.sin(math.radians(3))], [0.0, 1.0, 0.0], [-math.sin(math.radians(3)), 0.0, math.cos(math.radians(3))]]
+    reads = tuple(sum(lean[k][a] * (0.0, 0.0, 1.0)[k] for k in range(3)) + (0.02, -0.01, 0.0)[a] for a in range(3))  # (what lies square as 0 0 1, as the chip reads it: lean's other way; and its zero)
+    zero = level_zero(reads, lean)
+    assert max(abs(zero[a] - (0.02, -0.01, 0.0)[a]) for a in range(3)) < 1e-9, zero
+    square = tuple(sum(lean[a][k] * (reads[k] - zero[k]) for k in range(3)) for a in range(3))  # ...and Hubba's sum with the two (tilt.h): down is straight through the panel
+    assert max(abs(square[a] - (0.0, 0.0, 1.0)[a]) for a in range(3)) < 1e-9, square
+    assert max(abs(level_zero(reads)[a] - (0.02 - math.sin(math.radians(3)), -0.01, math.cos(math.radians(3)) - 1)[a]) for a in range(3)) < 1e-9
+    assert level_zero((0.01, 0.02, -0.98)) == (0.01, 0.02, -0.98 + 1.0)  # (a chip whose z looks the other way)
     print("motion.py: all of it passed")
 
 
@@ -348,6 +409,7 @@ def main():
     gc = win.create_gc(foreground=0xFFFFFF, background=0, font=mid, graphics_exposures=False)
     win.map()
     page, held, level, most, seen = 0, None, (0.0, 0.0), [0.0, 0.0, 0.0], None
+    calm = [None, None]  # the Compass page's field and down as last shown (calmed)
     cloud, looked, set_at = [], 0.0, 0.0  # the Compass page's: (when, what the compass read) of the last CLOUD_S; when a sphere was last looked for in them; when one was kept
     pix = [win.create_pixmap(W, H, screen.root_depth)]
 
@@ -420,7 +482,7 @@ def main():
                     text(mid, RAINBOW[0] if deg == 0 else 0xFFFFFF, cx + dx * 0.62, cy + dy * 0.62 + 4, "NESW"[deg // 90], True)
             line(RAINBOW[7], (cx, cy - radius - 5), (cx - 3, cy - radius - 1), (cx + 3, cy - radius - 1), (cx, cy - radius - 5))  # the mark the rose turns under
             text(big, 0xFFFFFF, cx, cy + radius + 20, "%03.0f %s" % (bearing % 360, compass_word(bearing)), True)
-            fresh, unset = set_at and time.monotonic() - set_at < 4, _trim[0] is None  # its own field just found and kept; none kept yet
+            fresh, unset = set_at and time.monotonic() - set_at < 4, trim() is None  # its own field just found and kept; none kept yet
             text(small, RAINBOW[5] if fresh else RAINBOW[7] if unset else RAINBOW[0] if doubt else 0xFFFFFF, cx, cy + radius + 30,
                  "CALIBRATED" if fresh else "NOT CALIBRATED" if unset else "MAGNET NEAR" if doubt else ("the top points" if lying(down) else "you look"), True)
             text(small, 0xFFFFFF, cx, H - 2, "turn it every way" if unset and not fresh else "%.0f uT  dip %.0f" % (strength, dip), True)
@@ -485,7 +547,7 @@ def main():
         now = time.monotonic()
         if PAGES[page] != "Compass" or held is not None:
             del cloud[:]  # (what was read before another page is not of this turning)
-        elif "raw" in r and not r.get("beyond") and _trim[2] is None:  # (not over a calibration asked for by hand: iron.py's holds until Settings forgets it)
+        elif "raw" in r and not r.get("beyond") and not (trim() and trim()[1]):  # (the chip's own readings; and not over a calibration asked for by hand: iron.py's holds until Settings forgets it)
             if not cloud or cloud[-1][1] != r["raw"]:
                 cloud.append((now, r["raw"]))
             while now - cloud[0][0] > CLOUD_S:
@@ -496,12 +558,17 @@ def main():
                 try:
                     if got:
                         with open(TRIM + ".new", "w") as f:
-                            f.write("%.2f %.2f %.2f %.1f %.1f\n" % (got[0] + got[1:]))
+                            f.write("%.2f %.2f %.2f %.1f %.1f\naxes chip\n" % (got[0] + got[1:]))
                         os.replace(TRIM + ".new", TRIM)
                         del cloud[:]
                         set_at = now
                 except OSError:
                     pass  # (nowhere to keep it: the rose is as it was)
+        if PAGES[page] == "Compass" and held is None and "field" in r and "down" in r:  # what the rose is drawn from, smoothed (calmed)
+            calm[:] = [calmed(calm[0], r["field"], 8.0), calmed(calm[1], r["down"], 0.15)]
+            r = dict(r, field=calm[0], down=calm[1])
+        else:
+            calm[:] = [None, None]  # (another page, or held: afresh)
         draw(r)
         win.copy_area(gc, pix[0], 0, 0, W, H, 0, 0)
 
@@ -541,9 +608,67 @@ def main():
                     most[:] = [0.0, 0.0, 0.0]
 
 
+def level_run():
+    """Settings, Controls, Level: after the Yes the thing is laid FACE DOWN on a level table (nobody can see the
+    panel then: a short click says it has begun to measure, a long one that it is done, two short that half a
+    minute passed and it never lay face down and still). Two seconds of the chip's own force (`raw force`), each
+    axis steady to a hundredth of a g, and what of that is not the one g through the panel is kept (LEVEL): the
+    desktop hands it to Hubba, and from then on down is down for every reader. What it is at is the one line of the
+    file `level` in the run folder, for the Settings row."""
+    import json
+
+    def says(words):
+        with open(RUN + "/level.new", "w") as f:
+            f.write(words + "\n")
+        os.replace(RUN + "/level.new", RUN + "/level")
+
+    def tell(lines):  # to Hubba: the `say` file, written whole
+        with open(RUN + "/say.new", "w") as f:
+            f.write(lines + "\n")
+        os.replace(RUN + "/say.new", RUN + "/say")
+
+    end, got, began = time.monotonic() + 30, [], False
+    while time.monotonic() < end:
+        try:
+            r = read_motion(open(RUN + "/motion").read()) if time.time() - os.stat(RUN + "/motion").st_mtime < STALE_S else {}
+        except OSError:
+            r = {}
+        if "force" not in r:
+            says("no chip" if "down" not in r else "old hubba")  # (a Hubba of before 2026-12-28 has no `raw force` line)
+            return tell("click 8 70 8")
+        if r["down"][2] > 0.9 * size(r["down"]):  # face down
+            got.append((time.monotonic(), r["force"]))
+            got = [g for g in got if time.monotonic() - g[0] <= 2.0]
+            steady = len(got) >= 30 and all(max(g[1][a] for g in got) - min(g[1][a] for g in got) < 0.03 for a in range(3))
+            if steady and got[-1][0] - got[0][0] > 1.8:
+                mean = tuple(sum(g[1][a] for g in got) / len(got) for a in range(3))
+                try:
+                    lean = json.load(open(IRON)).get("lean")
+                except (OSError, ValueError):
+                    lean = None
+                zero = level_zero(mean, lean)
+                with open(LEVEL + ".new", "w") as f:
+                    f.write("%.4f %.4f %.4f\naxes chip\n" % zero)
+                os.replace(LEVEL + ".new", LEVEL)
+                says("done")
+                return tell("click 70")
+            if not began:
+                began = True
+                tell("click 8")
+            says("hold still")
+        else:
+            got, began = [], False
+            says("face down %d" % max(0, round(end - time.monotonic())))
+        time.sleep(0.04)
+    says("not still")
+    tell("click 8 70 8")
+
+
 if __name__ == "__main__":
     if "--check" in sys.argv:
         check()
+    elif "--level" in sys.argv:
+        level_run()
     else:
         try:
             main()

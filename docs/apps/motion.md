@@ -5,7 +5,8 @@ Everything the motion sensor says, a page a kind.
 - Four pages: Compass, Level, Turn and All.
 - Compass: a rose that turns under a mark at the top, with the bearing, the field's strength and its dip. It says MAGNET NEAR when a magnet, such as the wand's, swamps the earth's field.
 - The compass sets itself: with the Compass page showing and the wand well away, turn the device over every way for a quarter of a minute. It says CALIBRATED when it has found its own field, and keeps that.
-- Level: a bubble in a ring with the device lying down, a horizon with it standing, and the tilt in degrees.
+- The rose is smoothed: it does not follow a tremble, and follows a turn at once.
+- Level: a bubble in a ring with the device lying down, a horizon with it standing, and the tilt in degrees. Settings, Controls, Level sets what level is.
 - Turn: the three rates of turn as bars, each with the most it has reached.
 - All: every number, as text.
 - With no sensor answering, the page says so.

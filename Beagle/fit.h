@@ -120,5 +120,10 @@ struct TiltNow {
   // its warmth (degrees C). has: 1, a rate of turn and a warmth; 2, a compass too; 4, the compass beyond its range.
   float spin[3], field[3], warm;
   int has;
+  // How the chip lies, as the picture is turned now (the `tilt=` lever, 0 to 7: tilt.h); and its compass and its
+  // force exactly as the chip reads them, in ITS axes and before anything is taken off: what the calibrations
+  // work from (desk/iron.py, desk/motion.py), since the picture's axes turn with the picture.
+  int turn;
+  float chip_field[3], chip_force[3];
 };
 TiltNow fit_tilt();

@@ -5,8 +5,10 @@ and the compass"). Settings, Magnets, "Iron calibrate" starts it (`--run`); noth
 
 WHAT IT IS GIVEN: a minute of the thing turned every way with the probe FAR AWAY. All that changes at any sensor is
 then how the EARTH's field lies in the thing, and that is one field for all of them. Kept meanwhile:
-  - the compass (the tilt chip's: ../tilt.h), as Hubba writes it to the `motion` file, each new reading with this
-    program's steady clock;
+  - the compass (the tilt chip's: ../tilt.h) EXACTLY AS THE CHIP READS IT, in the chip's own axes (the `motion`
+    file's "raw field"), each new reading with this program's steady clock. Not the file's "field", which is in the
+    picture's axes: Auto rotate turns those half round with the picture, twice in Kevin's first minute, and the
+    compass's own 40 uT was then the other way about ("it says magnet near even though it isnt");
   - every reading of the sixteen (Hubba's own log, "fit log N": `tmag.log`, a row a round with the same clock).
 
 WHAT IT FINDS:
@@ -28,9 +30,13 @@ The compass's reading comes a little late (a round of Hubba's, its file, this pr
 whole recording, the one at which the sixteen follow the compass best.
 
 WHAT IS KEPT (all in the home folder; nothing of Hubba's data folder, nothing of the settings file):
-    ~/.guyghtos-compass     "cx cy cz field rms w11 .. w33": motion.py takes c off every reading and puts it
-                            through W (read_motion), and its Compass page no longer sets itself by a sphere
-    ~/.guyghtos-iron        all of it, JSON: for the fit to take up (NOT YET: fit.cpp reads none of it)
+    ~/.guyghtos-compass     "cx cy cz field rms w11 .. w33", then "axes chip": the desktop hands c and W to Hubba
+                            (probe.py's kept_levers), which takes c off every reading and puts it through W
+                            (../tilt.h); motion.py's Compass page no longer sets itself by a sphere
+    ~/.guyghtos-iron        all of it, JSON. Of it the desktop hands Hubba `lean` (how the chip lies against the
+                            panel: the force, the rate of turn and the field are all turned by it) and, where
+                            Settings' "Compass in fit" is on, `map` and `size` (the compass's word on the earth's
+                            field for the fit: ../fit.cpp's earth_round)
     ~/iron-calibration.txt  the same for a reader
     ~/hubba-iron-tmag.log, ~/hubba-iron-motion.log   the recording itself, to be solved again elsewhere
 
@@ -268,7 +274,8 @@ def read_tmag(path):
 
 
 def read_motion_log(path):
-    """This program's own recording of the `motion` file -> [(time, compass x y z as read, down x y z, spin x y z)]."""
+    """This program's own recording of the `motion` file -> [(time, the compass as the chip read it, the force
+    likewise, both in the chip's axes; the rate of turn)]."""
     out = []
     for line in open(path):
         w = line.split()
@@ -345,8 +352,7 @@ def solve(times, rows, motion):
         elif is_stray:
             spells.append([stamps[k], stamps[k]])
     spells = [[round(a - stamps[0], 1), round(b - stamps[0], 1)] for a, b in spells]
-    upright = [(u[0], -u[1], u[2]) for u in through]  # (the file's y is down the picture)
-    field = [tuple(v / 1000 for v in u) for u in upright]  # mT, as the sixteen read
+    field = [tuple(v / 1000 for v in u) for u in through]  # mT, as the sixteen read
     lag, clear = best_lag(times, rows, stamps, field, stray)
     sensors, _ = regress(times, rows, stamps, field, lag, 1, stray)
     have = [s for s in sensors if s]
@@ -355,14 +361,16 @@ def solve(times, rows, motion):
     common = [[sum(s[1][i][j] for s in have) / len(have) for j in range(3)] for i in range(3)]
     u, _ = polar(common)
     whole = nearest_whole(u)
-    small = mul(tr(whole), u)  # what is left of the turn once the axes are named: the array's field = whole . small . compass's
+    small = mul(tr(whole), u)  # what is left of the turn once the axes are named: the array's field = whole . small . compass's. THE CHIP'S LEAN: what it reads -> what it would read lying square
+    over = mul(common, tr(small))  # the compass made square (Hubba does: lean x ball x (reading - own)) -> the earth's field as an average sensor reads it
     turn = [math.degrees(math.atan2(small[2][1] - small[1][2], small[1][1] + small[2][2])),
             math.degrees(math.atan2(small[0][2] - small[2][0], small[0][0] + small[2][2])),
             math.degrees(math.atan2(small[1][0] - small[0][1], small[0][0] + small[1][1]))]
     return {"compass": {"offset": list(c), "matrix": w, "field": radius, "rms": rms, "axes": list(axes), "readings": len(new), "places": places, "aside": sum(stray), "aside_at": spells,
                         "shape": shape, "ball": as_ball, "ellipsoid": as_ellipsoid},
             "lag": lag, "lag_clear": clear, "rounds": len(times),
-            "common": common, "whole": whole, "mirror": det3(u) < 0, "turn": turn,
+            "common": common, "whole": whole, "mirror": det3(u) < 0, "turn": turn, "axes": "chip",
+            "lean": small, "map": [[v / 1000 for v in row] for row in over], "size": [radius, rms],  # (map: mT of the fit's frame for a uT of the squared compass)
             "sensors": [None if not s else {"zero": s[0], "matrix": s[1], "rms": s[2], "rounds": s[3],
                                             "gain": [math.sqrt(sum(x * x for x in s[1][a])) for a in range(3)]} for s in sensors]}, None
 
@@ -381,9 +389,9 @@ def report(r):
            "  (soft iron is the half-axes being unalike; the ellipsoid is taken only where it leaves a fifth less over than the ball)",
            "  the matrix the readings go through:"] + ["    %+.3f %+.3f %+.3f" % tuple(row) for row in c["matrix"]] + [
            "", "The sixteen against the compass (%d rounds, the compass %.0f ms late%s):" % (r["rounds"], 1000 * r["lag"], "" if r["lag_clear"] else ", NOT a clear lag"),
-           "  the array's axes are the compass's so%s:" % (", in a mirror" if r["mirror"] else "")] + ["    %+.0f %+.0f %+.0f" % tuple(row) for row in r["whole"]] + [
-           "  and beyond that the compass is turned against the array by",
-           "    %+.1f degrees about the picture's x, %+.1f about its y, %+.1f about the way out of the panel" % tuple(r["turn"]),
+           "  the array's axes are the chip's so%s:" % (", in a mirror" if r["mirror"] else "")] + ["    %+.0f %+.0f %+.0f" % tuple(row) for row in r["whole"]] + [
+           "  and beyond that the chip leans against the array by",
+           "    %+.1f degrees about its own x, %+.1f about its y, %+.1f about its z" % tuple(r["turn"]),
            "", "  each sensor: its zero with no earth in it (mT, the fit's axes), what each axis reads of the", "  earth's field (1.00: as the compass does), what is left over a reading (mT)"]
     for i, s in enumerate(r["sensors"]):
         out.append("  S%-2d silent" % (i + 1) if not s else "  S%-2d  zero %+.4f %+.4f %+.4f   reads %.2f %.2f %.2f   left %.4f" % ((i + 1,) + tuple(s["zero"]) + tuple(s["gain"]) + (s["rms"],)))
@@ -393,7 +401,7 @@ def report(r):
 def keep(r):
     c = r["compass"]
     for path, text in ((IRON, json.dumps(r, indent=1) + "\n"), (HOME + "/iron-calibration.txt", report(r)),
-                       (COMPASS, " ".join("%.3f" % v for v in list(c["offset"]) + [c["field"], c["rms"]] + [x for row in c["matrix"] for x in row]) + "\n")):
+                       (COMPASS, " ".join("%.3f" % v for v in list(c["offset"]) + [c["field"], c["rms"]] + [x for row in c["matrix"] for x in row]) + "\naxes chip\n")):
         with open(path + ".new", "w") as f:
             f.write(text)
         os.replace(path + ".new", path)
@@ -408,7 +416,7 @@ def forget():
     try:
         words = open(COMPASS).read().split()[:5]
         with open(COMPASS + ".new", "w") as f:
-            f.write(" ".join(words) + "\n")
+            f.write(" ".join(words) + "\naxes chip\n")
         os.replace(COMPASS + ".new", COMPASS)
     except OSError:
         pass
@@ -452,9 +460,12 @@ def run():
                 text = ""
             if text != was:
                 was = text
-                got = {w[0]: w[1:4] for w in (line.split() for line in text.splitlines()) if len(w) >= 4}
-                if all(k in got for k in ("field", "down", "spin")) and "beyond" not in text:
-                    out.write("%.4f %s %s %s\n" % (at, " ".join(got["field"]), " ".join(got["down"]), " ".join(got["spin"])))
+                got = {" ".join(w[:-3]): w[-3:] for w in (line.split() for line in text.splitlines()) if len(w) >= 4}
+                if "raw field" not in got and "field" in got:  # a Hubba of before 2026-12-28: no reading in the chip's own axes
+                    says("old hubba")
+                    return tell("click 8 70 8")
+                if all(k in got for k in ("raw field", "raw force", "spin")) and "beyond" not in text:
+                    out.write("%.4f %s %s %s\n" % (at, " ".join(got["raw field"]), " ".join(got["raw force"]), " ".join(got["spin"])))
             says("turn %d" % max(0, round(end - 1.5 - time.monotonic())))
             time.sleep(0.015)
     says("working")
@@ -500,7 +511,7 @@ def made_up(rnd, seconds, start=100.0, soft=None):
     earth = (22.0, 5.0, -39.0)
     soft = soft or [[0.87, 0.03, 0.0], [0.03, 1.0, 0.01], [0.0, 0.01, 1.02]]
     own, late, chip = (7.0, -21.0, 30.0), 0.07, turn_z(10)
-    mirror = [[0.0, -1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]  # the fit's axes of the picture's (upright): a mirror
+    mirror = [[0.0, -1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]]  # the fit's axes of the chip's, lying square: a mirror
     zeros = [tuple(rnd.uniform(-0.2, 0.2) for _ in range(3)) for _ in TURN]
     gains = [tuple(rnd.uniform(0.8, 1.5) for _ in range(3)) for _ in TURN]
     skew = [turn_z(rnd.uniform(-6, 6)) for _ in TURN]
@@ -515,7 +526,7 @@ def made_up(rnd, seconds, start=100.0, soft=None):
         t += dt
     rounds, compass = [], []
     for k, (t, m) in enumerate(poses):
-        b = apply(tr(m), earth)  # the earth's field in the thing's (the picture's upright) axes
+        b = apply(tr(m), earth)  # the earth's field in the thing's axes (the chip's, were it lying square)
         in_fit = apply(mirror, b)
         row = []
         for i, turn in enumerate(TURN):
@@ -528,7 +539,7 @@ def made_up(rnd, seconds, start=100.0, soft=None):
         rounds.append((start + t, row))
         if k % 8 == 0:  # the compass: every eighth round
             up = apply(soft, apply(chip, b))
-            compass.append((start + t + late, (own[0] + up[0] + rnd.gauss(0, 0.5), -(own[1] + up[1] + rnd.gauss(0, 0.5)), own[2] + up[2] + rnd.gauss(0, 0.5))))  # (the file's y is down)
+            compass.append((start + t + late, tuple(own[a] + up[a] + rnd.gauss(0, 0.5) for a in range(3))))  # (as the chip reads it: its own axes)
     return {"earth": earth, "soft": soft, "own": own, "late": late, "mirror": mirror, "zeros": zeros, "gains": gains}, rounds, compass
 
 
@@ -558,12 +569,15 @@ def check():
     got, why = solve(times, fit_rows, motion)
     assert got, why
     c = got["compass"]
-    assert max(abs(c["offset"][a] - (7.0, 21.0, 30.0)[a]) for a in range(3)) < 0.6, c["offset"]  # (y as the file has it: down)
+    assert max(abs(c["offset"][a] - (7.0, -21.0, 30.0)[a]) for a in range(3)) < 0.6, c["offset"]
     assert c["shape"] == "ellipsoid" and c["ball"]["rms"] > 2 * c["rms"], (c["shape"], c["ball"], c["rms"])  # (13 % short one way: no ball)
     assert abs(c["field"] - 45.3 * det3(soft) ** (1 / 3)) < 0.6 and c["rms"] < 1.0, (c["field"], c["rms"])
     assert abs(c["axes"][0] / c["axes"][2] - 0.87 / 1.02) < 0.03, c["axes"]
     assert abs(got["lag"] - late) < 0.02 and got["lag_clear"], got["lag"]
     assert got["mirror"] and got["whole"] == mirror, got["whole"]
+    lean_is = [[math.cos(math.radians(10)), math.sin(math.radians(10)), 0.0], [-math.sin(math.radians(10)), math.cos(math.radians(10)), 0.0], [0.0, 0.0, 1.0]]  # (the chip lies 10 degrees round: what it reads, turned back by as much, is what it would read square)
+    assert max(abs(got["lean"][i][j] - lean_is[i][j]) for i in range(3) for j in range(3)) < 0.03 and got["axes"] == "chip" and nearest_whole(got["map"]) == mirror, (got["lean"], got["map"])
+    assert abs(got["size"][0] - c["field"]) < 1e-9 and 0.0009 < abs(got["map"][0][1]) < 0.0014  # (a mT of the fit's frame for a uT of the compass's: a thousandth, by the sensors' gains)
     assert abs(got["turn"][2] + 10) < 1.5 and abs(got["turn"][0]) < 1.5 and abs(got["turn"][1]) < 1.5, got["turn"]  # (the compass's field is turned 10 degrees: the array's is that much the other way against it)
     scale = c["field"] / math.sqrt(sum(v * v for v in earth))  # (the compass's ball is the earth's field through its own gains: what the sixteen are measured in)
     for i, s in enumerate(got["sensors"]):
@@ -590,10 +604,10 @@ def check():
     # iron): taken as a ball, its middle right, and never "magnet near"
     truth, rounds, compass = made_up(rnd, 40.0, soft=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
     first = compass[0][1]
-    lain = [(compass[-1][0] + 0.08 * (k + 1), tuple(7.0 * (a == 0) + 21.0 * (a == 1) + 30.0 * (a == 2) + (first[a] - (7.0, 21.0, 30.0)[a]) * (1 + 4 / 45) + rnd.gauss(0, 0.5) for a in range(3))) for k in range(3000)]
+    lain = [(compass[-1][0] + 0.08 * (k + 1), tuple((7.0, -21.0, 30.0)[a] + (first[a] - (7.0, -21.0, 30.0)[a]) * (1 + 4 / 45) + rnd.gauss(0, 0.5) for a in range(3))) for k in range(3000)]
     got, why = solve([t for t, _ in rounds], [[v for i in range(len(TURN)) for v in to_fit(row[3 * i], row[3 * i + 1], row[3 * i + 2], TURN[i])] for _, row in rounds],
                      [(t, raw, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0)) for t, raw in compass + lain])
-    assert got and got["compass"]["shape"] == "ball" and max(abs(got["compass"]["offset"][a] - (7.0, 21.0, 30.0)[a]) for a in range(3)) < 0.6, (why, got and got["compass"])
+    assert got and got["compass"]["shape"] == "ball" and max(abs(got["compass"]["offset"][a] - (7.0, -21.0, 30.0)[a]) for a in range(3)) < 0.6, (why, got and got["compass"])
     print("iron.py: all of it passed")
 
 

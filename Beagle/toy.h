@@ -375,6 +375,11 @@ static void poll(uint64_t now) {
     if (tilt.has & 1) m += snprintf(text + m, sizeof text - m, "spin %.2f %.2f %.2f\nwarm %.1f\n", tilt.spin[0], tilt.spin[1], tilt.spin[2], tilt.warm);
     if (tilt.has & 2) m += snprintf(text + m, sizeof text - m, "field %.1f %.1f %.1f%s\n", tilt.field[0], tilt.field[1], tilt.field[2], tilt.has & 4 ? " beyond" : "");
     if (tilt.has & 8) m += snprintf(text + m, sizeof text - m, "odd\n"); // it reads nothing like a thing at rest: not to be believed (tilt.h, Shaken)
+    // ...and for the calibrations (desk/iron.py, desk/motion.py), in the CHIP's own axes, which no turn of the picture
+    // changes: how the chip lies as the picture is turned now, and its force and its compass exactly as it reads them
+    // (the lines above have the calibrations' findings taken off; these never)
+    m += snprintf(text + m, sizeof text - m, "turn %d\nraw force %.4f %.4f %.4f\n", tilt.turn, tilt.chip_force[0], tilt.chip_force[1], tilt.chip_force[2]);
+    if (tilt.has & 2) m += snprintf(text + m, sizeof text - m, "raw field %.2f %.2f %.2f\n", tilt.chip_field[0], tilt.chip_field[1], tilt.chip_field[2]);
     write_whole(motion_file, text);
   } else if (!tilt.there && tilting) unlink(tilt_file.c_str()), unlink(motion_file.c_str()), tilting = false;
   // the table, four times a second, when it says something new

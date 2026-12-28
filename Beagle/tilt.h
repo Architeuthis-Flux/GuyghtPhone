@@ -221,10 +221,30 @@ struct Now {
   // seconds (Shaken::odd: a broken part, or one with no proper supply).
   std::atomic<float> spin[3] = {0.0f, 0.0f, 0.0f}, field[3] = {0.0f, 0.0f, 0.0f}, warm{0.0f};
   std::atomic<int> has{0};
+  // What the calibrations found of the chip itself (desk/iron.py, desk/motion.py; handed over as levers: fit.cpp's
+  // fit_say), all in the CHIP's own axes. (Not the picture's: Auto rotate turns those half round with the picture,
+  // and a number kept in them is then the other way about. 2026-12-28, Kevin's first Iron calibrate: the picture
+  // turned twice in his minute, the compass's own 40 uT with it, and the run said "magnet near".)
+  //   own, ball   the compass: its own field (microtesla), and the matrix that makes a ball of what is left
+  //   zero        the force: what it reads that is no force (g)
+  //   lean        how the chip lies against the panel beyond its quarter turns: a small turn, the same for the
+  //               force, the rate of turn and the field (rows; what the chip reads -> what it would read square)
+  // As they start: none of it, and every reading as it is read.
+  std::atomic<float> own[3] = {0.0f, 0.0f, 0.0f}, ball[9] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+  std::atomic<float> zero[3] = {0.0f, 0.0f, 0.0f}, lean[9] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+  // ...the compass and the force exactly as the chip reads them, before any of that (for those calibrations); the
+  // compass with all of it done, still in the chip's axes (for the fit, which has a frame of its own: earth_round);
+  // and how many readings the compass has given (one more: a new one).
+  std::atomic<float> chip_field[3] = {0.0f, 0.0f, 0.0f}, chip_force[3] = {0.0f, 0.0f, 0.0f}, chip_earth[3] = {0.0f, 0.0f, 0.0f};
+  std::atomic<unsigned> fields{0};
   std::atomic<const char *> name{"no chip answers"};
 };
 
 // A look, to be called every round of the TMAGs: every fourth one reads the chip; with none there, one look a second for it.
+inline void through(const std::atomic<float> m[9], const float v[3], float out[3]) { // a kept matrix (rows) times a reading
+  for (int n = 0; n < 3; n++) out[n] = m[3 * n] * v[0] + m[3 * n + 1] * v[1] + m[3 * n + 2] * v[2];
+}
+
 struct Tilt {
   Sensor sensor;
   Shaken shaken;
@@ -239,21 +259,27 @@ struct Tilt {
       if (!sensor.find()) return now.there = false, now.name = "no chip answers", void();
       now.name = sensor.name; // (the sensor's own words, which stay where they are)
     }
-    float g[3], spin[3] = {}, warm = 0, down[3], turned[3];
+    float g[3], spin[3] = {}, warm = 0, down[3], turned[3], less[3], square[3];
     if (!sensor.read(g, spin, &warm)) return now.there = false, void();
-    to_picture(g, now.turn, down);
+    for (int n = 0; n < 3; n++) now.chip_force[n] = g[n], less[n] = g[n] - now.zero[n];
+    through(now.lean, less, square); // (the force less its zero error, as a chip lying square would read it)
+    to_picture(square, now.turn, down);
     for (int n = 0; n < 3; n++) now.down[n] = down[n];
     int has = sensor.spins ? 1 : 0;
     if (sensor.spins) { // (to_picture gives which way things fall, the other way from what is read: turned back for these two)
-      to_picture(spin, now.turn, turned), now.warm = warm;
+      through(now.lean, spin, square), to_picture(square, now.turn, turned), now.warm = warm;
       for (int n = 0; n < 3; n++) now.spin[n] = -turned[n];
     }
     if (sensor.compass) {
       has |= 2 | (now.has & 4);
       float ut[3];
       if (const int got = round % 8 ? 0 : sensor.field(ut)) { // (every other look: twelve a second, 2 ms each on these lines)
-        to_picture(ut, now.turn, turned), has = (has & ~4) | (got == 2 ? 4 : 0);
-        for (int n = 0; n < 3; n++) now.field[n] = -turned[n];
+        float round_one[3];
+        for (int n = 0; n < 3; n++) now.chip_field[n] = ut[n], less[n] = ut[n] - now.own[n];
+        through(now.ball, less, round_one), through(now.lean, round_one, square); // (less its own field, made a ball of, and square)
+        to_picture(square, now.turn, turned), has = (has & ~4) | (got == 2 ? 4 : 0);
+        for (int n = 0; n < 3; n++) now.field[n] = -turned[n], now.chip_earth[n] = square[n];
+        now.fields++;
       }
     }
     if (shaken.feed(g)) now.shakes++;

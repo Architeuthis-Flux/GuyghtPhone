@@ -42,7 +42,7 @@ from Xlib import X, XK, display, error
 from Xlib.ext import xtest
 
 from battery import LOW, Battery, low
-from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, spent, uses, yes_no, zero_hold
+from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, kept_levers, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, spent, uses, yes_no, zero_hold
 from buttons import any_held, held_long, read_controls
 
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
@@ -703,7 +703,7 @@ def hand_levers():
             s["glow_bright"] = "%g" % min(1.0, max(0.05, float(s["glow_bright"]) * float(s.get("light_dim", "0.2"))))
         except ValueError:
             s["glow_bright"] = "0.15"
-    whole(RUN + "/fit", levers(s, way["top"]))
+    whole(RUN + "/fit", levers(s, way["top"]) + kept_levers(s))  # (...and what the tilt chip's calibrations found, from their own files: probe.py)
 
 
 def usb_now():
@@ -768,6 +768,9 @@ def tell_clicks(again=False):
     idle["clicks"] = now
 
 
+KEPT_FILES = [os.environ.get(name) or os.path.expanduser("~/" + file) for name, file in (("HUBBA_COMPASS", ".guyghtos-compass"), ("HUBBA_IRON", ".guyghtos-iron"), ("HUBBA_LEVEL", ".guyghtos-level"))]  # probe.py's kept_levers reads them
+
+
 def look_at_settings():  # as soon as the file changes, no restart: the probe's, the brightness and contrast, the desktop's colour
     global settings_time, settings_looked, BACKGROUND, glow_on
     first, settings_looked = not settings_looked, True  # this program's start: the `desk` file is `session`'s until the desktop is ready (it holds the panel dark till then)
@@ -775,6 +778,11 @@ def look_at_settings():  # as soon as the file changes, no restart: the probe's,
         changed = os.stat(SETTINGS).st_mtime
     except OSError:
         changed = 0.0
+    for kept_file in KEPT_FILES:  # (the tilt chip's calibrations are handed over with the settings: a new one is a change too)
+        try:
+            changed = (changed, os.stat(kept_file).st_mtime)
+        except OSError:
+            changed = (changed, 0.0)
     if changed == settings_time:
         return
     settings_time = changed

@@ -453,6 +453,51 @@ def click_relays(settings):
             "fast": settings.get("click_fast") if settings.get("click_fast") in CLICK_FASTS else CLICK_FAST}
 
 
+def kept_levers(settings, compass=None, iron=None, level=None):
+    """What the tilt chip's calibrations found (motion.py's Compass page and its Level, iron.py), as lines of the
+    `fit` file after levers()': Hubba takes them off every reading of the chip (../tilt.h), so that every reader of
+    its `tilt` and `motion` files has the readings right. All in the CHIP's own axes, which is why they are in files
+    of their own and not turned with the picture as the settings' map is. EVERY line each time: nothing kept is
+    said as nothing, so that a calibration forgotten is forgotten by a Hubba that is running.
+        tilt zero=X Y Z      the force's zero error, g                                  (motion.py --level)
+        tilt lean=nine       how the chip lies against the panel beyond quarter turns  (iron.py)
+        compass own=X Y Z    the compass's own field, microtesla                       (the Compass page, or iron.py)
+        compass ball=nine    the matrix that makes a ball of what is left              (iron.py)
+        compass fit=0|1      the compass's word on the earth's field in the fit: Settings, Magnets, "Compass in fit"
+        compass map=nine, compass size=FIELD RMS    what it needs for that            (iron.py)
+    A file that is not there, does not say "axes chip", or cannot be read is none kept."""
+    import json, os
+    home = os.path.expanduser("~")
+    compass = compass or os.environ.get("HUBBA_COMPASS") or home + "/.guyghtos-compass"
+    iron = iron or os.environ.get("HUBBA_IRON") or home + "/.guyghtos-iron"
+    level = level or os.environ.get("HUBBA_LEVEL") or home + "/.guyghtos-level"
+    one = [1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0]
+
+    def first_line(path):  # the numbers of a file's first line, if its second says the chip's axes
+        try:
+            lines = open(path).read().splitlines()
+            return [float(v) for v in lines[0].split()] if len(lines) > 1 and lines[1].split() == ["axes", "chip"] else []
+        except (OSError, ValueError, IndexError):
+            return []
+
+    said = lambda numbers: " ".join("%.6g" % v for v in numbers)
+    zero, own = first_line(level)[:3], first_line(compass)
+    ball = own[5:14] if len(own) >= 14 else one
+    try:
+        found = json.load(open(iron))
+        found = found if found.get("axes") == "chip" else {}
+    except (OSError, ValueError, AttributeError):
+        found = {}
+    flat = lambda rows: [float(v) for row in rows for v in row] if isinstance(rows, list) and len(rows) == 3 and all(isinstance(row, list) and len(row) == 3 for row in rows) else []
+    lean, over, size = flat(found.get("lean")), flat(found.get("map")), found.get("size")
+    fed = settings.get("fit_compass") == "on" and len(over) == 9 and isinstance(size, list) and len(size) == 2
+    lines = ["tilt zero=" + said(zero if len(zero) == 3 else [0, 0, 0]), "tilt lean=" + said(lean if len(lean) == 9 else one),
+             "compass own=" + said(own[:3] if len(own) >= 3 else [0, 0, 0]), "compass ball=" + said(ball), "compass fit=%d" % fed]
+    if fed:
+        lines += ["compass map=" + said(over), "compass size=" + said(size)]
+    return "\n".join(lines) + "\n"
+
+
 def click_lines(now, said):
     """The lines for Hubba's `say` file when the relays are `now` (click_relays) and it was last told `said` (None:
     never, or it is to be told again whatever it was told): the lengths of "soft" and "softer" and the fast roll's
@@ -612,6 +657,25 @@ class Probe:
 
 
 def check():
+    # the tilt chip's calibrations, handed to Hubba: every line each time; a file of the picture's axes (no "axes chip") is none
+    import json, os, tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        files = {"compass": folder + "/c", "iron": folder + "/i", "level": folder + "/l"}
+        none = "tilt zero=0 0 0\ntilt lean=1 0 0 0 1 0 0 0 1\ncompass own=0 0 0\ncompass ball=1 0 0 0 1 0 0 0 1\ncompass fit=0\n"
+        assert kept_levers({}, **files) == none
+        open(files["compass"], "w").write("3.8 39.3 25.0 45.7 1.5\n")
+        open(files["level"], "w").write("junk\naxes chip\n")
+        assert kept_levers({"fit_compass": "on"}, **files) == none  # (of before the chip's axes; unreadable; and no iron calibration to feed the fit from)
+        open(files["compass"], "w").write("3.8 -39.3 25.0 45.7 1.5\naxes chip\n")
+        open(files["level"], "w").write("0.02 -0.01 -0.025\naxes chip\n")
+        assert kept_levers({}, **files) == "tilt zero=0.02 -0.01 -0.025\ntilt lean=1 0 0 0 1 0 0 0 1\ncompass own=3.8 -39.3 25\ncompass ball=1 0 0 0 1 0 0 0 1\ncompass fit=0\n"
+        open(files["compass"], "w").write("3.8 -39.3 25.0 45.7 1.5 1.1 0 0 0 0.9 0 0 0 1\naxes chip\n")
+        json.dump({"axes": "chip", "lean": [[1, 0, 0.05], [0, 1, 0], [-0.05, 0, 1]], "map": [[0, -0.001, 0], [-0.001, 0, 0], [0, 0, 0.001]], "size": [45.7, 1.5]}, open(files["iron"], "w"))
+        off, on = kept_levers({}, **files), kept_levers({"fit_compass": "on"}, **files)
+        assert "tilt lean=1 0 0.05 0 1 0 -0.05 0 1\n" in off and "compass ball=1.1 0 0 0 0.9 0 0 0 1\n" in off and off.endswith("compass fit=0\n") and "compass map" not in off
+        assert on.endswith("compass fit=1\ncompass map=0 -0.001 0 -0.001 0 0 0 0 0.001\ncompass size=45.7 1.5\n") and on.startswith(off[: off.index("compass fit")])
+        json.dump({"lean": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}, open(files["iron"], "w"))  # (one of before the chip's axes)
+        assert "compass fit=0" in kept_levers({"fit_compass": "on"}, **files)
     # the corners: the magnet over the panel's first pixel (its top left, seen from the front)
     # is the picture's top right corner with the top at the panel's left, by px::at of ../../src/pixels.h
     x0, y0 = -79.5 * PITCH, 67 * PITCH
