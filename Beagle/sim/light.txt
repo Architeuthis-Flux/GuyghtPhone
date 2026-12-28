@@ -1,0 +1,55 @@
+# The wand's light and its tracking as they are set on the one Guyght Phone there is (its Settings' LEDs and
+# Tracking pages, read 2026-12-28), as lines of the desktop's settings file. scenes.py hands them to the
+# simulated fit through desk/probe.py's levers(), as the desktop hands them to Hubba, so a film's light is that
+# device's. Without this file the light is Testolomew's as it comes.
+fit_sense=4
+probe_strength=18008
+glow_touch_ring=on
+glow_bright_by=speed
+glow_ring_repeat=off
+glow_on_board=fade
+glow_tail_hue=260
+glow_tail_length=0.8
+glow_tail_bright=0.15
+glow_tail=off
+glow_on=on
+glow_full_peak=on
+glow_height_scale=75
+glow_color_from=9.5
+glow_hue_start=275
+glow_boost=8
+glow_sparkle_fade=0.05
+glow_sparkle_bright_to=0.05
+glow_sparkle_by=speed
+glow_bloom=0.2
+glow_pulse=0
+glow_sparkle_tint_to=1
+glow_sparkle_tint=0.75
+glow_sparkle_size_to=3
+glow_sparkle_fade_to=0.2
+glow_sparkle_falloff=0.3
+glow_sparkle_falloff_to=0.9
+glow_spot=0.125
+glow_bright=1
+glow_falloff=0.9
+glow_sparkle=1.8
+glow_fade=0.1
+glow_turns=2.45
+glow_error_width=0
+glow_spot_by_height=2.7
+glow_bright_amount=0.95
+glow_speed_scale=0.3
+glow_spot_by_speed=18
+track_cursor=aim
+track_height_beta=0.66
+track_fit_iters=4
+track_cursor_beta=0.84
+track_beta_halved_at=35
+track_rest_band=2.5
+track_hz_halved_at=50
+track_shaft_beta=0.5
+track_shaft_hz=2.1
+track_presence=0.025
+track_accel=6750
+track_tip=1.5
+track_gate=2.5

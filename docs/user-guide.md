@@ -18,6 +18,11 @@ the home folder.
 | **B** | Back: out of a page, a folder, an app. | Every list also has a Back row at its top: a tap on it is the same. |
 | **A and B together** | Half a second: the help page for what is on the screen. Five seconds: back to the first list, and the LEDs are set up again. | Not in Settings or on the Buttons page, which take A and B for themselves: their pages are in Help's list. |
 | **The knob** | Brightness. Push it in to hide it. | |
+
+![The wand's light on a dark screen: a small coloured spot follows the tip, leaves sparks where it moves fast, and turns white where the wand touches the glass](../media/screens/light.gif)
+
+*The wand's light, simulated: the device's own tracking and light code, fed a made-up magnet. The gap between the
+stick's tip and its light is how high it is held; tip on the light is a touch.*
 | **The button** | Sleep and wake; held, off. | Below. |
 
 - **The list** is what there is: Games, Apps and System are folders, the other words start at a tap.

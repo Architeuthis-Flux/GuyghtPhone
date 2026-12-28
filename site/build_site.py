@@ -12,7 +12,9 @@ What it makes:
     apps.html            the list of app pages
     app-NAME.html        every docs/apps/NAME.md, with media/apps/NAME.jpg above the words if there is one
     the wiring pages     copied from Beagle/ as they are (they carry their own look)
-    pictures and films   media/* and docs/pictures/* beside the pages, their folders flattened into the name
+    pictures and films   media/* and docs/pictures/* beside the pages, their folders flattened into the name.
+                         A film in a doc is its GIF (which a page on GitHub plays); the web page shows the same
+                         film as video where its .mp4 lies beside the GIF (as_video())
 
 Needs pandoc. Nothing is published by this: it writes a folder.
 """
@@ -45,6 +47,7 @@ PAGE = """<!doctype html>
 .gp-apps a:hover{{background:var(--surface-2)}}
 .gp-apps small{{display:block;color:var(--muted);margin-top:.2rem}}
 main img{{max-width:100%;height:auto}}
+.gp-film{{max-width:min(100%,24rem);height:auto;border-radius:6px;display:block;background:#0e0e10}}
 pre{{overflow-x:auto}}
 </style>
 </head>
@@ -95,8 +98,22 @@ def link(href, source):
     return "%s/%s/main/%s%s" % (GITHUB, kind, path.rstrip("/"), anchor)
 
 
+def as_video(body, source):
+    """A doc's films are GIFs, which GitHub plays where the doc is read there. Here each one that has an .mp4 beside
+    it is that instead: a tenth the size and sharp, playing by itself, silent, round and round (the GIF stays inside
+    for a browser with no video)."""
+    def one(m):
+        src, alt = html.unescape(m.group(1)), m.group(2)
+        if not os.path.exists(os.path.normpath(os.path.join(REPO, os.path.dirname(source), src[:-4] + ".mp4"))):
+            return m.group(0)
+        base = html.escape(src[:-4], quote=True)
+        return ('<video class="gp-film" autoplay loop muted playsinline poster="%s.png" aria-label="%s"><source src="%s.mp4" type="video/mp4">'
+                '<img src="%s.gif" alt="%s"></video>' % (base, alt, base, base, alt))
+    return re.sub(r'<img src="([^"]+\.gif)" alt="([^"]*)"\s*/?>', one, body)
+
+
 def relink(body, source):
-    return re.sub(r'(href|src)="([^"]+)"', lambda m: '%s="%s"' % (m.group(1), html.escape(link(html.unescape(m.group(2)), source), quote=True)), body)
+    return re.sub(r'(href|src|poster)="([^"]+)"', lambda m: '%s="%s"' % (m.group(1), html.escape(link(html.unescape(m.group(2)), source), quote=True)), body)
 
 
 def pandoc(path):
@@ -134,7 +151,7 @@ def build(out):
         if not name.endswith(".md"):
             continue
         source = "docs/" + name
-        body = relink(pandoc(os.path.join(REPO, source)), source)
+        body = relink(as_video(pandoc(os.path.join(REPO, source)), source), source)
         target = "docs.html" if name == "README.md" else name[:-3] + ".html"
         page(out, target, title_of(body, name[:-3]), body, words(body), wide=name in ("rp2350-build.md", "build-hardware.md"))
         made.append(target)
@@ -191,6 +208,8 @@ def check():
     assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
     assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
     assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
+    assert as_video('<p><img src="../media/no-such-film.gif" alt="x" /></p>', "docs/x.md") == '<p><img src="../media/no-such-film.gif" alt="x" /></p>'
+    assert relink('<video poster="../media/screens/a.png"><source src="../media/screens/a.mp4">', "docs/x.md") == '<video poster="screens-a.png"><source src="screens-a.mp4">'
     assert app_order(["paint", "help", "3body", "desktop"]) == ["desktop", "help", "3body", "paint"]
     assert words("<h1>T</h1><p>One <b>two</b>\nthree.</p>") == "One two three."
     print("build_site.py: all of it passed")
