@@ -3,8 +3,8 @@
 
 Five pages, their names a row of tabs at the top: Sys (cores, memory, temperatures, disk,
 addresses), Panel (Hubba's status file), Magnets (the 16 TMAGs, the fit, the probe's pointer),
-Ctrl (the drum, the buttons, the trackball and the tilt sensor: what each reads now and how
-often it has moved, for wiring them up) and About (the board, the kernel, the PRUs, the
+Ctrl (the drum, the buttons, the trackball, the tilt sensor and the brightness knob: what each
+reads now and how often it has moved, for wiring them up) and About (the board, the kernel, the PRUs, the
 services). A click on a tab, Left and Right, the wheel, or 1 to 5 change the page; q or
 Escape leaves. It needs python3-xlib only.
 
@@ -21,6 +21,7 @@ STATUS = os.environ.get("DIAG_STATUS", "/tmp/hubba-status")  # Hubba's report, r
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")  # (as deskd.py: another folder for a desktop being tried beside the real one)
 TMAG = os.environ.get("DIAG_TMAG", "/run/hubba/tmag")  # the table of the 16 sensors, several times a second (Hubba's own: always there)
 POINTER = os.environ.get("DIAG_POINTER", RUN + "/pointer")  # "x_mm y_mm z_mm ok px py down" from the input daemon
+KNOB = os.environ.get("DIAG_KNOB", "/sys/bus/iio/devices/iio:device0/in_voltage0_raw")  # the brightness knob as the pin reads it: the slide pot on P1.19, analog input 0, 0 to 4095 (../desk.h, "The knob"; input 1 is the cells' tap, battery.py; no other input is ever read: they sit on the sensors' pins)
 CONTROLS = os.environ.get("DIAG_CONTROLS", RUN + "/controls")  # Hubba's table of the controls (../toy.h): name, pins, what it reads, how often it moved, a tab between
 RAINBOW = (0xED1C5B, 0xF26522, 0xC1D82F, 0x00A776, 0x0079C1, 0x662D91, 0xB41E8E)  # Jumperless's
 SKINS = {"mac": dict(bg=0xDDDDDD, fg=0x000000, dim=0x888888, trough=0xFFFFFF, bar=0x0079C1),  # (0xRRGGBB is the pixel: the screen is 24 bits, as in deskd.py)
@@ -231,12 +232,27 @@ def page_magnets():
     return rows + ["written %s ago" % span(age(POINTER))] if age(POINTER) > 1 else rows
 
 
+def knob(raws, says):
+    """The Ctrl page's two rows for the brightness knob (Kevin, 2026-12-28: "make sure to show the brightness knob in
+    diagnostics"): the pin's readings (several, their mean, as the cells': one alone wanders) and Hubba's `level`
+    file ("<level> knob" or "<level> setting": the screen's white as it is, and which of the two had the last say,
+    ../desk.h) -> a bar of the knob's travel with the reading at its end, and a line of what came of it.
+    Turn the knob: the bar follows, and the line says "by the knob" once Hubba has taken the turn."""
+    try:
+        at = sum(int(r) for r in raws) / len(raws)
+        bar = ("bar", "knob", min(max(at / 4095, 0.0), 1.0), "%.0f" % at, None)
+    except (TypeError, ValueError, ZeroDivisionError):
+        bar = "knob -  (no reading)"
+    w = (says or "").split()
+    return [bar, "level %s by %s" % (w[0], {"knob": "the knob", "setting": "Settings"}.get(w[1], w[1])) if len(w) == 2 else "level -"]
+
+
 def parse_controls(text):  # Hubba's table -> {name: (pins, what it reads, how often it moved)}
     return {w[0]: (w[1], w[2], w[3].split(" ")[0]) for w in (line.split("\t") for line in (text or "").splitlines()) if len(w) == 4}
 
 
 def page_controls():
-    """The controls in nine rows: each as it reads now ("open" is nobody pressing, "DOWN" a press; the
+    """The controls in eleven rows, the brightness knob's two last (knob()): each as it reads now ("open" is nobody pressing, "DOWN" a press; the
     drum's two legs that are joined, AB, AC, BC or - on its way between two; the ball's lines H or L)
     and how often it has moved since Hubba started. A control that
     is not wired reads as one nobody touches: turn it, press it, roll it, and watch its number."""
@@ -255,7 +271,8 @@ def page_controls():
     pins, tilt, shakes = c.get("tilt", ("", "-", ""))
     chip, _, down = tilt.partition(": down is ")
     down, _, wrong = down.partition(" (")  # (Hubba's word, in brackets after the numbers, that the chip reads nothing like a thing at rest)
-    return rows + ["tilt " + chip] + (["down " + down.replace(" g", ""), "shakes " + shakes] + (["READS WRONG: check", "its 3.3 V and ground"] if wrong else []) if down else ["on " + pins])
+    rows += ["tilt " + chip] + (["down " + down.replace(" g", ""), "shakes " + shakes] + (["READS WRONG: check", "its 3.3 V and ground"] if wrong else []) if down else ["on " + pins])
+    return rows + knob([r for r in (read(KNOB) for _ in range(8)) if r], read(RUN + "/level"))  # (last: on the Mac skin's short window a tilt that reads wrong keeps its warning, and the knob's second line is what does not fit)
 
 
 def page_about():
@@ -421,7 +438,9 @@ CONTROLS_SAMPLE = ("drum\tP1.34 P1.35\tA B\t1234 clicks\nOK\tP2.10\topen\t\nBack
 
 
 def check():
-    global STATUS, TMAG, POINTER, CONTROLS
+    global STATUS, TMAG, POINTER, CONTROLS, KNOB, RUN
+    assert knob(["2048", "2046\n", "2050"], "16384 knob\n") == [("bar", "knob", 2048 / 4095, "2048", None), "level 16384 by the knob"] and knob(["4095"], "1024 setting")[1] == "level 1024 by Settings"
+    assert knob(["0"], None) == [("bar", "knob", 0.0, "0", None), "level -"] and knob([], "") == ["knob -  (no reading)", "level -"] and knob(["x"], "7")[0] == "knob -  (no reading)" and knob(["9999"], "")[0][2] == 1.0
     assert cells(["2211", "2190\n", "2230"]) == "cells 3.56 V  1 of 4" and cells(["2606"] * 3, 2.0) == "cells 4.20 V  4 of 4" and cells(["900"]) == "cells 1.45 V  no cell" and cells([]) == "cells -" and cells(["x"]) == "cells -"
     s = parse_status(STATUS_SAMPLE)
     assert abs(s["fps"] - 0.9025) < 1e-4 and s["ms"] == 1108 and s["passes"] == 3102 and s["mbit"] == 19.231 and s["dry"] == 0
@@ -448,15 +467,15 @@ def check():
     # every page with the samples to read, then with no files at all: nothing raises, and all of it is inside the window, both skins, three sizes
     with tempfile.TemporaryDirectory() as tmp:
         status_text = STATUS_SAMPLE.replace("fit    none", "TROUBLE  made up\nfit    " + FIT_SAMPLE + " none")  # (the longest of everything)
-        for name, text in (("status", status_text), ("tmag", TMAG_SAMPLE), ("pointer", "20.0 -10.1 30.0 1 67 80 1\n"), ("controls", CONTROLS_SAMPLE)):
+        for name, text in (("status", status_text), ("tmag", TMAG_SAMPLE), ("pointer", "20.0 -10.1 30.0 1 67 80 1\n"), ("controls", CONTROLS_SAMPLE), ("knob", "1000\n"), ("level", "4096 setting\n")):
             with open(os.path.join(tmp, name), "w") as f:
                 f.write(text)
         for there in (tmp, os.path.join(tmp, "none")):
-            STATUS, TMAG, POINTER, CONTROLS = (os.path.join(there, n) for n in ("status", "tmag", "pointer", "controls"))
+            STATUS, TMAG, POINTER, CONTROLS, KNOB, RUN = [os.path.join(there, n) for n in ("status", "tmag", "pointer", "controls", "knob")] + [there]
             kept.update(status_at=-1e9, pointer=None)
             pages = [make() for make in (page_sys, page_panel, page_magnets, page_controls, page_about)]
             assert (pages[3] == ["drum AB  1234 clicks", "OK open  Back DOWN", "Next open  (7 presses)", "A open 2  B DOWN 0", "ball ^12 v3 <0 >4444", "ball HHLH  push open 5",
-                                 "tilt MPU-6050 at 0x68", "down +0.02 -0.01 -0.99", "shakes 3"]) == (there == tmp) and (pages[3][0] == "no controls table") == (there != tmp)
+                                 "tilt MPU-6050 at 0x68", "down +0.02 -0.01 -0.99", "shakes 3", ("bar", "knob", 1000 / 4095, "1000", None), "level 4096 by Settings"]) == (there == tmp) and (pages[3][0] == "no controls table") == (there != tmp)
             assert (("hot", "TROUBLE made up") in pages[1]) == (there == tmp) and (pages[1][0] == "Hubba is not running") == (there != tmp)
             assert ("pixel 67,80 touching" in pages[2]) == (there == tmp) and ("no probe" in pages[2]) == (there != tmp)
             if there == tmp:  # the probe turned off in Settings: the page says so in place of the pointer

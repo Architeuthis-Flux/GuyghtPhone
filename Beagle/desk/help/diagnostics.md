@@ -6,7 +6,7 @@ What the board knows about itself, live.
 - Sys: the cores, memory, temperatures, disk and addresses.
 - Panel: the panel's frame and scan rates.
 - Magnets: the sixteen sensors behind the glass, where they find the wand, the pointer that makes, and whether it counts as touching.
-- Ctrl: the drum, the buttons, the trackball and the tilt sensor, each with what it reads now and how often it has moved.
+- Ctrl: the drum, the buttons, the trackball and the tilt sensor, each with what it reads now and how often it has moved. Last, the brightness knob: a bar that follows it as you turn it, and the brightness that came of it.
 - About: the board, its system and its services.
 
 ## Controls
