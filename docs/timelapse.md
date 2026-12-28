@@ -1,5 +1,10 @@
 # The build as a film
 
+[<img src="../media/timelapse/poster.jpg" width="480" alt="The lit panel propped on a box on a crowded workbench">](../media/timelapse/30s.mp4)
+
+*Real footage. (The films of the screen elsewhere in these pages are simulations.) The picture is a link to the
+thirty-second film.*
+
 A camera over the workbench takes a frame whenever the picture changes, quickly while hands are moving and
 hardly at all while nothing is. It first has the panel on 2026-12-11, already lit; from then to midday on
 2026-12-26 that came to some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of

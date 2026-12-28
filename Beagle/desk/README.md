@@ -590,7 +590,7 @@ test display 19 to 37 ms, most of it the settings file written and read again).
    │ serial: "hid ..."       ▲                    │                     the on-screen keyboard)
    ▼                         │ /run/hubba/input   │ /run/hubba/x/Xvfb_screen0
  Hubba (hubba.cpp + ../desk.h) ───────────────────┘ ──► dimmed, then turned with every picture ──► the panel
-   ▲        └─ the magnet's place, "f X Y Z OK ERROR", fifty times a second
+   ▲        └─ the magnet's place, "f X Y Z OK ERROR", sixty times a second
  16 TMAG sensors ─► ../fit.cpp
 ```
 
@@ -620,7 +620,7 @@ The files in `/run/hubba` are the whole interface, so each can be tried by hand:
 |---|---|
 | `desk` | exists: the panel shows the desktop. Gone: Hubba's patterns. Its text is `<level> <left or right> <contrast>`, read ten times a second |
 | `say` | lines for Hubba from the board: `next`, `osd j` (a key of the on-panel menu: `j k J K l L h`), `boot over`, `reboot` (the board, begun again: Settings' Reboot; Hubba is root and the desktop is not), or `name=value` as `knob.py` sends |
-| `input` | `deskd.py`'s socket: the Mac's events (`m X Y`, `r DX DY`, `b N 1`, `k NAME 1`, `kbd`), from Hubba the magnet's place, `f X Y Z OK ERROR` in mm, fifty times a second while a sensor answers, and the controls' (`roll U D L R`: the steps of each of the ball's four lines, `home`, and the same `b` and `k`) |
+| `input` | `deskd.py`'s socket: the Mac's events (`m X Y`, `r DX DY`, `b N 1`, `k NAME 1`, `kbd`), from Hubba the magnet's place, `f X Y Z OK ERROR` in mm, sixty times a second while there is a fit (ten without one: `../desk.h`, `probe()`), while a sensor answers, and the controls' (`roll U D L R`: the steps of each of the ball's four lines, `home`, and the same `b` and `k`) |
 | `pointer` | what `deskd.py` makes of the probe, ten times a second: `x y z ok px py down` |
 | `tmag` | the sixteen sensors, as Hubba reads them |
 | `controls` | every control, a line each, a tab between: its name, pins, what it reads now, how often it has moved (`../toy.h`) |

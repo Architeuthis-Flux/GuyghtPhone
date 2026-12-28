@@ -1,0 +1,686 @@
+[
+ {
+  "file": "1.3mf",
+  "thumb": "thumbs/1-3mf.png",
+  "bodies": [
+   "Body3"
+  ],
+  "triangles": 22222,
+  "mm": [
+   82.5,
+   109.8,
+   26.1
+  ],
+  "low": [
+   -87.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 260099,
+  "saved": "2026-12-13 00:55"
+ },
+ {
+  "file": "2.3mf",
+  "thumb": "thumbs/2-3mf.png",
+  "bodies": [
+   "Body4"
+  ],
+  "triangles": 862,
+  "mm": [
+   131.3,
+   149.5,
+   5.7
+  ],
+  "low": [
+   -65.6,
+   -75.1,
+   23.3
+  ],
+  "bytes": 13193,
+  "saved": "2026-12-13 00:56"
+ },
+ {
+  "file": "3.3mf",
+  "thumb": "thumbs/3-3mf.png",
+  "bodies": [
+   "Body11"
+  ],
+  "triangles": 43998,
+  "mm": [
+   134.9,
+   119.3,
+   26.1
+  ],
+  "low": [
+   -34.2,
+   -104.6,
+   2.9
+  ],
+  "bytes": 565804,
+  "saved": "2026-12-13 00:56"
+ },
+ {
+  "file": "4.3mf",
+  "thumb": "thumbs/4-3mf.png",
+  "bodies": [
+   "Body12"
+  ],
+  "triangles": 16038,
+  "mm": [
+   80.8,
+   101.8,
+   26.1
+  ],
+  "low": [
+   8.9,
+   -0.5,
+   2.9
+  ],
+  "bytes": 228696,
+  "saved": "2026-12-13 00:56"
+ },
+ {
+  "file": "5.3mf",
+  "thumb": "thumbs/5-3mf.png",
+  "bodies": [
+   "Body13"
+  ],
+  "triangles": 42626,
+  "mm": [
+   175.4,
+   114.4,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -8.0,
+   2.9
+  ],
+  "bytes": 483105,
+  "saved": "2026-12-13 00:56"
+ },
+ {
+  "file": "back (1) (1) (1) (3).3mf",
+  "thumb": "thumbs/back-1-1-1-3-3mf.png",
+  "bodies": [
+   "back (1) (1) (1) (3)"
+  ],
+  "triangles": 2374,
+  "mm": [
+   151.0,
+   44.0,
+   12.3
+  ],
+  "low": [
+   -72.0,
+   -20.0,
+   25.4
+  ],
+  "bytes": 29009,
+  "saved": "2026-12-27 18:20"
+ },
+ {
+  "file": "back (1) (1) (2).3mf",
+  "thumb": "thumbs/back-1-1-2-3mf.png",
+  "bodies": [
+   "back (1) (1) (2)"
+  ],
+  "triangles": 776,
+  "mm": [
+   151.0,
+   54.6,
+   51.9
+  ],
+  "low": [
+   -72.0,
+   -67.9,
+   28.2
+  ],
+  "bytes": 12951,
+  "saved": "2026-12-27 17:49"
+ },
+ {
+  "file": "back (1) (1).3mf",
+  "thumb": "thumbs/back-1-1-3mf.png",
+  "bodies": [
+   "back (1) (1)"
+  ],
+  "triangles": 44842,
+  "mm": [
+   150.3,
+   74.6,
+   9.0
+  ],
+  "low": [
+   -77.6,
+   19.3,
+   25.4
+  ],
+  "bytes": 673288,
+  "saved": "2026-12-27 18:20"
+ },
+ {
+  "file": "back (1).3mf",
+  "thumb": "thumbs/back-1-3mf.png",
+  "bodies": [
+   "back (1)"
+  ],
+  "triangles": 217608,
+  "mm": [
+   114.9,
+   153.8,
+   14.1
+  ],
+  "low": [
+   -65.2,
+   -59.9,
+   23.3
+  ],
+  "bytes": 2480857,
+  "saved": "2026-12-23 20:31"
+ },
+ {
+  "file": "back (2) (1).3mf",
+  "thumb": "thumbs/back-2-1-3mf.png",
+  "bodies": [
+   "back (2) (1)"
+  ],
+  "triangles": 17156,
+  "mm": [
+   130.4,
+   77.6,
+   14.1
+  ],
+  "low": [
+   -65.2,
+   16.4,
+   23.3
+  ],
+  "bytes": 239721,
+  "saved": "2026-12-24 10:58"
+ },
+ {
+  "file": "back (2) (2).3mf",
+  "thumb": "thumbs/back-2-2-3mf.png",
+  "bodies": [
+   "back (2) (2)"
+  ],
+  "triangles": 16682,
+  "mm": [
+   130.4,
+   65.1,
+   13.0
+  ],
+  "low": [
+   -65.2,
+   -73.7,
+   23.3
+  ],
+  "bytes": 228954,
+  "saved": "2026-12-24 11:05"
+ },
+ {
+  "file": "back (2).3mf",
+  "thumb": "thumbs/back-2-3mf.png",
+  "bodies": [
+   "back (2)"
+  ],
+  "triangles": 599668,
+  "mm": [
+   130.4,
+   61.7,
+   13.6
+  ],
+  "low": [
+   -65.2,
+   -41.8,
+   23.3
+  ],
+  "bytes": 6846652,
+  "saved": "2026-12-24 11:05"
+ },
+ {
+  "file": "back.3mf",
+  "thumb": "thumbs/back-3mf.png",
+  "bodies": [
+   "back"
+  ],
+  "triangles": 408716,
+  "mm": [
+   112.6,
+   120.2,
+   13.9
+  ],
+  "low": [
+   -47.4,
+   -73.7,
+   23.3
+  ],
+  "bytes": 4714254,
+  "saved": "2026-12-23 20:31"
+ },
+ {
+  "file": "bb.3mf",
+  "thumb": "thumbs/bb-3mf.png",
+  "bodies": [
+   "Body17"
+  ],
+  "triangles": 26188,
+  "mm": [
+   85.9,
+   132.4,
+   26.1
+  ],
+  "low": [
+   14.7,
+   -104.6,
+   2.9
+  ],
+  "bytes": 359927,
+  "saved": "2026-12-13 12:59"
+ },
+ {
+  "file": "Body104.3mf",
+  "thumb": "thumbs/body104-3mf.png",
+  "bodies": [
+   "Body104"
+  ],
+  "triangles": 86800,
+  "mm": [
+   175.6,
+   111.5,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -5.2,
+   2.9
+  ],
+  "bytes": 1157144,
+  "saved": "2026-12-22 15:31"
+ },
+ {
+  "file": "Body17.3mf",
+  "thumb": "thumbs/body17-3mf.png",
+  "bodies": [
+   "Body17"
+  ],
+  "triangles": 109876,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 1362207,
+  "saved": "2026-12-13 11:05"
+ },
+ {
+  "file": "Body18.3mf",
+  "thumb": "thumbs/body18-3mf.png",
+  "bodies": [
+   "Body18"
+  ],
+  "triangles": 28978,
+  "mm": [
+   97.6,
+   82.1,
+   26.1
+  ],
+  "low": [
+   -11.8,
+   19.1,
+   2.9
+  ],
+  "bytes": 367424,
+  "saved": "2026-12-13 12:59"
+ },
+ {
+  "file": "Body19.3mf",
+  "thumb": "thumbs/body19-3mf.png",
+  "bodies": [
+   "Body19"
+  ],
+  "triangles": 33978,
+  "mm": [
+   85.5,
+   122.5,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -16.1,
+   2.9
+  ],
+  "bytes": 412488,
+  "saved": "2026-12-13 12:58"
+ },
+ {
+  "file": "Body20.3mf",
+  "thumb": "thumbs/body20-3mf.png",
+  "bodies": [
+   "Body20"
+  ],
+  "triangles": 32266,
+  "mm": [
+   108.9,
+   98.5,
+   26.1
+  ],
+  "low": [
+   -87.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 398132,
+  "saved": "2026-12-13 12:58"
+ },
+ {
+  "file": "Body21.3mf",
+  "thumb": "thumbs/body21-3mf.png",
+  "bodies": [
+   "Body21"
+  ],
+  "triangles": 59358,
+  "mm": [
+   175.6,
+   122.5,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -16.1,
+   2.9
+  ],
+  "bytes": 725019,
+  "saved": "2026-12-13 18:10"
+ },
+ {
+  "file": "Body239.3mf",
+  "thumb": "thumbs/body239-3mf.png",
+  "bodies": [
+   "Body239"
+  ],
+  "triangles": 43660,
+  "mm": [
+   133.9,
+   87.4,
+   26.1
+  ],
+  "low": [
+   -87.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 549944,
+  "saved": "2026-12-23 12:06"
+ },
+ {
+  "file": "Body24.3mf",
+  "thumb": "thumbs/body24-3mf.png",
+  "bodies": [
+   "Body24"
+  ],
+  "triangles": 54528,
+  "mm": [
+   188.4,
+   132.4,
+   26.1
+  ],
+  "low": [
+   -87.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 696906,
+  "saved": "2026-12-13 18:10"
+ },
+ {
+  "file": "Body240.3mf",
+  "thumb": "thumbs/body240-3mf.png",
+  "bodies": [
+   "Body240"
+  ],
+  "triangles": 41886,
+  "mm": [
+   69.9,
+   146.1,
+   26.1
+  ],
+  "low": [
+   30.7,
+   -104.6,
+   2.9
+  ],
+  "bytes": 602677,
+  "saved": "2026-12-22 15:30"
+ },
+ {
+  "file": "Body246.3mf",
+  "thumb": "thumbs/body246-3mf.png",
+  "bodies": [
+   "Body246"
+  ],
+  "triangles": 58376,
+  "mm": [
+   100.3,
+   111.5,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -5.2,
+   2.9
+  ],
+  "bytes": 800556,
+  "saved": "2026-12-22 15:41"
+ },
+ {
+  "file": "Body247.3mf",
+  "thumb": "thumbs/body247-3mf.png",
+  "bodies": [
+   "Body247"
+  ],
+  "triangles": 39606,
+  "mm": [
+   123.3,
+   71.3,
+   26.1
+  ],
+  "low": [
+   -37.6,
+   29.9,
+   2.9
+  ],
+  "bytes": 501974,
+  "saved": "2026-12-23 11:13"
+ },
+ {
+  "file": "Body255.3mf",
+  "thumb": "thumbs/body255-3mf.png",
+  "bodies": [
+   "Body255"
+  ],
+  "triangles": 59826,
+  "mm": [
+   69.0,
+   141.7,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -35.3,
+   2.9
+  ],
+  "bytes": 816593,
+  "saved": "2026-12-23 12:47"
+ },
+ {
+  "file": "Body261.3mf",
+  "thumb": "thumbs/body261-3mf.png",
+  "bodies": [
+   "Body261"
+  ],
+  "triangles": 39730,
+  "mm": [
+   133.9,
+   76.1,
+   26.1
+  ],
+  "low": [
+   -87.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 497355,
+  "saved": "2026-12-23 12:46"
+ },
+ {
+  "file": "Body3.3mf",
+  "thumb": "thumbs/body3-3mf.png",
+  "bodies": [
+   "Body3"
+  ],
+  "triangles": 117108,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 1417889,
+  "saved": "2026-12-13 00:30"
+ },
+ {
+  "file": "Body4.3mf",
+  "thumb": "thumbs/body4-3mf.png",
+  "bodies": [
+   "Body4"
+  ],
+  "triangles": 862,
+  "mm": [
+   131.3,
+   149.5,
+   5.7
+  ],
+  "low": [
+   -65.6,
+   -75.1,
+   23.3
+  ],
+  "bytes": 13188,
+  "saved": "2026-12-13 12:59"
+ },
+ {
+  "file": "HubbaCover.3mf",
+  "thumb": "thumbs/hubbacover-3mf.png",
+  "bodies": [
+   "Body29"
+  ],
+  "triangles": 113382,
+  "mm": [
+   130.4,
+   167.9,
+   5.7
+  ],
+  "low": [
+   -65.2,
+   -73.7,
+   23.3
+  ],
+  "bytes": 1383716,
+  "saved": "2026-12-14 14:42"
+ },
+ {
+  "file": "hubbashell (~recovered).stl",
+  "thumb": "thumbs/hubbashell-recovered-stl.png",
+  "bodies": [
+   "hubbashell (~recovered)"
+  ],
+  "triangles": 30380,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 1519084,
+  "saved": "2026-12-13 11:05"
+ },
+ {
+  "file": "HubbaShell copy.3mf",
+  "thumb": "thumbs/hubbashell-copy-3mf.png",
+  "bodies": [
+   "Body72"
+  ],
+  "triangles": 165340,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 2177557,
+  "saved": "2026-12-14 14:41"
+ },
+ {
+  "file": "hubbashell.3mf",
+  "thumb": "thumbs/hubbashell-3mf.png",
+  "bodies": [
+   "Body17",
+   "Body18",
+   "Body19",
+   "Body20",
+   "Body4"
+  ],
+  "triangles": 33164,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 524567,
+  "saved": "2026-12-13 12:58"
+ },
+ {
+  "file": "hubbashell.stl",
+  "thumb": "thumbs/hubbashell-stl.png",
+  "bodies": [
+   "hubbashell"
+  ],
+  "triangles": 63446,
+  "mm": [
+   190.4,
+   211.0,
+   26.1
+  ],
+  "low": [
+   -89.8,
+   -104.6,
+   2.9
+  ],
+  "bytes": 3172384,
+  "saved": "2026-12-13 01:35"
+ }
+]

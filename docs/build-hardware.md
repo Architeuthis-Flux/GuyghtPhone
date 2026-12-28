@@ -1,12 +1,40 @@
 # Build one: the hardware
 
+**Who this is for.** You have one of the panels, a soldering iron you trust, and you want the whole handheld:
+the computer, the wand, the controls, the clicks and a battery.
+
+**What you end up with.** A panel with a PocketBeagle 2, sixteen sensor boards, two relays, a power bank board
+and about two hundred hand-soldered wires on its back, in a printed case. Then
+[the software](build-software.md) makes it a Guyght Phone.
+
+**How long it takes.** Nobody knows. It has been built exactly once, over seventeen days of December on one
+workbench, and the wiring diagram was written after the wires. You will be quicker, because you have the
+diagram.
+
+**The quick way, if you only want light out of the panel today:** the microcontroller build
+([rp2350-build.md](rp2350-build.md)). One RP2350 board, twenty wires, no Linux. The handheld below adds a
+computer, a pointer, controls and a battery.
+
 Everything here is the device as it stood on 2026-12-27, taken from the program's own pin tables and the wiring
 pages they generate. It is one hand-wired unit, not a kit: where something was never measured or never seen
-working, this page says so, and [open-questions.md](open-questions.md) collects those in one list.
+working, this page says so, and [open-questions.md](open-questions.md) collects those in one list. Read that
+list before you copy anything that carries current.
 
-If you only have the panel and want light out of it today, start with the microcontroller build
-([rp2350-build.md](rp2350-build.md)): one RP2350 board, twenty wires, no Linux. The handheld below adds a
-computer, a pointer, controls and a battery.
+<img src="../media/inside.jpg" width="420" alt="The inside of the case: a computer board, a battery wrapped in tape, and wires everywhere">
+
+*Where this page is going: the inside of the one that exists.*
+
+## The steps
+
+1. [Get to know the panel](#1-get-to-know-the-panel)
+2. [Wire the computer to the panel](#2-wire-the-computer-to-the-panel)
+3. [The sensors](#3-the-sensors)
+4. [The controls](#4-the-controls)
+5. [The clickers](#5-the-clickers)
+6. [Power](#6-power)
+7. [The case's USB-C socket](#7-the-cases-usb-c-socket)
+8. [The case](#8-the-case)
+9. [Before you power it](#9-before-you-power-it)
 
 **The drawings.** The pin tables in the code draw their own pages; open these beside this text:
 
@@ -20,7 +48,7 @@ computer, a pointer, controls and a battery.
 | [mosfet-switch.html](../Beagle/mosfet-switch.html) | the panel's supply switch |
 | [power-guide.html](../Beagle/power-guide.html) | section 4 only: the clicker relays' driver (the rest is a plan that was not built) |
 
-## Parts
+## What you need
 
 | Part | Qty | Used for |
 |---|---|---|
@@ -47,7 +75,7 @@ computer, a pointer, controls and a battery.
 | 1 k x 5, two equal resistors | | control lines, cell voltage tap |
 | Slide switch | 1 | battery cutoff to the computer |
 
-## The panel
+## 1. Get to know the panel
 
 - 50 MBI5353GFN LED drivers (48-channel PWM with frame memory), 74HC245 input buffers, 74HC138 row decoders,
   MBI5908 row switches. Five bands of 27 rows, one DATA line a band, ten chips (160 columns) a band.
@@ -63,7 +91,11 @@ computer, a pointer, controls and a battery.
 - A powered panel with nothing driving its inputs draws a lot of current, and a computer driving an unpowered
   panel feeds it through its pins. The supply switch below exists for both reasons.
 
-## Computer to panel
+## 2. Wire the computer to the panel
+
+<img src="../media/day-one.jpg" width="480" alt="The back of the panel on a workbench: a rainbow ribbon runs from its connector to a small green breakout board">
+
+*The panel's back early on: a ribbon from its connector to a breakout board.*
 
 All on the P2 header, 3.3 V, no level shifting. "Right n" on the wiring pages is the P2 breakout's pad n.
 
@@ -89,7 +121,11 @@ Rules for the headers: 3.3 V only on signal pins; nothing on a pin while the boa
 3.3 V from P1.14 or P2.23. No signal wire ever on P1.01, P1.03, P1.05, P1.07, P1.09, P1.11, P1.17, P1.18,
 P1.24, P2.12, P2.13, P2.16, P2.26.
 
-## The sensors
+## 3. The sensors
+
+<img src="../media/back-sensors.jpg" width="480" alt="The back of the panel: a small computer board in the middle and many hand-soldered wires going out to small sensor boards on a grid of holes">
+
+*The sensors on their boards behind the panel, with the computer between them.*
 
 Sixteen TMAG5273 behind the panel, in two rows of eight, on boards with a 2.54 mm hole grid.
 
@@ -110,7 +146,7 @@ Sixteen TMAG5273 behind the panel, in two rows of eight, on boards with a 2.54 m
 This spends seventeen pins and a processor core on the pointer. The [roadmap](roadmap.md) has the plan that
 replaces it.
 
-## Controls
+## 4. The controls
 
 Every control is a switch to ground on a plain GPIO with the pad's own pull-up. Five lines have 1 k in series
 (the pins the board itself drives until the program starts).
@@ -139,7 +175,11 @@ Every control is a switch to ground on a plain GPIO with the pad's own pull-up. 
   inputs share pins with the sensors, LAT and CTRL.
 - The trackball's switches feel the wand's magnet: its steps are not counted while the wand is moving near.
 
-## Clickers
+## 5. The clickers
+
+<img src="../media/cutoff-switch.jpg" width="360" alt="Two blue relays under a tangle of wires, with a transistor and resistors soldered on top">
+
+*The two relays, with their drivers soldered on top.*
 
 Two 3 V relays, used only for the sound and the kick of the armature. The desktop picks which one plays each
 kind of click (Settings, Clicks).
@@ -160,7 +200,7 @@ Main clicker: P2.30. Soft clicker: P2.19, the same circuit with a larger Rs (4.7
 taken from the datasheet, not measured, and which value is on this unit was not written down. Mount the relays
 away from the sensors. No stretch of a click holds a coil longer than 60 ms.
 
-## Power
+## 6. Power
 
 ```
 cell + --[fuse 5 A]--+--[cutoff switch]-- P2.14 (the board's battery pin)
@@ -185,7 +225,7 @@ bank board: cell on its B+ / B-, its USB-C fed from the case socket (charging)
   the setting `battery_times` (2.05 on this unit, set against a meter at two voltages).
 - **Power button:** P2.12 to ground. What it does is in the [user guide](user-guide.md).
 
-## The case's USB-C socket
+## 7. The case's USB-C socket
 
 | Socket pad | Goes to |
 |---|---|
@@ -203,14 +243,23 @@ bank board: cell on its B+ / B-, its USB-C fed from the case socket (charging)
   while a cable's red wire was being moved near them.
 - The header port is wired by hand, so it runs at full speed (12 Mbit/s) only.
 
-## The case
+## 8. The case
+
+<img src="../media/models/family.png" width="480" alt="The case's printed parts drawn side by side: the shell, a flat cover and two backs">
 
 The printed parts are in [mech/](../mech/) as 3MF. They are the files as they came off the printer queue, with
-their working names; nothing there is a finished, documented assembly yet.
+their working names; nothing there is a finished, documented assembly yet. [The case](case.md) shows what each
+file is, drawn in 3D, so you can find the ones you want before you open a slicer.
 
-## Before you power it
+<img src="../media/back-and-case.jpg" width="360" alt="The panel's back beside the open case, a black trackball in the case's corner">
+
+*The panel's back beside the open case.*
+
+## 9. Before you power it
 
 1. Meter from cell + to ground with everything connected: not a short.
 2. Board out, cutoff switch off: 3.3 V pins and signal pins read no voltage.
 3. Panel alone on a bench supply at 4.2 V, limited to 0.3 A, CTRL low: nothing lights, nothing gets warm.
 4. Then the board, with the panel's supply switch off, and let the software switch the panel on.
+
+Then: [the software](build-software.md).

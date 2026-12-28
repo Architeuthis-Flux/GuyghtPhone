@@ -1,5 +1,14 @@
 # The microcontroller build (RP2350)
 
+> **Who this is for.** You were handed one of these panels and want light out of it today. You need one
+> Waveshare RP2350-Plus, about twenty wires and a supply for the panel; no Linux, no sensors, no case.
+>
+> **What you end up with.** The panel showing patterns of its own, an on-screen menu, and pictures or video sent
+> from a computer over USB.
+>
+> **Start at** [Wiring](#wiring), then [Build and run](#build-and-run), then [Bring-up order](#bring-up-order).
+> The rest of this long page is reference: read it when you need it.
+>
 > **Where this fits.** This is the first build of Hubba: one RP2350 board drives the panel directly. It is the
 > quickest way to light one of these panels and it is still how the panel's own behaviour was worked out, so the
 > sections about the panel (its chips, connector, signals, supply, brightness and gain) are the reference for the
@@ -17,7 +26,7 @@ takes USB video and shows its own patterns. The real driver and the SPI and para
 are still to be designed, from the table at the bottom. There is an on-screen menu now (see
 On-screen menu), written before its encoder and buttons were wired, so not yet tried with them.
 
-**A build for the PocketBeagle 2 is in [Beagle/](Beagle/README.md):** this same `src/`,
+**A build for the PocketBeagle 2 is in [Beagle/](../Beagle/README.md):** this same `src/`,
 unchanged, on that board's two PRUs, for higher frame rates and with a magnet fit beside it.
 It runs on the board and has not yet driven a panel. Its wiring, build and status are in
 that folder's README; everything below is the RP2350 build.

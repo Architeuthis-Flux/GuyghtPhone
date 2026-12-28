@@ -1,16 +1,36 @@
 # The guides
 
-Written on 2026-12-27 from the one unit that exists. Each page says what was seen working and what was not.
+Everything written down about the Guyght Phone, a picture to a page. It was all written from the one unit that
+exists, and each page says what was seen working and what was not.
+
+New here? Take [the tour](tour.md) first.
+
+## Look
+
+| | | |
+|---|---|---|
+| <img src="../media/screens/home.png" width="96" alt="The first list on the panel, simulated"> | **[The tour](tour.md)** | Every app and game, with a film or a picture of each and what to try with the wand. |
+| <img src="../media/screens/light.png" width="96" alt="The wand's light on a dark screen, simulated"> | **[How it works](how-it-works.md)** | The panel, the magnet wand, the desktop and the clicks, for the curious. Also how the films on these pages are made. |
+| <img src="../media/timelapse/poster.jpg" width="96" alt="The lit panel propped on a box on a workbench"> | **[The build as a film](timelapse.md)** | Sixteen days of a workbench in thirty seconds, one minute or three. |
+
+## Use one
+
+| | | |
+|---|---|---|
+| <img src="../media/device.jpg" width="96" alt="The Guyght Phone showing its list of apps"> | **[The user guide](user-guide.md)** | The controls, your first five minutes, power, and what to do when it misbehaves. |
+| <img src="../media/screens/help.png" width="96" alt="A help page on the panel, simulated"> | **[A page for every app](apps/)** | The same words the device shows under Help. The [tour](tour.md) has the pictures. |
+| <img src="../media/screens/tools.png" width="96" alt="The Tools list on the panel, simulated"> | **[Adding to it](developing.md)** | Tools, apps, what the controls send, and the files it talks through. |
 
 ## Build one
 
-| | |
-|---|---|
-| [rp2350-build.md](rp2350-build.md) | the quick way to light the panel: one microcontroller board. Also the reference for the panel itself |
-| [build-hardware.md](build-hardware.md) | the handheld: parts, every connection, the clickers, power, USB |
-| [build-software.md](build-software.md) | from a Debian card to the desktop on the LEDs |
-| [open-questions.md](open-questions.md) | what was never measured, never traced or never tried |
-| [roadmap.md](roadmap.md) | one board instead of the wires; magnetometer tiles; common LED panels |
+| | | |
+|---|---|---|
+| <img src="pictures/new-patterns.png" width="96" alt="Six of the panel's light patterns"> | **[The microcontroller build](rp2350-build.md)** | The quick way to light the panel: one RP2350 board and twenty wires. Also the reference for the panel itself. |
+| <img src="../media/back-sensors.jpg" width="96" alt="The back of the panel: a small computer board and hand-soldered wires going out to sensor boards"> | **[The handheld's hardware](build-hardware.md)** | Parts, every connection, the clickers, power, USB. |
+| <img src="../media/pocketbeagle.jpg" width="96" alt="A PocketBeagle 2 with a red USB cable and three wires"> | **[The handheld's software](build-software.md)** | From a Debian card to the desktop on the LEDs. |
+| <img src="../media/models/family.png" width="96" alt="The case's printed parts, drawn side by side"> | **[The case](case.md)** | The printed parts in 3D: what each file is, and how they go together. |
+| <img src="../media/cutoff-switch.jpg" width="96" alt="Two blue relays under a tangle of wires"> | **[What is not known](open-questions.md)** | What was never measured, never traced or never tried. Read it before copying anything that carries current. |
+| <img src="../media/inside.jpg" width="96" alt="The inside of the case: a computer board, a battery and wires everywhere"> | **[Where it is going](roadmap.md)** | One board instead of the wires; magnetometer tiles; common LED panels. |
 
 The wiring drawings are made by scripts from the program's own pin tables and live beside the code:
 [wiring-guide.html](../Beagle/wiring-guide.html) (everything on one page),
@@ -19,15 +39,7 @@ The wiring drawings are made by scripts from the program's own pin tables and li
 [mosfet-switch.html](../Beagle/mosfet-switch.html). GitHub shows their source; open them from a checkout, or
 on the web copy of these guides.
 
-## Use one
-
-| | |
-|---|---|
-| [user-guide.md](user-guide.md) | controls, power, recovery, getting in |
-| [apps/](apps/) | a page for every app and game |
-| [developing.md](developing.md) | tools, apps, controls, the files it talks through |
-
-## References beside the code
+## The long references, beside the code
 
 | | |
 |---|---|
@@ -35,6 +47,10 @@ on the web copy of these guides.
 | [../Beagle/desk/README.md](../Beagle/desk/README.md) | guyghtOS in full: skins, every app, every setting |
 | [../Beagle/TOOLS.md](../Beagle/TOOLS.md) | writing tools and apps |
 | [../Beagle/START-HERE.md](../Beagle/START-HERE.md) | the one page that ships in the device's home folder |
+| [../Beagle/sim/](../Beagle/sim/) | the simulated wand and the film maker |
 
-Those three long files grew with the device and carry its history in their sentences. Where one disagrees with
-a guide on this page, the guide is the newer.
+The first three grew with the device and carry its history in their sentences. Where one disagrees with a guide
+on this page, the guide is the newer.
+
+*The small pictures of the screen on this page are stills from simulations, not photos: [how they are
+made](how-it-works.md#how-the-films-on-these-pages-are-made).*

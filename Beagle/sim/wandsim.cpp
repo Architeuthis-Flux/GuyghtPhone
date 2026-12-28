@@ -16,6 +16,8 @@
 //                              wand really was then (the path: what a film draws the stick from). T is the path's clock.
 //                  glow.rgba   the light's picture thirty times a second, 135 x 160 x 4 bytes each (fit.h: fit_glow)
 //                  glow.txt    each of those pictures' time, and the fit's report then
+//                  tmag.txt    the sixteen sensors' table (the file `tmag` the fit keeps: every sensor's field) whenever
+//                              it changed, each under a line "@ T": what Diagnostics' Magnets page reads
 // LEVER  lines for the fit before the path begins, as the `say` file's "fit ..." has them: "glow scheme=rainbow",
 //        "strength=18008", "track smoothing=off" ...
 //
@@ -81,7 +83,9 @@ int main(int argc, char **argv) {
   for (int ms = 0; ms < 6000 && !fit_now().zeroed; ms += 10) usleep(10000);
   if (!fit_now().zeroed) return fprintf(stderr, "the made-up sensors never took their zero\n"), 1;
   FILE *track = fopen((out + "/track.txt").c_str(), "w"), *glow = fopen((out + "/glow.rgba").c_str(), "wb"), *times = fopen((out + "/glow.txt").c_str(), "w");
-  if (!track || !glow || !times) return perror(out.c_str()), 1;
+  FILE *tables = fopen((out + "/tmag.txt").c_str(), "w");
+  if (!track || !glow || !times || !tables) return perror(out.c_str()), 1;
+  std::string table_was;
   static uint8_t rgba[FIT_W * FIT_H * 4];
   unsigned seen = 0;
   const float strength = 18008; // (Kevin's wand, as its calibration measured it; "strength=" among the levers pins the fit to it)
@@ -108,10 +112,15 @@ int main(int argc, char **argv) {
       fit_glow(rgba, &seen), fwrite(rgba, 1, sizeof rgba, glow), fit_report(report, sizeof report);
       fprintf(times, "%.4f %s\n", t, report);
       frame_at += 1.0 / 30;
+      if (FILE *f = fopen((std::string(dir) + "/tmag").c_str(), "r")) { // (the fit's thread rewrites it a few times a second)
+        std::string table(8192, 0);
+        table.resize(fread(&table[0], 1, table.size(), f)), fclose(f);
+        if (!table.empty() && table != table_was) fprintf(tables, "@ %.4f\n%s\n", t, table.c_str()), table_was = table;
+      }
     }
     usleep(2000);
   }
-  fclose(track), fclose(glow), fclose(times);
+  fclose(track), fclose(glow), fclose(times), fclose(tables);
   const FitNow f = fit_now();
   printf("wandsim: %.1f s, %u rounds, %u fits\n", ends, f.rounds, f.fits);
   fflush(stdout);

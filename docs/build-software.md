@@ -1,8 +1,26 @@
 # Build one: the software
 
-From a card with Debian on it to the desktop on the LEDs. This is the path the one existing unit took, written
-down afterwards: there is no installer that does it in one go, and the list at the end says which steps were
-never repeated on a second card.
+**Who this is for.** You have [the hardware](build-hardware.md) wired, or at least a PocketBeagle 2 on your
+desk, and you want the desktop on the LEDs.
+
+**What you end up with.** A board that starts by itself into guyghtOS: a picture about six seconds after the
+button, the list of apps after about half a minute.
+
+**How long it takes.** The build itself is eight to ten minutes on the board. The rest is typing: eight short
+steps. Be warned that this is the path the one existing unit took, written down afterwards. There is no
+installer that does it in one go, and the list at the end says which steps were never repeated on a second
+card.
+
+<img src="../media/pocketbeagle.jpg" width="420" alt="A PocketBeagle 2 on a workbench with a red USB cable plugged in and three wires soldered to one end">
+
+*The computer: a PocketBeagle 2.*
+
+## What you need
+
+- A PocketBeagle 2 with its Debian 13 image on a card (step 1 says which).
+- A computer with `ssh`, and a USB cable to the board. A Mac was used; none of it was ever tried from Windows.
+- This repo and a checkout of [Testolomew](https://github.com/Architeuthis-Flux/Testolomew) beside it (step 2).
+- For the first start: the wand, and somewhere to put it that is not near the panel.
 
 ## What runs
 

@@ -9,8 +9,9 @@ What it makes:
     index.html           site/landing.html as it is (the writeup), with its placeholders filled
     docs.html            docs/README.md
     NAME.html            every other docs/NAME.md
-    apps.html            the list of app pages
-    app-NAME.html        every docs/apps/NAME.md, with media/apps/NAME.jpg above the words if there is one
+    apps.html            the list of app pages, each with a small still where it has one
+    app-NAME.html        every docs/apps/NAME.md, with its picture above the words: its film from media/screens
+                         (as video), else its still there, else the older photo media/apps/NAME.jpg (shot_of())
     the wiring pages     copied from Beagle/ as they are (they carry their own look)
     pictures and films   media/* and docs/pictures/* beside the pages, their folders flattened into the name.
                          A film in a doc is its GIF (which a page on GitHub plays); the web page shows the same
@@ -24,7 +25,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 GITHUB = "https://github.com/Architeuthis-Flux/GuyghtPhone"
 WIRING = ["wiring-guide.html", "wiring.html", "tmag-wiring.html", "controls-wiring.html", "usb-guide.html", "mosfet-switch.html", "power-guide.html"]
-NAV = [("index.html", "Guyght Phone"), ("build-hardware.html", "Build"), ("user-guide.html", "Use"), ("apps.html", "Apps"), ("developing.html", "Add to it"), ("roadmap.html", "Next"), ("docs.html", "All pages")]
+NAV = [("index.html", "Guyght Phone"), ("tour.html", "Tour"), ("user-guide.html", "Use"), ("apps.html", "Apps"), ("build-hardware.html", "Build"), ("how-it-works.html", "How it works"), ("developing.html", "Add to it"), ("docs.html", "All pages")]  # one row: short. The rest (the case, the roadmap, what is not known, the film of the build) are on "All pages"
+FILM = {"desktop": "home", "glow": "light"}  # an app whose film goes by another name: the first list's, and the light alone (which is all Glow shows)
+SIMULATED = ("A simulation, not footage: the device's own tracking and light code fed a made-up magnet, its own desktop filmed off-screen, "
+             "shown as LEDs with the wand drawn in. The gap between the stick's tip and its light is how high it is held. "
+             '<a href="how-it-works.html#how-the-films-on-these-pages-are-made">How the films are made.</a>')
 FIRST = ["desktop", "help", "settings"]  # the app pages' order: these, then by name
 
 PAGE = """<!doctype html>
@@ -42,8 +47,10 @@ PAGE = """<!doctype html>
 .gp-nav a:hover,.gp-nav a[aria-current]{{text-decoration:underline;text-underline-offset:.3em}}
 .gp-shot{{margin:0 0 1.5rem}}
 .gp-shot img{{max-width:min(100%,22rem);height:auto;border:1px solid var(--line);border-radius:4px;display:block}}
-.gp-apps{{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.6rem}}
-.gp-apps a{{display:block;padding:.7rem .9rem;background:var(--surface);border-left:4px solid var(--c,var(--accent));border-radius:4px;text-decoration:none;color:var(--fg)}}
+.gp-shot figcaption{{max-width:24rem;margin-top:.5rem;color:var(--muted);font-size:.85rem}}
+.gp-apps{{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.6rem}}
+.gp-apps img{{width:3.4rem;height:auto;border-radius:3px;flex:none}}
+.gp-apps a{{display:flex;gap:.8rem;align-items:center;padding:.7rem .9rem;background:var(--surface);border-left:4px solid var(--c,var(--accent));border-radius:4px;text-decoration:none;color:var(--fg)}}
 .gp-apps a:hover{{background:var(--surface-2)}}
 .gp-apps small{{display:block;color:var(--muted);margin-top:.2rem}}
 main img{{max-width:100%;height:auto}}
@@ -92,6 +99,8 @@ def link(href, source):
             return m.group(1) + anchor
     if re.fullmatch(r"(media|docs/pictures)/.+\.(jpg|jpeg|png|gif|webp|mp4|webm)", path, re.I):
         return flat(path)
+    if path == "media/models/viewer.html":  # the case to turn round: the page is copied beside the others, its meshes with it (build())
+        return "models-viewer.html" + anchor
     if path == "README.md":
         return "index.html"
     kind = "tree" if not os.path.splitext(path)[1] else "blob"
@@ -112,6 +121,17 @@ def as_video(body, source):
     return re.sub(r'<img src="([^"]+\.gif)" alt="([^"]*)"\s*/?>', one, body)
 
 
+def shot_of(stem):
+    """An app's picture -> (where it is in the repo, whether it is one of the simulations), or None with none. Its film
+    first (the GIF in media/screens: as_video() makes video of it), then its still there, then the photo of before the
+    films (media/apps/NAME.jpg)."""
+    name = FILM.get(stem, stem)
+    for path, simulated in (("media/screens/%s.gif" % name, True), ("media/screens/%s.png" % name, True), ("media/apps/%s.jpg" % stem, False)):
+        if os.path.exists(os.path.join(REPO, path)):
+            return path, simulated
+    return None
+
+
 def relink(body, source):
     return re.sub(r'(href|src|poster)="([^"]+)"', lambda m: '%s="%s"' % (m.group(1), html.escape(link(html.unescape(m.group(2)), source), quote=True)), body)
 
@@ -121,9 +141,12 @@ def pandoc(path):
     return re.sub(r"(<table>.*?</table>)", r'<div class="table-wrap">\1</div>', out, flags=re.S)
 
 
-def words(body, most=150):  # a page's first paragraph as its description
-    m = re.search(r"<p>(.*?)</p>", body, re.S)
-    text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1) if m else ""))).strip()
+def words(body, most=150):  # a page's first paragraph that has words (not one that is only a picture) as its description
+    text = ""
+    for m in re.finditer(r"<p[^>]*>(.*?)</p>", body, re.S):
+        text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
+        if text:
+            break
     return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
 
 
@@ -161,15 +184,19 @@ def build(out):
     cards = []
     for n, stem in enumerate(stems):
         source = "docs/apps/%s.md" % stem
-        body = relink(pandoc(os.path.join(REPO, source)), source)
+        body = pandoc(os.path.join(REPO, source))
         title = title_of(body, stem)
-        shot = "media/apps/%s.jpg" % stem
-        if os.path.exists(os.path.join(REPO, shot)):
-            body = body.replace("</h1>", '</h1>\n<figure class="gp-shot"><img src="%s" alt="%s on the panel"></figure>' % (flat(shot), html.escape(title)), 1)
+        shot, thumb = shot_of(stem), ""
+        if shot:  # (written as the doc's own folder would link it, so that as_video() and relink() treat it as any doc's picture)
+            figure = '<figure class="gp-shot"><img src="../../%s" alt="%s on the panel" />%s</figure>' % (shot[0], html.escape(title), "<figcaption>%s</figcaption>" % SIMULATED if shot[1] else "")
+            body = body.replace("</h1>", "</h1>\n" + figure, 1)
+            small = shot[0][:-4] + ".png" if shot[1] else shot[0]  # (a film's still lies beside it)
+            thumb = '<img src="%s" alt="" loading="lazy">' % flat(small) if os.path.exists(os.path.join(REPO, small)) else ""
+        body = relink(as_video(body, source), source)
         before, after = stems[n - 1], stems[(n + 1) % len(stems)]
         body += '\n<p class="muted"><a href="app-%s.html">&larr; %s</a> &middot; <a href="apps.html">all apps</a> &middot; <a href="app-%s.html">%s &rarr;</a></p>' % (before, before, after, after)
         page(out, "app-%s.html" % stem, title, body, words(body))
-        cards.append('<li><a href="app-%s.html">%s<small>%s</small></a></li>' % (stem, html.escape(title), html.escape(words(body, 90))))
+        cards.append('<li><a href="app-%s.html">%s<span>%s<small>%s</small></span></a></li>' % (stem, thumb, html.escape(title), html.escape(words(body, 90))))
         made.append("app-%s.html" % stem)
     body = ("<h1>Apps and games</h1>\n<p>A page for each. The same words are on the device: Help on the first list, or press A and B together "
             "for half a second in any app.</p>\n<ul class=\"gp-apps cycle\">%s</ul>" % "".join(cards))
@@ -186,9 +213,13 @@ def build(out):
     for root in ("media", "docs/pictures"):
         for folder, _, files in os.walk(os.path.join(REPO, root)):
             for name in files:
-                if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm)$", name, re.I) and "-full" not in name and "every-frame" not in name and "1080" not in name:
+                if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm|bin)$", name, re.I) and "-full" not in name and "every-frame" not in name and "1080" not in name:  # (bin: the 3D viewer's meshes, media/models/web/NAME.bin, which it looks for under this flat name too)
                     rel = os.path.relpath(os.path.join(folder, name), REPO)
                     shutil.copyfile(os.path.join(REPO, rel), os.path.join(out, flat(rel)))
+    viewer = os.path.join(REPO, "media", "models", "viewer.html")  # the case in 3D: a page of its own, as it is
+    if os.path.exists(viewer):
+        shutil.copyfile(viewer, os.path.join(out, "models-viewer.html"))
+        made.append("models-viewer.html")
     # the landing page
     landing = os.path.join(HERE, "landing.html")
     if os.path.exists(landing):
@@ -205,13 +236,16 @@ def check():
     assert link("../Beagle/tmag_pins.h", "docs/build-hardware.md") == GITHUB + "/blob/main/Beagle/tmag_pins.h" and link("../mech/", "docs/build-hardware.md") == GITHUB + "/tree/main/mech"
     assert link("../Beagle/desk/README.md", "docs/README.md") == GITHUB + "/blob/main/Beagle/desk/README.md" and link("README.md", "docs/README.md") == "docs.html"
     assert link("pictures/menu.png", "docs/rp2350-build.md") == "pictures-menu.png" and link("../media/apps/paint.jpg", "docs/user-guide.md") == "apps-paint.jpg"
+    assert link("../media/models/viewer.html", "docs/case.md") == "models-viewer.html" and flat("media/models/web/shell.bin") == "models-web-shell.bin"
     assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
     assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
     assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
     assert as_video('<p><img src="../media/no-such-film.gif" alt="x" /></p>', "docs/x.md") == '<p><img src="../media/no-such-film.gif" alt="x" /></p>'
     assert relink('<video poster="../media/screens/a.png"><source src="../media/screens/a.mp4">', "docs/x.md") == '<video poster="screens-a.png"><source src="screens-a.mp4">'
     assert app_order(["paint", "help", "3body", "desktop"]) == ["desktop", "help", "3body", "paint"]
-    assert words("<h1>T</h1><p>One <b>two</b>\nthree.</p>") == "One two three."
+    assert words("<h1>T</h1><p>One <b>two</b>\nthree.</p>") == "One two three." and words('<p><img src="a.png" alt="x" /></p><p>Then words.</p>') == "Then words." and words("<h1>T</h1>") == ""
+    assert shot_of("no-such-app") is None and shot_of("glow") == ("media/screens/light.gif", True)  # (Glow shows the light alone: that film is its picture)
+    assert as_video('<figure><img src="../../media/screens/light.gif" alt="Glow on the panel" /></figure>', "docs/apps/glow.md").count("<video") == 1
     print("build_site.py: all of it passed")
 
 

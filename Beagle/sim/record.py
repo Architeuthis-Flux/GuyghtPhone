@@ -14,6 +14,10 @@ before is kept, with its time on the track's clock:
     OUT/fit.txt       "T line": each line of the desktop's `fit` file (its levers for the fit and the light) as it
                       first stood and whenever it changed: the light dimmed for an app, and so on
 
+If wandsim's tmag.txt and glow.txt lie beside TRACK, the made-up sensors' table and the fit's report are put, at
+their times, where that desktop's Diagnostics reads them ($HUBBA_RUN/tmag and $HUBBA_RUN/status: desk.sh points it
+there), so its Magnets page shows the film's magnet and not the real panel's.
+
 THE DESKTOP IS NEVER THE PANEL'S OWN: this refuses to run with HUBBA_RUN unset or /run/hubba. sim/desk.sh starts and
 stops the hidden one. Nothing here writes outside OUT and that desktop's socket.
 """
@@ -38,6 +42,16 @@ def text_of(path):
         return ""
 
 
+def put(path, text):  # whole or not at all: a reader never has half of it
+    with open(path + ".new", "w") as f:
+        f.write(text)
+    os.replace(path + ".new", path)
+
+
+beside = os.path.dirname(os.path.abspath(track))
+tables = [(float(block.split("\n", 1)[0]), block.split("\n", 1)[1]) for block in text_of(beside + "/tmag.txt").split("@ ")[1:]]
+reports = [(float(w[0]), w[1]) for w in (line.split(" ", 1) for line in text_of(beside + "/glow.txt").splitlines()) if len(w) == 2]
+table_n = report_n = 0
 last, levers, n, shown, kept = None, {}, 0, 0, 0
 began = time.monotonic()
 with open(out + "/screen.bgrx", "wb") as pictures, open(out + "/screen.txt", "w") as times, open(out + "/fit.txt", "w") as fit:
@@ -49,6 +63,16 @@ with open(out + "/screen.bgrx", "wb") as pictures, open(out + "/screen.txt", "w"
             except OSError:
                 pass  # (nobody there for a moment: dropped, as Hubba's would be)
             n += 1
+        if table_n < len(tables) and tables[table_n][0] <= t:
+            while table_n + 1 < len(tables) and tables[table_n + 1][0] <= t:
+                table_n += 1
+            put(RUN + "/tmag", tables[table_n][1])
+            table_n += 1
+        if report_n < len(reports) and reports[report_n][0] <= t:
+            while report_n + 1 < len(reports) and reports[report_n + 1][0] <= t:
+                report_n += 1
+            put(RUN + "/status", "fit    " + reports[report_n][1] + "\n")  # (Hubba's report has a line for each thing; of them all only the fit's is the film's to say)
+            report_n += 3  # (ten a second is plenty for a page that looks twice a second)
         if t >= shown / 30:
             shown = int(t * 30) + 1
             screen.seek(size - W * H * 4)

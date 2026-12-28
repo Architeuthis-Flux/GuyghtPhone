@@ -2,16 +2,39 @@
 
 **A phone that does none of the necessary parts.**
 
+<p align="center">
+  <img src="media/device.jpg" width="330" alt="The Guyght Phone on a workbench: a black case around an LED panel that shows a list in large pixels: Games, Apps, System, Tools, Settings, Help">
+  &nbsp;&nbsp;
+  <img src="media/screens/home.gif" width="290" alt="The same list, simulated: a wand comes down over it, the word under its tip turns rainbow, and a tap opens a folder">
+</p>
+<p align="center"><sub>Left: the real one, on the bench it was built on. Right: its screen, simulated (see the note under the films).</sub></p>
+
 Some phones are built to do only what a phone needs to. This one does none of that and only the very extra
-things: a 135 x 160 LED panel for a screen, a magnet wand for a pointer, a clicky drum, a trackball, a
-brightness knob that hides, two chunky buttons out of a 1993 Jeep Grand Cherokee's radio, and relays that click
-under your fingers. It makes no calls, sends no messages and knows no directions. It has a falling-sand toy, a
-circuit simulator and a three-body problem.
+things. It makes no calls, sends no messages and knows no directions. It has a falling-sand toy, a circuit
+simulator and a three-body problem.
 
-It was made as a gift for a friend named Guy, and as an excuse to use every nice input part in the drawer. The
-wand is a first look at how Jumperless V6 will track a probe.
+It was made as a gift for a friend named Guy, and as an excuse to use every nice input part in the drawer.
 
-![The Guyght Phone: an LED panel in a black case showing its list of apps](media/device.jpg)
+## What it is
+
+- **A screen made of LEDs you can count:** 135 across, 160 down, the kind of panel made for video walls.
+- **A magnet on a stick for a pointer.** Sixteen sensors behind the screen find the wand in three dimensions.
+  Hover and the pointer follows, with a glow under the tip. Touch the glass and that is a tap.
+- **Things to turn, roll and press:** a clicky drum, a trackball, a brightness knob that hides, and two chunky
+  buttons out of a 1993 Jeep Grand Cherokee's radio.
+- **Relays that click under your fingers,** because that is what a relay is for.
+- **A small Linux computer behind it all,** drawing a desktop called guyghtOS: a list, some twenty apps and
+  games, and a help page for each.
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| ![Paint: the wand draws a line that gets thicker as it comes down to the glass](media/screens/paint.gif) | ![Sand: sand pours from the wand's tip and piles up](media/screens/sand.gif) | ![3 Body: coloured discs with fading tails swing toward the wand](media/screens/3body.gif) | ![The wand's light alone on a dark screen: a coloured spot follows the tip and leaves sparks](media/screens/light.gif) |
+| **Paint.** The brush lays on more colour the nearer the wand is to the glass. | **Sand.** Pour things and see what they do to each other. | **3 Body.** The wand is one more body, and it pulls. | **The wand's light.** It follows the tip and changes with its height and speed. |
+
+*The films here are simulations, not footage. The device's own tracking and light code is fed a made-up magnet,
+the device's own desktop is filmed off-screen, and the result is shown as LEDs with the wand drawn in. The gap
+between the drawn stick's tip and its light is how high it is held: tip on the light is a touch.
+[How they are made](docs/how-it-works.md#how-the-films-on-these-pages-are-made). The JPGs are real photos.*
 
 | | Guyght Phone |
 |---|---|
@@ -24,37 +47,39 @@ wand is a first look at how Jumperless V6 will track a probe.
 | Desktop | guyghtOS: a list, some twenty apps and games, a help page for each |
 | Battery | one cell, a slide switch and good intentions |
 
-## If you have one of these panels
+## Pick your way in
 
-They were handed out at Supercon: a 160 x 135, 1.25 mm pitch LED module with 50 MBI5353 driver chips on the
-back and an FPC-26 connector. Everything needed to light one is here.
+| You | Start here |
+|---|---|
+| **just want to look** | [The tour](docs/tour.md): every app and game, in pictures. Then [the build as a film](docs/timelapse.md). |
+| **are holding the phone** | [The user guide](docs/user-guide.md): the controls, your first five minutes, and what to do when it misbehaves. |
+| **were handed one of these panels** | They were given out at Supercon: a 160 x 135, 1.25 mm pitch LED module with 50 MBI5353 driver chips on the back and an FPC-26 connector. [The microcontroller build](docs/rp2350-build.md) lights one with a single RP2350 board and twenty wires. |
+| **want to build the whole handheld** | [The hardware](docs/build-hardware.md), then [the software](docs/build-software.md), with [the case](docs/case.md) to print. Read [what is not known](docs/open-questions.md) before copying anything that carries current. |
+| **want to add an app** | [Adding to it](docs/developing.md): tools, apps, and the files it talks through. |
+| **want to know how it works** | [How it works](docs/how-it-works.md): the panel, the wand, the desktop, the clicks. |
 
-- **Fastest:** [docs/rp2350-build.md](docs/rp2350-build.md). One RP2350 board and twenty wires: patterns, an
-  on-screen menu, pictures sent from a computer.
-- **The whole handheld:** [docs/build-hardware.md](docs/build-hardware.md), then
-  [docs/build-software.md](docs/build-software.md).
-- **What is still unknown or untested:** [docs/open-questions.md](docs/open-questions.md). Read it before
-  copying anything that carries current.
-
-## Using one
-
-- [docs/user-guide.md](docs/user-guide.md): the controls, power, and what to do when it misbehaves.
-- [docs/apps/](docs/apps/): a page for every app and game. The same pages are on the device under Help.
-- [docs/developing.md](docs/developing.md): tools, apps, the files it talks through.
+All of the pages, with a picture each: [docs/](docs/README.md).
 
 ## What is in here
 
-| Folder | |
+| Folder | What you will find |
 |---|---|
-| [src/](src/) | Hubba, the panel firmware: shared by the RP2350 build and the PocketBeagle build |
+| [docs/](docs/) | the guides. Start at [docs/README.md](docs/README.md) |
+| [docs/apps/](docs/apps/) | a help page for every app and game: the same words the device shows under Help |
+| [media/](media/) | photos, the films of the screen, the case drawn in 3D, the build as a timelapse. [media/README.md](media/README.md) says which is which |
+| [mech/](mech/) | the case's printed parts, as they came off the printer queue. [docs/case.md](docs/case.md) shows what each is |
+| [src/](src/) | Hubba, the panel firmware: shared by the microcontroller build and the PocketBeagle build |
 | [Beagle/](Beagle/) | the PocketBeagle 2 side: `hubba.cpp`, the PRU programs, the sensors and the wand's fit, the controls, the wiring pages and the scripts that draw them |
 | [Beagle/desk/](Beagle/desk/) | guyghtOS: the desktop, the apps, their help pages |
+| [Beagle/sim/](Beagle/sim/) | the simulated wand and the film maker: where the films in these pages come from |
 | [tools/](tools/) | the computer's side: send a video, turn the knob, mirror a screen |
-| [mech/](mech/) | the case's printed parts |
-| [docs/](docs/) | the current guides |
-| [media/](media/) | photos, and the build as a timelapse |
-| [archive/](archive/) | older plans and pages, kept for the record; nothing there is current |
+| [test/](test/) | checks of the shared firmware that run on a computer |
 | [site/](site/) | the script that makes the web pages from docs/ |
+| [scripts/](scripts/) | the script that refreshes this repo from the working folder |
+| [archive/](archive/) | older plans and pages, kept for the record; nothing there is current |
+
+The source folders are laid out the way the device itself has them (it builds from `~/GuyghtPhone/Beagle`), so
+they stay as they are. The guides, the pictures and the site are this repo's own.
 
 ## Where it is going
 
@@ -62,11 +87,12 @@ One board in place of two hundred wires: a socket for the computer, the panel on
 management, magnetometer tiles, and a second connector for the common HUB75 panels.
 [docs/roadmap.md](docs/roadmap.md).
 
-## Notes
+## The honest part
 
-- One unit exists. It is hand-wired, and the guides were written from it afterwards.
+- One unit exists. It is hand-wired, and the guides were written from it afterwards. Where something was never
+  measured or never seen working, the page says so.
 - This repo is a clean copy of a working folder: `scripts/sync_from_hubba.sh` refreshes the sources.
 - No licence has been chosen yet; see the end of [docs/open-questions.md](docs/open-questions.md) for the
   other people's work it builds on.
+- The wand is a first look at how Jumperless V6 will track a probe. Jumperless: [jumperless.org](https://jumperless.org).
 - Not affiliated with Light or the Light Phone. The name is a joke made with affection.
-- Jumperless: [jumperless.org](https://jumperless.org).

@@ -36,7 +36,7 @@ ordinary files you can read and change, and it is meant to be changed.
   teaches the panel what that feels like (do what the row says: wand far away, then into the
   holder), so that the pointer is right in the middle of the screen straight out of the holder.
   Resting there it takes a new zero by itself, twenty seconds after you put it back and every
-  ten minutes after. If the pointer is ever off in the middle: Settings → Magnets → Re-zero with
+  minute after. If the pointer is ever off in the middle: Settings → Magnets → Re-zero with
   the wand held far away. Forget holder, on the same page, undoes the teaching.
 
 ## On, off and charging

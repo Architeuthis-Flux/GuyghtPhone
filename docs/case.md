@@ -1,0 +1,170 @@
+# The case
+
+The Guyght Phone lives in a printed case: a shell that the LED panel lies in, and a back that closes it. Every
+file for it is in [mech/](../mech/). This page shows what they are, so you can find the ones you want before you
+open a slicer.
+
+![The shell with its deep back on, turning](../media/models/together.gif)
+
+*The shell (grey) with the deep back on it, seen from behind. Drawn from the files themselves by
+[media/make/render3d.py](../media/make/render3d.py); the colours are the drawing's, not the plastic's.
+[The same as a film](../media/models/together.mp4).*
+
+**Want to turn it yourself?** [The case in 3D](../media/models/viewer.html) is a page with every part to drag
+about and pull apart. It needs a web server under it, so it works on the website and not from GitHub's file view.
+
+## The parts
+
+![Shell, flat cover, deep back and newest back, side by side](../media/models/family.png)
+
+There are two kinds of part, and more than one version of each.
+
+### The shell
+
+A frame 190.4 x 211 mm and 26.1 mm thick. The panel is about 169 x 200 mm (135 x 160 LEDs, 1.25 mm apart), and it
+lies in the shell's front, the hollow side in the second picture below. The back of the shell is mostly one large
+opening, which is how you get at the electronics.
+
+| From behind | From the front, where the screen goes |
+|---|---|
+| ![The shell from behind](../media/models/shell.png) | ![The shell turned over](../media/models/shell-inside.png) |
+
+![The shell, turning](../media/models/shell.gif)
+
+The newest whole shell is [`HubbaShell copy.3mf`](../mech/HubbaShell%20copy.3mf), saved on 2026-12-14. It has vent
+slots along two edges, which the two earlier ones (`Body3.3mf`, `Body17.3mf`) do not.
+
+**It is cut into pieces for printing.** Corner to corner the shell is 284 mm, more than many printers can do in
+one go, and every version of it was also saved as two or four pieces. These four make the newest shell:
+
+![The newest shell as four pieces, moved a little apart](../media/models/pieces.png)
+
+*`Body255.3mf`, `Body247.3mf`, `Body240.3mf` and `Body261.3mf`, each where the design has it and then moved 14 mm
+out so the cuts show.*
+
+### The back
+
+Three backs have been drawn. All of them go over the same opening.
+
+| | |
+|---|---|
+| ![The flat cover](../media/models/cover.png) | **The flat cover**, [`HubbaCover.3mf`](../mech/HubbaCover.3mf), 2026-12-14. 130.4 x 167.9 mm and 5.7 mm thick, with an emblem cut through it and a loop at one end. Saved thirteen seconds after the newest shell, which suggests the two were drawn as a pair. |
+| ![The deep back](../media/models/back.png) | **The deep back**, 2026-12-23: the same footprint (130.4 x 167.6 mm), but 14.1 mm deep, which leaves room behind the panel. It comes as two halves, [`back (1).3mf`](../mech/back%20%281%29.3mf) and [`back.3mf`](../mech/back.3mf) (the two reds here), and a day later as three pieces (`back (2) (1)`, `back (2)`, `back (2) (2)`). |
+| ![The newest back](../media/models/newback.png) | **The newest back**, 2026-12-27: three files, [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) (red, with the emblem), [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) (green, a strip with two pegs) and [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) (yellow, a flap standing at an angle on a hinge barrel). The flap looks like a stand or a door. That is a guess. |
+
+![The deep back, turning](../media/models/back.gif)
+
+**Which back is on the device?** The files do not say. The newest are the three of 2026-12-27; Kevin will confirm
+which set was printed and fitted.
+
+## Put together
+
+Nothing here was placed by eye. All the files were saved out of one design and keep its coordinates, so drawing
+them where they are puts each part in its place.
+
+| The shell with... | |
+|---|---|
+| the deep back | ![Shell and deep back](../media/models/together.png) |
+| the flat cover | ![Shell and flat cover](../media/models/together-flat.png) |
+| the newest back, its flap standing open as the file has it | ![Shell and the newest back](../media/models/together-new.png) |
+
+![The shell and the newest back, turning](../media/models/together-new.gif)
+
+And the deep back lifted 70 mm off the shell, to show how they meet:
+
+![The deep back lifted off the shell](../media/models/apart.png)
+
+Films of the turns, smoother than the pictures above: [shell](../media/models/shell.mp4),
+[deep back](../media/models/back.mp4), [shell and deep back](../media/models/together.mp4),
+[shell and newest back](../media/models/together-new.mp4).
+
+## Opening the files
+
+- **On GitHub:** the two STL files open in GitHub's own 3D viewer when you click them:
+  [`hubbashell.stl`](../mech/hubbashell.stl) (3.2 MB, an early shell with a plain plate in its back) and
+  [`hubbashell (~recovered).stl`](../mech/hubbashell%20%28~recovered%29.stl) (1.5 MB, the second shell). GitHub
+  does not draw 3MF files.
+- **3MF:** any slicer opens them, and so does most 3D software. The files are in millimetres.
+- **Parts come where the design has them**, not flat on the bed: each one needs laying down in the slicer.
+- **The names are the design program's own.** `Body247` is only what it called that body, and `back (1) (1)` is
+  what saving a file a second time does to a name. The table below is the way in.
+
+## Every file
+
+Oldest first. The dates are when each was saved out of the design. "Sure" means the file itself shows it (its
+shape, its size, or points it shares with the whole it was cut from); "likely" rests on sizes and dates; a guess
+is marked as one. The pictures all look from the same place, so a piece sits in its picture where it sits in the
+shell. Two contact sheets have all of them at a glance: [one](../media/models/all-files.png),
+[two](../media/models/all-files-2.png).
+
+| | File | Size, mm | Saved | What it is | How sure |
+|---|---|---|---|---|---|
+| <img src="../media/models/thumbs/body3-3mf.png" width="130" alt=""> | [`Body3.3mf`](../mech/Body3.3mf) | 190.4 x 211 x 26.1 | 12-13 00:30 | The shell, first whole one. | sure |
+| <img src="../media/models/thumbs/1-3mf.png" width="130" alt=""> | [`1.3mf`](../mech/1.3mf) | 82.5 x 109.8 x 26.1 | 12-13 00:55 | First shell, one of four pieces (with 3, 4 and 5). | likely |
+| <img src="../media/models/thumbs/2-3mf.png" width="130" alt=""> | [`2.3mf`](../mech/2.3mf) | 131.3 x 149.5 x 5.7 | 12-13 00:56 | A plain plate that closes the back's opening. The same body as Body4.3mf. | sure |
+| <img src="../media/models/thumbs/3-3mf.png" width="130" alt=""> | [`3.3mf`](../mech/3.3mf) | 134.9 x 119.3 x 26.1 | 12-13 00:56 | First shell, one of four pieces. | likely |
+| <img src="../media/models/thumbs/4-3mf.png" width="130" alt=""> | [`4.3mf`](../mech/4.3mf) | 80.8 x 101.8 x 26.1 | 12-13 00:56 | First shell, one of four pieces. | likely |
+| <img src="../media/models/thumbs/5-3mf.png" width="130" alt=""> | [`5.3mf`](../mech/5.3mf) | 175.4 x 114.4 x 26.1 | 12-13 00:56 | First shell, one of four pieces. | likely |
+| <img src="../media/models/thumbs/hubbashell-stl.png" width="130" alt=""> | [`hubbashell.stl`](../mech/hubbashell.stl) | 190.4 x 211 x 26.1 | 12-13 01:35 | An early shell and its plain plate as one mesh. | sure |
+| <img src="../media/models/thumbs/body17-3mf.png" width="130" alt=""> | [`Body17.3mf`](../mech/Body17.3mf) | 190.4 x 211 x 26.1 | 12-13 11:05 | The shell, second whole one (no vent slots yet). | sure |
+| <img src="../media/models/thumbs/hubbashell-recovered-stl.png" width="130" alt=""> | [`hubbashell (~recovered).stl`](../mech/hubbashell%20%28~recovered%29.stl) | 190.4 x 211 x 26.1 | 12-13 11:05 | The second shell as an STL. | likely |
+| <img src="../media/models/thumbs/body19-3mf.png" width="130" alt=""> | [`Body19.3mf`](../mech/Body19.3mf) | 85.5 x 122.5 x 26.1 | 12-13 12:58 | Second shell, one of four pieces. | likely |
+| <img src="../media/models/thumbs/body20-3mf.png" width="130" alt=""> | [`Body20.3mf`](../mech/Body20.3mf) | 108.9 x 98.5 x 26.1 | 12-13 12:58 | Second shell, one of four pieces. | likely |
+| <img src="../media/models/thumbs/hubbashell-3mf.png" width="130" alt=""> | [`hubbashell.3mf`](../mech/hubbashell.3mf) | 190.4 x 211 x 26.1 | 12-13 12:58 | The second shell with its three quarter pieces and a plain plate, five bodies in one file. | sure |
+| <img src="../media/models/thumbs/bb-3mf.png" width="130" alt=""> | [`bb.3mf`](../mech/bb.3mf) | 85.9 x 132.4 x 26.1 | 12-13 12:59 | Second shell, the fourth piece. | likely |
+| <img src="../media/models/thumbs/body18-3mf.png" width="130" alt=""> | [`Body18.3mf`](../mech/Body18.3mf) | 97.6 x 82.1 x 26.1 | 12-13 12:59 | Second shell, one of four pieces (with Body19, Body20 and bb). | likely |
+| <img src="../media/models/thumbs/body4-3mf.png" width="130" alt=""> | [`Body4.3mf`](../mech/Body4.3mf) | 131.3 x 149.5 x 5.7 | 12-13 12:59 | The plain plate again. | sure |
+| <img src="../media/models/thumbs/body21-3mf.png" width="130" alt=""> | [`Body21.3mf`](../mech/Body21.3mf) | 175.6 x 122.5 x 26.1 | 12-13 18:10 | Second shell cut in two: one half (with Body24). | likely |
+| <img src="../media/models/thumbs/body24-3mf.png" width="130" alt=""> | [`Body24.3mf`](../mech/Body24.3mf) | 188.4 x 132.4 x 26.1 | 12-13 18:10 | Second shell cut in two: the other half. | likely |
+| <img src="../media/models/thumbs/hubbashell-copy-3mf.png" width="130" alt=""> | [`HubbaShell copy.3mf`](../mech/HubbaShell%20copy.3mf) | 190.4 x 211 x 26.1 | 12-14 14:41 | **The shell, newest whole one.** Vent slots along two edges. | sure it is the newest whole shell here |
+| <img src="../media/models/thumbs/hubbacover-3mf.png" width="130" alt=""> | [`HubbaCover.3mf`](../mech/HubbaCover.3mf) | 130.4 x 167.9 x 5.7 | 12-14 14:42 | **The flat cover**, with the emblem and a loop. | sure |
+| <img src="../media/models/thumbs/body240-3mf.png" width="130" alt=""> | [`Body240.3mf`](../mech/Body240.3mf) | 69.9 x 146.1 x 26.1 | 12-22 15:30 | **Newest shell, one of four pieces** (with Body247, Body255, Body261). | sure it is cut from the newest shell |
+| <img src="../media/models/thumbs/body104-3mf.png" width="130" alt=""> | [`Body104.3mf`](../mech/Body104.3mf) | 175.6 x 111.5 x 26.1 | 12-22 15:31 | Newest shell: a half, from the day before the four pieces. | likely an earlier cut |
+| <img src="../media/models/thumbs/body246-3mf.png" width="130" alt=""> | [`Body246.3mf`](../mech/Body246.3mf) | 100.3 x 111.5 x 26.1 | 12-22 15:41 | Newest shell: a corner, from the day before the four pieces. | likely an earlier cut |
+| <img src="../media/models/thumbs/body247-3mf.png" width="130" alt=""> | [`Body247.3mf`](../mech/Body247.3mf) | 123.3 x 71.3 x 26.1 | 12-23 11:13 | **Newest shell, one of four pieces.** | sure it is cut from the newest shell |
+| <img src="../media/models/thumbs/body239-3mf.png" width="130" alt=""> | [`Body239.3mf`](../mech/Body239.3mf) | 133.9 x 87.4 x 26.1 | 12-23 12:06 | Newest shell: the vent-slot piece cut a little longer, saved forty minutes before Body261. | likely an earlier try of Body261 |
+| <img src="../media/models/thumbs/body261-3mf.png" width="130" alt=""> | [`Body261.3mf`](../mech/Body261.3mf) | 133.9 x 76.1 x 26.1 | 12-23 12:46 | **Newest shell, one of four pieces** (the one with the vent slots). | sure it is cut from the newest shell |
+| <img src="../media/models/thumbs/body255-3mf.png" width="130" alt=""> | [`Body255.3mf`](../mech/Body255.3mf) | 69 x 141.7 x 26.1 | 12-23 12:47 | **Newest shell, one of four pieces.** | sure it is cut from the newest shell |
+| <img src="../media/models/thumbs/back-1-3mf.png" width="130" alt=""> | [`back (1).3mf`](../mech/back%20%281%29.3mf) | 114.9 x 153.8 x 14.1 | 12-23 20:31 | **The deep back, one half** (with back.3mf). | sure the two make one back |
+| <img src="../media/models/thumbs/back-3mf.png" width="130" alt=""> | [`back.3mf`](../mech/back.3mf) | 112.6 x 120.2 x 13.9 | 12-23 20:31 | **The deep back, the other half.** | sure the two make one back |
+| <img src="../media/models/thumbs/back-2-1-3mf.png" width="130" alt=""> | [`back (2) (1).3mf`](../mech/back%20%282%29%20%281%29.3mf) | 130.4 x 77.6 x 14.1 | 12-24 10:58 | The deep back cut in three: one end. | likely |
+| <img src="../media/models/thumbs/back-2-2-3mf.png" width="130" alt=""> | [`back (2) (2).3mf`](../mech/back%20%282%29%20%282%29.3mf) | 130.4 x 65.1 x 13 | 12-24 11:05 | The deep back cut in three: the other end. | likely |
+| <img src="../media/models/thumbs/back-2-3mf.png" width="130" alt=""> | [`back (2).3mf`](../mech/back%20%282%29.3mf) | 130.4 x 61.7 x 13.6 | 12-24 11:05 | The deep back cut in three: the middle, with the emblem. | likely |
+| <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: a flap that stands at an angle**, with a hinge barrel. | guess: a stand or a door |
+| <img src="../media/models/thumbs/back-1-1-1-3-3mf.png" width="130" alt=""> | [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) | 151 x 44 x 12.3 | 12-27 18:20 | **Newest back: a strip across the middle**, with two pegs. | guess at its job |
+| <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; whether it is on the device, Kevin will say |
+
+## Printing
+
+There is no slicer profile in the repo, so layer height, material, infill and supports are not recorded anywhere
+here. What is recorded is the printer: [`mech/flsun-sr-m503-2026-12-13.txt`](../mech/flsun-sr-m503-2026-12-13.txt)
+is the settings memory of the FLSun Super Racer (a delta printer running Marlin bugfix-2.0.x), read out on
+2026-12-13, the day the first shells were saved. It is there so the printer can be set up again, and it says:
+
+| | |
+|---|---|
+| Filament | 1.75 mm |
+| Steps per mm | X, Y, Z 80.00; extruder 410.00 |
+| Fastest moves | X, Y 300 mm/s; Z 20 mm/s; extruder 30 mm/s |
+| Acceleration | printing 3000, retracting 5000, travel 3000 mm/s2 |
+| Delta geometry | rods 315.00 mm, radius 151.67 mm, height 318.42 mm, 160 segments a second |
+| Endstop trims | X 0.00, Y -0.14, Z -1.22 |
+| Heat presets | 220 C nozzle with a 60 C bed; 240 C nozzle with a 100 C bed |
+| Probe offset | Z -16.20 mm |
+| Linear advance | K 0.00 |
+| Bed levelling | a 5 x 5 grid, from -0.201 to +0.179 mm |
+
+The working folder this repo is copied from also holds slices of the shell's later pieces in a resin printer's
+format (`.goo`), dated 2026-12-23; sliced files are left out of the repo. Which pieces were printed on which
+machine is not written down.
+
+## Making these pictures again
+
+```
+nice -n 15 python3 media/make/render3d.py
+```
+
+About ten minutes on a laptop, most of it the turning ones. It needs Python with numpy and PIL, and ffmpeg for the turning ones; no 3D
+program. It reads mech/ and writes media/models/. `python3 media/make/render3d.py --check` tries the reader and
+the drawing on a cube first. Add a file to mech/ and it appears in the sheets by itself; to give it a large
+picture of its own, name it in `PARTS` at the top of the script.

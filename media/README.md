@@ -1,0 +1,35 @@
+# Pictures and films
+
+What is in each folder here, and which of it is real.
+
+| Folder | What it is | Real or made? |
+|---|---|---|
+| the JPGs in this folder | photos of the one Guyght Phone: on the bench, its inside, its back, the Jeep its buttons came from | **real photos** |
+| [screens/](screens/) | films and stills of the screen: every app, with the wand at work | **simulations** (below) |
+| [models/](models/) | the case's printed parts drawn in 3D: pictures, turntables, and a page to turn them yourself | **drawn from the printable files** in [../mech/](../mech/) |
+| [apps/](apps/) | the older app pictures: a screenshot set into a photo of the device | a real screenshot in a real photo, put together |
+| [timelapse/](timelapse/) | the build as a film: three cuts, a poster, and the scripts that chose the frames | **real footage** of the workbench |
+| [make/](make/) | the script that draws the case's pictures | |
+
+## The films of the screen are simulations
+
+There is no camera footage of the screen in use. Each film in `screens/` is made from the device's own code:
+
+1. the device's own tracking and light code is fed a made-up magnet moved along a path;
+2. the device's own desktop, on a screen nobody sees, is played the result and filmed;
+3. the picture is shown as LEDs, and the wand is drawn in where the magnet was.
+
+The gap between the drawn stick's tip and its light is how high the wand is held: tip on the light is a touch.
+They are not photographs, and the LEDs' real brightness and colour are not in them.
+
+Each film comes three ways: `NAME.gif` (what a page on GitHub plays), `NAME.mp4` (the same, smaller and
+sharper, for the web pages) and `NAME.png` (one frame of it). A few apps have a still only.
+
+The tools that make them are in [../Beagle/sim/](../Beagle/sim/), and
+[docs/how-it-works.md](../docs/how-it-works.md#how-the-films-on-these-pages-are-made) walks through it.
+
+## Where they are used
+
+[The tour](../docs/tour.md) has every film. The photos are in the [README](../README.md), the
+[user guide](../docs/user-guide.md), [how it works](../docs/how-it-works.md) and the build guides. The case's
+pictures are in [docs/case.md](../docs/case.md).

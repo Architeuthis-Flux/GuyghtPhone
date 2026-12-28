@@ -27,6 +27,7 @@ start)
   cd "$here/../desk" || exit 1
   HOME=$R/home LOGNAME=GuyghtPhone USER=GuyghtPhone DESK_DISPLAY=:7 HUBBA_RUN=$R/run DESK_SETTINGS=$R/settings \
     PAINT_FOLDER=$R/home/paint CIRCUIT_FOLDER=$R/home/circuit SEMI_FOLDER=$R/home/semi LIGHT_TOOLS=$R/home/tools \
+    DIAG_TMAG=$R/run/tmag DIAG_STATUS=$R/run/status \
     HUBBA_REBOOT=true HUBBA_POWEROFF=true setsid nohup ./session > $R/session.log 2>&1 < /dev/null &
   echo $! > $R/session.pid
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do

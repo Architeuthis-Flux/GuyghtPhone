@@ -8,7 +8,8 @@
 # What is never copied: built programs and objects, the working logs (HANDOFF.md), backups of the card and of the
 # board's home folder, other people's trees kept for reference (pocketbeagle-2-main, reference/), recordings
 # (tablet_touch_data), the screenshot piles of Circuit and Semi, and anything named in the list below.
-# The docs, the site and the archive in this repo are written here and are not touched by this script.
+# The docs (but for docs/apps/ and docs/pictures/, which are copied), the site, the archive's README and media/
+# (photos, the films of the screen, the case's pictures) are this repo's own and are not touched by this script.
 set -e
 # Two words this script takes out of the copy are not written here: the development card's first user and the
 # password the device ships with. They come from scripts/local.env (two lines: DEV_USER=..., DEV_PASSWORD=...),

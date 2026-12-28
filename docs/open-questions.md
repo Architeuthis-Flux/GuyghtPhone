@@ -1,5 +1,8 @@
 # What is not known
 
+Read this before you copy anything that carries current. It is the honest list: not what is wrong with the
+device, but what nobody wrote down, measured or tried.
+
 A hand-built one-off has gaps in its record. These are the ones that matter to anyone copying it, collected
 from the working notes on 2026-12-27. "Not seen" means the code or the wiring exists but nobody watched it work
 on the device.

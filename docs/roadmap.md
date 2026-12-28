@@ -1,5 +1,9 @@
 # Roadmap: one board instead of a nest of wires
 
+<img src="../media/inside.jpg" width="420" alt="The inside of the case: a computer board, a battery wrapped in tape, and wires everywhere">
+
+*The argument for a circuit board, in one photo.*
+
 The first unit is a panel with a computer, sixteen sensor boards, a relay board, a power bank board and about
 two hundred hand-soldered wires on its back. It works, and nobody should have to build it twice. This page is
 where it could go. **None of this is designed, drawn or ordered:** it is a direction, written down so that a

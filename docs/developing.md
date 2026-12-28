@@ -1,8 +1,18 @@
 # Adding to it
 
+**Who this is for.** You have a Guyght Phone, or just this repo, and you want it to do one more thing.
+
+**What you end up with.** Your own row in its list. The smallest kind, a tool, is one command and a five-line
+file.
+
 The device is a Linux computer with an X screen 135 pixels wide and 160 high. Anything that draws in an X
-window runs on it. This page is the map; [TOOLS.md](../Beagle/TOOLS.md) and
+window runs on it, and it is meant to be changed. This page is the map; [TOOLS.md](../Beagle/TOOLS.md) and
 [desk/README.md](../Beagle/desk/README.md) are the full references, and they are on the device too.
+
+<img src="../media/screens/tools.png" width="300" alt="The Tools list on the panel: Back, a tool, Manage, How to add one">
+
+*Where a tool of yours shows up. (A still from a simulation of the screen, not a photo:
+[how those are made](how-it-works.md#how-the-films-on-these-pages-are-made).)*
 
 ## Three ways in, smallest first
 
@@ -109,6 +119,9 @@ formatting, ASCII only: the panel's pager shows nothing else. The same files bec
 
 ## Trying things without the device
 
+You do not need the device to write for it. Everything below runs on an ordinary computer or on a second,
+hidden screen.
+
 - `make check` in `Beagle/` builds Hubba against a model of the PRUs and runs every check on any computer.
 - `HUBBA_MODEL=1 ./hubba` runs the whole program on that model.
 - [tablet.sh](../Beagle/tablet.sh) runs the model, the desktop on a hidden X screen and a window that stands in
@@ -117,6 +130,8 @@ formatting, ASCII only: the panel's pager shows nothing else. The same files bec
   `first-run/try_app.sh NAME` starts an app on `Xvfb :7` and sweeps a pointer over it.
 - `python3 desk/fake_probe.py 30,62,40,0.5` is a pretend wand.
 - Every app answers `--check` with its own asserts; `make check-desk-apps` runs them all.
+- [Beagle/sim/](../Beagle/sim/) plays a made-up wand to the device's own fit and light and films the result.
+  The films in these pages are made with it: [how](how-it-works.md#how-the-films-on-these-pages-are-made).
 
 ## Changing Hubba itself
 
