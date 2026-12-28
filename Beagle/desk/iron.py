@@ -353,6 +353,17 @@ def solve(times, rows, motion):
             spells.append([stamps[k], stamps[k]])
     spells = [[round(a - stamps[0], 1), round(b - stamps[0], 1)] for a, b in spells]
     field = [tuple(v / 1000 for v in u) for u in through]  # mT, as the sixteen read
+    # THE FORCE'S ZERO: turned every way, what the chip's force reads lies on a ball of one g about what it reads that
+    # is no force (as the compass's does about the thing's own field). A hand's turning shakes it (0.05 g off the ball
+    # on Kevin's two runs of 2026-12-28) and the middle is right all the same: -0.037 -0.008 -0.014 and -0.037 -0.012
+    # -0.015 g. For the level (motion.py's level_of), which one pose cannot split into a zero and a lean. Left out: the
+    # spells the compass was strange in (in a recording of before the chip's own lines that is the picture turned,
+    # and its force with it), and what is not near one g at all (a knock).
+    from motion import sides, sphere, thinned
+    aside = [(a + stamps[0] - 0.3, b + stamps[0] + 0.3) for a, b in spells]
+    pull = thinned([m[2] for m in motion if 0.85 < math.sqrt(sum(v * v for v in m[2])) < 1.15 and not any(a <= m[0] <= b for a, b in aside)], 0.08)
+    ball = sphere(pull)
+    force = {"zero": list(ball[0]), "size": ball[1], "rms": ball[2], "places": len(pull)} if ball and sides(pull, ball[0]) >= SIDES and 0.9 < ball[1] < 1.1 else None
     lag, clear = best_lag(times, rows, stamps, field, stray)
     sensors, _ = regress(times, rows, stamps, field, lag, 1, stray)
     have = [s for s in sensors if s]
@@ -370,7 +381,8 @@ def solve(times, rows, motion):
                         "shape": shape, "ball": as_ball, "ellipsoid": as_ellipsoid},
             "lag": lag, "lag_clear": clear, "rounds": len(times),
             "common": common, "whole": whole, "mirror": det3(u) < 0, "turn": turn, "axes": "chip",
-            "lean": small, "map": [[v / 1000 for v in row] for row in over], "size": [radius, rms],  # (map: mT of the fit's frame for a uT of the squared compass)
+            "lean": small, "map": [[v / 1000 for v in row] for row in over], "size": [radius, rms],  # (lean and map: as the sixteen have the chip lying; the desktop hands Hubba the level's lean, from the force, and makes the map for that one from `common`: probe.py)
+            "force": force,
             "sensors": [None if not s else {"zero": s[0], "matrix": s[1], "rms": s[2], "rounds": s[3],
                                             "gain": [math.sqrt(sum(x * x for x in s[1][a])) for a in range(3)]} for s in sensors]}, None
 
@@ -388,6 +400,7 @@ def report(r):
            "  as an ellipsoid            middle %+.1f %+.1f %+.1f, half-axes %.1f %.1f %.1f, %.2f uT off" % (tuple(e["offset"]) + tuple(e["axes"]) + (e["rms"],)),
            "  (soft iron is the half-axes being unalike; the ellipsoid is taken only where it leaves a fifth less over than the ball)",
            "  the matrix the readings go through:"] + ["    %+.3f %+.3f %+.3f" % tuple(row) for row in c["matrix"]] + [
+           "", "The force: " + ("not turned every way enough to say" if not r.get("force") else "what it reads that is no force (its zero error) %+.4f %+.4f %+.4f g; one g reads %.3f; %.3f g off the ball in %d places (a hand's turning)" % (tuple(r["force"]["zero"]) + (r["force"]["size"], r["force"]["rms"], r["force"]["places"]))),
            "", "The sixteen against the compass (%d rounds, the compass %.0f ms late%s):" % (r["rounds"], 1000 * r["lag"], "" if r["lag_clear"] else ", NOT a clear lag"),
            "  the array's axes are the chip's so%s:" % (", in a mirror" if r["mirror"] else "")] + ["    %+.0f %+.0f %+.0f" % tuple(row) for row in r["whole"]] + [
            "  and beyond that the chip leans against the array by",
@@ -539,7 +552,8 @@ def made_up(rnd, seconds, start=100.0, soft=None):
         rounds.append((start + t, row))
         if k % 8 == 0:  # the compass: every eighth round
             up = apply(soft, apply(chip, b))
-            compass.append((start + t + late, tuple(own[a] + up[a] + rnd.gauss(0, 0.5) for a in range(3))))  # (as the chip reads it: its own axes)
+            pull = apply(chip, apply(tr(m), (0.0, 0.0, 1.0)))  # the force: one g along what points up, as the chip lies; with what it reads that is none, and a hand's shaking
+            compass.append((start + t + late, tuple(own[a] + up[a] + rnd.gauss(0, 0.5) for a in range(3)), tuple(pull[a] + (0.02, -0.01, 0.015)[a] + rnd.gauss(0, 0.04) for a in range(3))))  # (as the chip reads them: its own axes)
     return {"earth": earth, "soft": soft, "own": own, "late": late, "mirror": mirror, "zeros": zeros, "gains": gains}, rounds, compass
 
 
@@ -563,7 +577,7 @@ def check():
     truth, rounds, compass = made_up(rnd, 40.0)
     mirror, zeros, gains, late, soft, earth = (truth[k] for k in ("mirror", "zeros", "gains", "late", "soft", "earth"))
     times, rows = [t for t, _ in rounds], [row for _, row in rounds]
-    motion = [(t, raw, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0)) for t, raw in compass]
+    motion = [(t, raw, pull, (0.0, 0.0, 0.0)) for t, raw, pull in compass]
     # (rows in the fit's axes, as read_tmag makes them)
     fit_rows = [[v for i in range(len(TURN)) for v in to_fit(row[3 * i], row[3 * i + 1], row[3 * i + 2], TURN[i])] for row in rows]
     got, why = solve(times, fit_rows, motion)
@@ -577,6 +591,7 @@ def check():
     assert got["mirror"] and got["whole"] == mirror, got["whole"]
     lean_is = [[math.cos(math.radians(10)), math.sin(math.radians(10)), 0.0], [-math.sin(math.radians(10)), math.cos(math.radians(10)), 0.0], [0.0, 0.0, 1.0]]  # (the chip lies 10 degrees round: what it reads, turned back by as much, is what it would read square)
     assert max(abs(got["lean"][i][j] - lean_is[i][j]) for i in range(3) for j in range(3)) < 0.03 and got["axes"] == "chip" and nearest_whole(got["map"]) == mirror, (got["lean"], got["map"])
+    assert max(abs(got["force"]["zero"][a] - (0.02, -0.01, 0.015)[a]) for a in range(3)) < 0.012 and abs(got["force"]["size"] - 1) < 0.01, got["force"]  # (the force's zero error, through a hand's shaking of 0.04 g a reading: to a hundredth)
     assert abs(got["size"][0] - c["field"]) < 1e-9 and 0.0009 < abs(got["map"][0][1]) < 0.0014  # (a mT of the fit's frame for a uT of the compass's: a thousandth, by the sensors' gains)
     assert abs(got["turn"][2] + 10) < 1.5 and abs(got["turn"][0]) < 1.5 and abs(got["turn"][1]) < 1.5, got["turn"]  # (the compass's field is turned 10 degrees: the array's is that much the other way against it)
     scale = c["field"] / math.sqrt(sum(v * v for v in earth))  # (the compass's ball is the earth's field through its own gains: what the sixteen are measured in)
@@ -604,9 +619,9 @@ def check():
     # iron): taken as a ball, its middle right, and never "magnet near"
     truth, rounds, compass = made_up(rnd, 40.0, soft=[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
     first = compass[0][1]
-    lain = [(compass[-1][0] + 0.08 * (k + 1), tuple((7.0, -21.0, 30.0)[a] + (first[a] - (7.0, -21.0, 30.0)[a]) * (1 + 4 / 45) + rnd.gauss(0, 0.5) for a in range(3))) for k in range(3000)]
+    lain = [(compass[-1][0] + 0.08 * (k + 1), tuple((7.0, -21.0, 30.0)[a] + (first[a] - (7.0, -21.0, 30.0)[a]) * (1 + 4 / 45) + rnd.gauss(0, 0.5) for a in range(3)), compass[0][2]) for k in range(3000)]
     got, why = solve([t for t, _ in rounds], [[v for i in range(len(TURN)) for v in to_fit(row[3 * i], row[3 * i + 1], row[3 * i + 2], TURN[i])] for _, row in rounds],
-                     [(t, raw, (0.0, 0.0, -1.0), (0.0, 0.0, 0.0)) for t, raw in compass + lain])
+                     [(t, raw, pull, (0.0, 0.0, 0.0)) for t, raw, pull in compass + lain])
     assert got and got["compass"]["shape"] == "ball" and max(abs(got["compass"]["offset"][a] - (7.0, -21.0, 30.0)[a]) for a in range(3)) < 0.6, (why, got and got["compass"])
     print("iron.py: all of it passed")
 

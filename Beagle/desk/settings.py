@@ -522,6 +522,16 @@ def level_shown(saved, said):
     return words[0] if len(words) == 2 and words[1] == "knob" and words[0].isdigit() else saved
 
 
+def word_of(name, fresh_s=120.0):
+    """What a calibration that runs by itself says it is at (iron.py, motion.py --level: one line of a file in the
+    run folder), while that is news: after two minutes the row is back to what is kept. (iron's "magnet near" stood
+    on its row for an hour, 2026-12-28, over a calibration that had since been kept.)"""
+    try:
+        return text_of(RUN + "/" + name).strip() if time.time() - os.stat(RUN + "/" + name).st_mtime < fresh_s else ""
+    except OSError:
+        return ""
+
+
 def text_of(path):
     try:
         with open(path) as f:
@@ -837,7 +847,7 @@ def main():
             lost = [way for way, letter in zip(WAYS, "udlr") if lines and letter not in lines]
             return [back] + [a_setting(*row) for row in controls()] + [
                 # (Kevin, 2026-12-28: "add a calibration for level (the MPU probably isn't perfctly flat, but if we place it face down we know the guyghtphone is flat": after the Yes, lay it face down on a level table; a short click, then a long one when it is done)
-                ("Level", text_of(RUN + "/level").strip() or ("done" if os.path.exists(LEVEL) else "not yet"), lambda _: ask("Level", level, "then face down")),
+                ("Level", word_of("leveling") or ("done" if os.path.exists(LEVEL) else "not yet"), lambda _: ask("Level", level, "then face down")),  # (its file is `leveling`: `level` in the run folder is Hubba's, the panel's brightness)
                 ("Roll the ball" if ball.began else "Ball set-up", ball.says(time.monotonic()) if ball.began else "try again" if ball.again else "no " + lost[0] if len(lost) == 1 else "%d lost" % len(lost) if lost else "done" if lines else "tap, roll",
                  lambda _: ball.start(time.monotonic()))]
         if page[0] == "clicks":  # (a category of the first page since 2026-12-28; until then a row of the Controls page)
@@ -859,7 +869,7 @@ def main():
                 ("Trace glass", "done" if "probe_grid" in read() else "not yet" if "probe_map" in read() else "calibrate 1st", lambda _: ask("Trace glass", glass) if "probe_map" in read() else None),
                 ("Learn strength", held.group(1) if held and held.group(1) != "0" else "none", lambda _: say("fit learn")),  # ("none yet" was a pixel too long for the mac skin's 125: the row lost its h)
                 # (Kevin, 2026-12-28: "let me trigger a more involved hard and soft iron calibration. using the magnetometer array and the compass": after the Yes, the probe far away and the thing turned every way for a minute; the row counts it down)
-                ("Iron calibrate", text_of(RUN + "/iron").strip() or ("done" if os.path.exists(IRON) else "not yet"), lambda _: ask("Iron calibrate", iron, "probe away")),
+                ("Iron calibrate", word_of("iron") or ("done" if os.path.exists(IRON) else "not yet"), lambda _: ask("Iron calibrate", iron, "probe away")),
                 *([("Forget iron", ">", lambda _: ask("Forget iron", lambda: subprocess.run([sys.executable, HERE + "/iron.py", "--forget"])))] if os.path.exists(IRON) else [])
             ] + [a_setting(*row) for row in magnets()]
         if page[0] == "favorites":  # the rows A has been held on (hold()), each as its own page has it now

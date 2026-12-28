@@ -460,11 +460,14 @@ def kept_levers(settings, compass=None, iron=None, level=None):
     of their own and not turned with the picture as the settings' map is. EVERY line each time: nothing kept is
     said as nothing, so that a calibration forgotten is forgotten by a Hubba that is running.
         tilt zero=X Y Z      the force's zero error, g                                  (motion.py --level)
-        tilt lean=nine       how the chip lies against the panel beyond quarter turns  (iron.py)
+        tilt lean=nine       how the chip lies against the panel beyond quarter turns  (motion.py --level: by the
+                             force, with the thing face down. iron.py finds a lean too, by the sixteen, and its part
+                             about the way through the panel was +2.2 and then -2.5 degrees on two runs: not used)
         compass own=X Y Z    the compass's own field, microtesla                       (the Compass page, or iron.py)
         compass ball=nine    the matrix that makes a ball of what is left              (iron.py)
         compass fit=0|1      the compass's word on the earth's field in the fit: Settings, Magnets, "Compass in fit"
-        compass map=nine, compass size=FIELD RMS    what it needs for that            (iron.py)
+        compass map=nine, compass size=FIELD RMS    what it needs for that            (iron.py's `common`, the compass
+                             as read -> the fit's frame, made here for the compass as Hubba squares it: x lean's other way)
     A file that is not there, does not say "axes chip", or cannot be read is none kept."""
     import json, os
     home = os.path.expanduser("~")
@@ -483,15 +486,22 @@ def kept_levers(settings, compass=None, iron=None, level=None):
     said = lambda numbers: " ".join("%.6g" % v for v in numbers)
     zero, own = first_line(level)[:3], first_line(compass)
     ball = own[5:14] if len(own) >= 14 else one
+    try:  # the level's third line: "lean" and nine
+        words = open(level).read().splitlines()[2].split() if len(zero) == 3 else []
+        lean = [float(v) for v in words[1:10]] if words[:1] == ["lean"] and len(words) == 10 else []
+    except (OSError, ValueError, IndexError):
+        lean = []
+    lean = lean if len(lean) == 9 else one
     try:
         found = json.load(open(iron))
         found = found if found.get("axes") == "chip" else {}
     except (OSError, ValueError, AttributeError):
         found = {}
     flat = lambda rows: [float(v) for row in rows for v in row] if isinstance(rows, list) and len(rows) == 3 and all(isinstance(row, list) and len(row) == 3 for row in rows) else []
-    lean, over, size = flat(found.get("lean")), flat(found.get("map")), found.get("size")
-    fed = settings.get("fit_compass") == "on" and len(over) == 9 and isinstance(size, list) and len(size) == 2
-    lines = ["tilt zero=" + said(zero if len(zero) == 3 else [0, 0, 0]), "tilt lean=" + said(lean if len(lean) == 9 else one),
+    common, size = flat(found.get("common")), found.get("size")
+    fed = settings.get("fit_compass") == "on" and len(common) == 9 and isinstance(size, list) and len(size) == 2
+    over = [sum(common[3 * i + k] * lean[3 * j + k] for k in range(3)) / 1000 for i in range(3) for j in range(3)] if fed else []  # (common x lean's other way; mT of the fit's frame for a uT)
+    lines = ["tilt zero=" + said(zero if len(zero) == 3 else [0, 0, 0]), "tilt lean=" + said(lean),
              "compass own=" + said(own[:3] if len(own) >= 3 else [0, 0, 0]), "compass ball=" + said(ball), "compass fit=%d" % fed]
     if fed:
         lines += ["compass map=" + said(over), "compass size=" + said(size)]
@@ -670,10 +680,13 @@ def check():
         open(files["level"], "w").write("0.02 -0.01 -0.025\naxes chip\n")
         assert kept_levers({}, **files) == "tilt zero=0.02 -0.01 -0.025\ntilt lean=1 0 0 0 1 0 0 0 1\ncompass own=3.8 -39.3 25\ncompass ball=1 0 0 0 1 0 0 0 1\ncompass fit=0\n"
         open(files["compass"], "w").write("3.8 -39.3 25.0 45.7 1.5 1.1 0 0 0 0.9 0 0 0 1\naxes chip\n")
-        json.dump({"axes": "chip", "lean": [[1, 0, 0.05], [0, 1, 0], [-0.05, 0, 1]], "map": [[0, -0.001, 0], [-0.001, 0, 0], [0, 0, 0.001]], "size": [45.7, 1.5]}, open(files["iron"], "w"))
+        open(files["level"], "w").write("0.02 -0.01 -0.025\naxes chip\nlean 1 0 0 0 0.6 -0.8 0 0.8 0.6\n")  # (a lean by the force: the level's third line)
+        json.dump({"axes": "chip", "lean": [[1, 0, 0.05], [0, 1, 0], [-0.05, 0, 1]], "common": [[1, 0, 0], [0, 2, 0], [0, 0, -1]], "size": [45.7, 1.5]}, open(files["iron"], "w"))
         off, on = kept_levers({}, **files), kept_levers({"fit_compass": "on"}, **files)
-        assert "tilt lean=1 0 0.05 0 1 0 -0.05 0 1\n" in off and "compass ball=1.1 0 0 0 0.9 0 0 0 1\n" in off and off.endswith("compass fit=0\n") and "compass map" not in off
-        assert on.endswith("compass fit=1\ncompass map=0 -0.001 0 -0.001 0 0 0 0 0.001\ncompass size=45.7 1.5\n") and on.startswith(off[: off.index("compass fit")])
+        assert "tilt lean=1 0 0 0 0.6 -0.8 0 0.8 0.6\n" in off and "compass ball=1.1 0 0 0 0.9 0 0 0 1\n" in off and off.endswith("compass fit=0\n") and "compass map" not in off  # (the level's lean, not iron's)
+        assert on.endswith("compass fit=1\ncompass map=0.001 0 0 0 0.0012 0.0016 0 0.0008 -0.0006\ncompass size=45.7 1.5\n") and on.startswith(off[: off.index("compass fit")]), on  # (common x that lean's other way, a thousandth)
+        os.remove(files["level"])
+        assert "tilt zero=0 0 0\ntilt lean=1 0 0 0 1 0 0 0 1\n" in kept_levers({"fit_compass": "on"}, **files) and "compass map=0.001 0 0 0 0.002 0 0 0 -0.001\n" in kept_levers({"fit_compass": "on"}, **files)  # (no level kept: the chip taken for square)
         json.dump({"lean": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]}, open(files["iron"], "w"))  # (one of before the chip's axes)
         assert "compass fit=0" in kept_levers({"fit_compass": "on"}, **files)
     # the corners: the magnet over the panel's first pixel (its top left, seen from the front)

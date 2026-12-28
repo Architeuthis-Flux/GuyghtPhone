@@ -66,8 +66,8 @@ PAGES = ("Compass", "Level", "Turn", "All")
 RAINBOW = [0xED1C24, 0xEC008C, 0x92278F, 0x2E5BFF, 0x00AEEF, 0x00A651, 0x8DC63F, 0xFFF200, 0xF7941D, 0xF15A22]  # deskd.py's
 EARTH_UT = (25.0, 65.0)  # the earth's field is between these everywhere on it
 TRIM = os.environ.get("HUBBA_COMPASS") or os.path.expanduser("~/.guyghtos-compass")  # the compass's own field: "x y z field rms" and perhaps nine of a matrix, microtesla, then a line "axes chip": the CHIP's axes (one without that line is of before 2026-12-28 noon, in the picture's, and is not used)
-LEVEL = os.environ.get("HUBBA_LEVEL") or os.path.expanduser("~/.guyghtos-level")  # the force's zero error: "x y z" in g, then "axes chip"
-IRON = os.environ.get("HUBBA_IRON") or os.path.expanduser("~/.guyghtos-iron")  # iron.py's: how the chip leans is in it
+LEVEL = os.environ.get("HUBBA_LEVEL") or os.path.expanduser("~/.guyghtos-level")  # the force's zero error: "x y z" in g, then "axes chip", then "lean" and nine: how the chip leans against the panel
+IRON = os.environ.get("HUBBA_IRON") or os.path.expanduser("~/.guyghtos-iron")  # iron.py's: the force's zero error as a turning every way has it is in it
 CLOUD_S = 30.0           # the Compass page keeps this long of what the compass read, to find a sphere in
 STALE_S = 0.5            # a file older than this is a chip that has stopped answering
 DOT, PITCH, GUTTER = 5, 9, 8  # the pages' dots, as listapp.py's
@@ -181,17 +181,28 @@ def calmed(was, new, quick):
     return tuple(w + share * (n - w) for w, n in zip(was, new))
 
 
-def level_zero(force, lean=None):
-    """The force's zero error (g, the chip's axes) from what the chip reads with the thing lying FACE DOWN and
-    still, its glass flat on a level table: all that is not the one g straight through the panel. `lean`: how the
-    chip lies against the panel (iron.py's nine, rows: what the chip reads -> what it would read lying square), if
-    that is known: then a chip that leans is not taken for a zero error (the two look alike in this one pose, and are
-    opposite ways with the thing face up). Not known: all of it is the zero's.
+def level_of(force, zero=None):
+    """What the chip's force (g, its own axes) with the thing lying FACE DOWN and still, its glass flat on a level
+    table, says of the chip -> (the force's zero error, how the chip leans against the panel: nine, rows; what the
+    chip reads -> what it would read lying square). One pose cannot tell the two apart (a zero error and a lean
+    look alike face down, and are opposite ways face up), so:
+      - `zero` known (iron.py finds it from a turning every way: the force's readings lie on a ball of one g about
+        it): what is left of the force IS the way through the panel as the chip has it, and the lean is the turn
+        that takes that to the chip's own z. The least such turn: about the way through the panel a chip may lie
+        any way round for all the force says (that is Tilt turn's, and no force can see it).
+      - not known: all of it is taken for the zero's, and the chip for lying square. Right face down, where it was
+        measured, and out by twice the chip's lean face up: Iron calibrate first is the better level.
     ponytail: the table is taken to be level. A second reading with the thing turned half round, still face down,
     would take the table's own slope out (the chip's part stays, the table's turns over)."""
-    lean = lean or [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
     way = 1.0 if force[2] > 0 else -1.0  # which way the chip's z looks when the panel's back is up
-    return tuple(force[k] - way * lean[2][k] for k in range(3))  # (lying square it would read 0 0 way: as the chip lies, that is lean's third row)
+    one = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+    if zero is None:
+        return (force[0], force[1], force[2] - way), one
+    n = tuple(force[k] - zero[k] for k in range(3))
+    n = tuple(v / size(n) for v in n)
+    v, c = cross(n, (0.0, 0.0, way)), n[2] * way  # the turn n -> (0, 0, way): about v, by the angle whose cosine is c
+    k = [[0.0, -v[2], v[1]], [v[2], 0.0, -v[0]], [-v[1], v[0], 0.0]]
+    return tuple(zero), [[one[i][j] + k[i][j] + sum(k[i][m] * k[m][j] for m in range(3)) / (1 + c) for j in range(3)] for i in range(3)]
 
 
 def thinned(points, size=4.0):
@@ -374,16 +385,24 @@ def check():
         shown = calmed(shown, (20.0 + (1 if k % 2 else -1), 0.0, -40.0), 8.0)
     assert abs(shown[0] - 20.0) < 0.2 and calmed(None, (1.0, 2.0, 3.0), 8.0) == (1.0, 2.0, 3.0)
     assert calmed((20.0, 0.0, -40.0), (0.0, 20.0, -40.0), 8.0) == (0.0, 20.0, -40.0) and calmed((0.0, 0.0, -1.0), (0.0, 0.03, -1.0), 0.15) == (0.0, 0.006, -1.0)
-    # the level, face down: a chip that leans 3 degrees about its y and whose force reads 0.02 -0.01 too much. With the
-    # lean known (iron.py's) the zero error comes out alone; not known, all of it is taken for the zero's
-    lean = [[math.cos(math.radians(3)), 0.0, math.sin(math.radians(3))], [0.0, 1.0, 0.0], [-math.sin(math.radians(3)), 0.0, math.cos(math.radians(3))]]
-    reads = tuple(sum(lean[k][a] * (0.0, 0.0, 1.0)[k] for k in range(3)) + (0.02, -0.01, 0.0)[a] for a in range(3))  # (what lies square as 0 0 1, as the chip reads it: lean's other way; and its zero)
-    zero = level_zero(reads, lean)
-    assert max(abs(zero[a] - (0.02, -0.01, 0.0)[a]) for a in range(3)) < 1e-9, zero
-    square = tuple(sum(lean[a][k] * (reads[k] - zero[k]) for k in range(3)) for a in range(3))  # ...and Hubba's sum with the two (tilt.h): down is straight through the panel
-    assert max(abs(square[a] - (0.0, 0.0, 1.0)[a]) for a in range(3)) < 1e-9, square
-    assert max(abs(level_zero(reads)[a] - (0.02 - math.sin(math.radians(3)), -0.01, math.cos(math.radians(3)) - 1)[a]) for a in range(3)) < 1e-9
-    assert level_zero((0.01, 0.02, -0.98)) == (0.01, 0.02, -0.98 + 1.0)  # (a chip whose z looks the other way)
+    # the level, face down: a chip that leans 3 degrees about its y and 2 about its x, and whose force reads 0.02 -0.01 0.015
+    # too much. With that zero known (iron.py's, from a turning) the lean comes out, and Hubba's sum with the two
+    # (tilt.h: lean x (force - zero)) is one g straight through the panel; face UP likewise (the test of a split)
+    ry = lambda d: [[math.cos(math.radians(d)), 0.0, math.sin(math.radians(d))], [0.0, 1.0, 0.0], [-math.sin(math.radians(d)), 0.0, math.cos(math.radians(d))]]
+    rx = lambda d: [[1.0, 0.0, 0.0], [0.0, math.cos(math.radians(d)), -math.sin(math.radians(d))], [0.0, math.sin(math.radians(d)), math.cos(math.radians(d))]]
+    lean = [[sum(ry(3)[i][k] * rx(2)[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
+    zero = (0.02, -0.01, 0.015)
+    reads = lambda square: tuple(sum(lean[k][a] * square[k] for k in range(3)) + zero[a] for a in range(3))  # (what lies square, as this chip reads it: lean's other way, and its zero)
+    got_zero, got_lean = level_of(reads((0.0, 0.0, 1.0)), zero)
+    squared = lambda force, z, l: tuple(sum(l[a][k] * (force[k] - z[k]) for k in range(3)) for a in range(3))
+    assert got_zero == zero and max(abs(squared(reads(s), got_zero, got_lean)[a] - s[a]) for s in ((0.0, 0.0, 1.0), (0.0, 0.0, -1.0)) for a in range(3)) < 1e-9
+    assert abs(got_lean[1][0] - got_lean[0][1]) < 1e-3  # (the least turn: none about the chip's z, whatever the true one has of it)
+    # ...not known: all of it the zero's, the chip taken for square: right face down, out by twice the lean face up
+    all_zero, square = level_of(reads((0.0, 0.0, 1.0)))
+    assert square == [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]] and max(abs(squared(reads((0.0, 0.0, 1.0)), all_zero, square)[a] - (0.0, 0.0, 1.0)[a]) for a in range(3)) < 1e-9
+    up = squared(reads((0.0, 0.0, -1.0)), all_zero, square)
+    assert abs(math.degrees(math.atan2(math.hypot(up[0], up[1]), -up[2])) - 2 * math.degrees(math.acos(lean[2][2]))) < 0.1
+    assert level_of((0.01, 0.02, -0.98))[0] == (0.01, 0.02, -0.98 + 1.0)  # (a chip whose z looks the other way)
     print("motion.py: all of it passed")
 
 
@@ -612,15 +631,15 @@ def level_run():
     """Settings, Controls, Level: after the Yes the thing is laid FACE DOWN on a level table (nobody can see the
     panel then: a short click says it has begun to measure, a long one that it is done, two short that half a
     minute passed and it never lay face down and still). Two seconds of the chip's own force (`raw force`), each
-    axis steady to a hundredth of a g, and what of that is not the one g through the panel is kept (LEVEL): the
+    axis steady to a hundredth of a g, and what that says of the chip is kept (LEVEL; level_of has the sum): the
     desktop hands it to Hubba, and from then on down is down for every reader. What it is at is the one line of the
-    file `level` in the run folder, for the Settings row."""
+    file `leveling` in the run folder, for the Settings row."""
     import json
 
     def says(words):
-        with open(RUN + "/level.new", "w") as f:
+        with open(RUN + "/leveling.new", "w") as f:  # (NOT `level`: that file is Hubba's own, the panel's brightness as it stands)
             f.write(words + "\n")
-        os.replace(RUN + "/level.new", RUN + "/level")
+        os.replace(RUN + "/leveling.new", RUN + "/leveling")
 
     def tell(lines):  # to Hubba: the `say` file, written whole
         with open(RUN + "/say.new", "w") as f:
@@ -643,12 +662,12 @@ def level_run():
             if steady and got[-1][0] - got[0][0] > 1.8:
                 mean = tuple(sum(g[1][a] for g in got) / len(got) for a in range(3))
                 try:
-                    lean = json.load(open(IRON)).get("lean")
-                except (OSError, ValueError):
-                    lean = None
-                zero = level_zero(mean, lean)
+                    known = json.load(open(IRON))["force"]["zero"]  # (iron.py's, from a turning every way)
+                except (OSError, ValueError, KeyError, TypeError):
+                    known = None
+                zero, lean = level_of(mean, known)
                 with open(LEVEL + ".new", "w") as f:
-                    f.write("%.4f %.4f %.4f\naxes chip\n" % zero)
+                    f.write("%.4f %.4f %.4f\naxes chip\nlean %s\n" % (tuple(zero) + (" ".join("%.6f" % v for row in lean for v in row),)))
                 os.replace(LEVEL + ".new", LEVEL)
                 says("done")
                 return tell("click 70")

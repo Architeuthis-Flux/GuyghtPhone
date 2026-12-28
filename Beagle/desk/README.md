@@ -206,8 +206,9 @@ desktop hands what they found back to Hubba with the fit's levers ([probe.py](pr
 `tilt lean=`, `compass own=`, `compass ball=`), which takes it off every reading before it turns them into the
 picture's axes (`../tilt.h`). Three files in the home folder, each ending in a line `axes chip`: `.guyghtos-compass`
 (the Compass page's own sphere, or Iron calibrate's), `.guyghtos-iron`, and `.guyghtos-level` (**Level**, Settings →
-Controls: the force's zero error, measured with the thing lying face down, where its glass is flat on the table; a
-chip that leans, which Iron calibrate measures against the sixteen, is not taken for a zero error). **Compass in fit**
+Controls: with the thing lying face down, where its glass is flat on the table, how the chip leans against the panel,
+the force's zero error being known from Iron calibrate's turning, where the force's readings lie on a ball of one g
+about it; with no Iron calibrate kept, all of the one reading is taken for the zero error). **Compass in fit**
 (Settings → Magnets, off as it comes) hands the fit `compass fit=1`, `compass map=` and `compass size=`: the compass's
 word on how the earth's field has turned (`../fit.cpp`, earth_round).
 
