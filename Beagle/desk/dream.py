@@ -23,7 +23,7 @@ from PROBE_FAR mm up), at the place it points to. It does not show: the desktop 
 while this app has the screen (probe.py: LIGHT_IN; Settings, Light in apps). The bodies answer; that is all
 there is to see of it.
 
-The app has settings of its own (Settings, 3 Body; the three bars in its top right corner open that page over
+The app has settings of its own (Settings' 3 Body page, which is on no list of Settings' own since 2026-12-28: the three bars in its top right corner open that page over
 it): how many bodies (2 to 6), what the screen's edges are (open: a body that leaves is gone, and a new system
 follows; loop: out at one edge is in at the other, and the pull goes round with it; bounce: walls), when a
 new system begins by itself (Reset: when only one body is left on the screen, as soon as one leaves it, or
@@ -191,7 +191,7 @@ def gone(s, n, held=False):
     return d > FAR and dx * du + dy * dv > 0 and (du * du + dv * dv) / 2 > G * (pair + m[n]) / d
 
 
-# The app's settings: the body_... lines of the desktop's file (Settings, 3 Body), each one of these or its first.
+# The app's settings: the body_... lines of the desktop's file (Settings' 3 Body page, opened by the app's corner), each one of these or its first.
 WISHES = {"count": ("3", "2", "4", "5", "6"), "edges": ("open", "loop", "bounce"), "size": ("2", "0", "1", "3", "4"), "speed": ("1", "0.25", "0.5", "2", "4"),
           "trails": ("on", "off"), "pull": ("1", "0", "0.5", "2"), "reset": ("left", "leaves", "never")}
 

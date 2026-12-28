@@ -40,7 +40,7 @@ TRY = [  # amber: no pin can see it; what Kevin does at the bench tells
      f"what was Back's pad: build its board as the first's, power-guide.html section 4 (the pad, IN, through 680 ohms to a BC337's base, 10 k from IN to ground, the coil from cells + to the "
      f"collector with a 1N4148 across it, and more ohms in the coil's lead for the softness: 4.7 still pulls in on cells down to 3.0 V, 10 is softer and stops under about 3.45 V). Never a coil on a pad itself: 25 ohms want 120 mA, and on 12-16 "
      f"the first one's coil on pad {c.pad(w.CLICK)} held that pin low. Hubba drives pad {c.pad(w.CLICK_SOFT)} from the build of 2026-12-26: before that build a base on it reads as Back "
-     f"held. Which clicks each relay plays: Settings, Controls, Clicks. Your ear says whether they do."),
+     f"held. Which clicks each relay plays: Settings, Clicks. Your ear says whether they do."),
     ((), "bank",
      "Power, as it is on 2026-12-26 (the card at the bottom left). The board runs from the cells themselves: cells + on pad 14, the board's battery pin "
      "(it comes on at 3.2 V and lets go at 2.9 V). A small slide switch is in that lead (Kevin, 2026-12-27: \"a battery cutoff switch to the beagle\"; his photo has "

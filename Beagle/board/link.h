@@ -254,7 +254,7 @@ constexpr Pin CLICK = {"P2.30", 0x0EC, 0, 58, -1, 0, -1};
 // ground (the pin floats from the board's start until this program has it), the coil from the cells' + to the collector with a diode across it, and for the
 // softness a few ohms in the coil's lead. NOT the coil on the pin: 25 ohms on a 3 V coil want 120 mA, and on
 // 2026-12-16 the first clicker's coil on P2.30 itself held that pin low.
-// Which kinds of click it plays: click.h (`relays`, and "click relays ..." in the `say` file; Settings, Controls, Clicks).
+// Which kinds of click it plays: click.h (`relays`, and "click relays ..." in the `say` file; Settings, Clicks).
 constexpr Pin CLICKS[2] = {CLICK, {"P2.19", 0x178, 1, 0, -1, 0, -1}};
 inline volatile uint32_t &click_reg(int reg, int coil = 0) { return gpio[CLICKS[coil].bank][(reg + 0x28 * (CLICKS[coil].line / 32)) / 4]; }
 inline void click_coil(bool in, int coil = 0) { // (from the controls' timer: one register written, two in the model)

@@ -88,7 +88,7 @@ if __name__ == "__main__":
 A screen is a list of rows, because the pointer is a magnet wand about as precise as a thumb:
 `Text`, `Button`, `Choice` (opens a list of names), `Slider` (opens a slider), `TextField`.
 `content()` is called again after every tap and once a second, so there is nothing to
-invalidate. A screen that is not the first gets a "< Back" row.
+invalidate. Every screen has a "< Back" row first: on the first screen it leaves the tool.
 
 **What it does not do:** text entry into a row (the on-screen keyboard types into X programs,
 not into `lightsdk` rows), notifications, background jobs, audio. It is for tools that are lists.

@@ -383,7 +383,7 @@ def sleep_now(after, idle, usb, desk_mode):
 
 # The clicker's two relays (../click.h): which one plays each kind of click, as it comes. Kevin, 2026-12-26: "keep current
 # relay on the probe taps and make a menu item to pick for each thing, we can also do doubles where both fire on button
-# presses". The settings are click_KIND (main, soft, both, off): Settings' Controls page, Clicks (settings.py: clicks).
+# presses". The settings are click_KIND (main, soft, both, off): Settings' Clicks page (settings.py: clicks; a category of its first page since 2026-12-28).
 # The kinds are ../click.h's (its `press`, OK and Next, and its `ab`, an app's, have no setting: no such button is
 # fitted, and an app's clicks are `ask`'s to choose), in the Clicks page's order, with the relays that file starts with.
 # Kevin, the same evening: "add separate options for A, B, drum click, ball movement, ball click".
