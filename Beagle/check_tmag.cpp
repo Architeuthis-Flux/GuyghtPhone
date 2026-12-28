@@ -554,7 +554,10 @@ static void compass_checks() {
   check(at_once <= at_once_was + 2 && at_once_after <= at_once_after_was + 2 && at_once <= 15, line);
   snprintf(line, sizeof line, "...turned while the wand hangs at the edge of reach (a magnet no fit explains, 3 uT of it at the compass), then the wand over the middle at once: %s, %s (without: %s, %s)",
            after(edge_after).c_str(), says(edge).c_str(), after(edge_after_was).c_str(), says(edge_was).c_str());
-  check(edge <= 15 && edge_after < 50 && edge_was >= 250, line);
+  // (with it: right, and soon. Without it, how wrong depends on the sensors' noise as this machine's library deals it: no
+  // pointer at all on the Mac, 4.5 mm off after 65 rounds on the board, 2026-12-28. So: at least twice as far off, or
+  // twenty rounds later, and that is what is asked.)
+  check(edge <= 15 && edge_after < 50 && (edge_was >= 2 * edge || edge_after_was >= edge_after + 20), line);
   snprintf(line, sizeof line, "a magnet on its way to the chip with the thing still (the compass 5 uT another in a second, and again all at once, nothing turning): none of it is taken for the earth's (the earth's term at most %s uT out, as without: %s)", mm(still).c_str(), mm(still_was).c_str());
   check(still == still_was, line);
   check(words == 3 && words_was == 1, "the status's earth words say \"followed, compass\" just after the compass's word moved them, and \"followed\" alone without it");
