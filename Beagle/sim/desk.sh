@@ -17,12 +17,16 @@ away)
   last=$(echo "$log" | grep ' at it' | tail -1 | cut -d. -f1)
   [ -n "$last" ] && [ $(( $(date +%s) - last )) -lt 180 ] && exit 1
   DISPLAY=:0 xwininfo -root -children 2>/dev/null | grep -q '"Dream"' && exit 0
+  [ -f /run/hubba/desk ] || exit 0  # (Hubba's own patterns have the panel: the dream, where Settings' Dream is "hubba"; with Desk mode on there is no sleep to wait for)
   echo "$log" | grep -E ' (asleep|awake)' | tail -1 | grep -q ' asleep'
   ;;
 start)
   sh "$0" stop
   rm -rf $R/run $R/home && mkdir -p $R/run $R/home/paint $R/home/circuit $R/home/semi $R/home/tools $R/home/pictures || exit 1
   printf 'Hello from a Guyght Phone.\n' > $R/home/hello.txt
+  # What Hubba says of the controls and the tilt sensor is the real thing's, read and never written: links, so that
+  # Buttons, Motion and Diagnostics' Ctrl page show a device and not "no table from Hubba".
+  for f in controls tilt motion; do [ -e /run/hubba/$f ] && ln -s /run/hubba/$f $R/run/$f; done
   { printf 'skin=light\ntop=left\nstartup=none\nlevel=4096\ndream_after=0\nsleep_after=0\noff_after=0\nrotate_auto=off\nprobe_flip=none\nprobe_touch=12\n'; shift; for line in "$@"; do echo "$line"; done; } > $R/settings
   cd "$here/../desk" || exit 1
   HOME=$R/home LOGNAME=GuyghtPhone USER=GuyghtPhone DESK_DISPLAY=:7 HUBBA_RUN=$R/run DESK_SETTINGS=$R/settings \

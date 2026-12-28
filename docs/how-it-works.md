@@ -87,7 +87,7 @@ the light is a touch. [How the films are made](#how-the-films-on-these-pages-are
 
 You can watch the sensors work on the device itself: System, Diagnostics, the Magnets page.
 
-![Diagnostics: its pages of live readings, turned with the wand](../media/screens/diagnostics.gif)
+![Diagnostics, its Magnets page: sixteen cells, one a sensor, fill and change colour as the wand passes over them, with the fit's numbers under them](../media/screens/diagnostics.gif)
 
 Things that follow from "it is a magnet":
 

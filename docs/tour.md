@@ -96,7 +96,7 @@ current. Junctions rectify and transistors switch because the physics says so.
 
 ## Games
 
-On the device these are in the Games folder, along with Paint and Sand. In all of them the wand does the
+On the device the Games folder has these and Sand; Paint, 3 Body and Glow are under Apps. In all of them the wand does the
 playing, and in most of them hovering is enough: the touch is for starting, or for the one thing the game is about.
 
 ### Bricks
@@ -199,7 +199,7 @@ a slider that you slide along, not point at.
 
 ### Diagnostics
 
-![Diagnostics: its pages of live readings, turned with the wand](../media/screens/diagnostics.gif)
+![Diagnostics, its Magnets page: sixteen cells, one a sensor, fill and change colour as the wand passes over them, with the fit's numbers under them](../media/screens/diagnostics.gif)
 
 What the board knows about itself, live, on five pages: Sys, Panel, Magnets, Ctrl and About. Magnets shows the
 sixteen sensors behind the glass and where they find the wand. Ctrl shows every control as it reads now, the
