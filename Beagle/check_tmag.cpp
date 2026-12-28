@@ -309,7 +309,9 @@ static int zero_case(int which, bool follow) {
   }
   if (which == 12) { // ...and with a zero kept that is itself wrong by the holder's field: "zero" is held against it and cannot know; "zero away" is the way out, and the kept zero is put right by the probe in use
     rounds(s(3), middle, wand), rounds(s(10));
-    fit_say(follow ? "zero away" : "zero"), rounds(s(3));
+    if (follow) fit_say("zero"), fit_say("zero away"); // (the two lines Settings' Re-zero row says, in its order: desk/settings.py. A Hubba from before knows only the first)
+    else fit_say("zero");
+    rounds(s(3));
     out = off_at(3, middle);
     if (follow && out < 250) rounds(s(70)), fit_say("zero"), rounds(s(3)), out = std::max(out, off_at(2, middle)); // (a minute on, the kept zero is the right one: a "zero" is held against it, and is right)
   }

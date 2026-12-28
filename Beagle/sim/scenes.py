@@ -430,6 +430,9 @@ SCENES = {
     # a button held (probe.py: zero_hold): B down 1.7 s with the wand over the glass (refused: two short clicks), then with the wand away on the first list and in Files (a zero each: "fit zero" in the hidden desktop's `say` file, and Files still there: no cancel came of it), then a short B (Files' way back)
     "x-hold": dict(way=lambda w: (w.to(100, 140).hold(0.5), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.hold(2.4), w.away(1.6), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.away(2.4),
                                into(w, "system", SYSTEM["files"], 1.2), w.away(1.6), w.other.extend([(w.t, "k F2 1"), (w.t + 1.7, "k F2 0")]), w.away(2.6), w.other.extend([(w.t, "k F2 1"), (w.t + 0.2, "k F2 0")]), w.away(1.5))[-1], film=False),
+    # the ball in Bricks: no arrow over the game (2026-12-28). The wand away, the ball rolled right on the first list (the arrow shows there), then Bricks, the wand away, the ball rolled right again
+    "x-ball": dict(way=lambda w: (w.to(100, 140).hold(0.4), w.away(1.2), w.other.extend([(w.t + 0.05 * n, "roll 0 0 0 2") for n in range(12)]), w.away(1.5), into(w, "games", GAMES["bricks"], 2.2), w.away(1.2),
+                               w.other.extend([(w.t + 0.05 * n, "roll 0 0 0 2") for n in range(12)]), w.away(1.6))[-1], film=False),
     "x-paint": dict(way=lambda w: into(w, "apps", APPS["paint"], 2.5).to(6, 40, 20, 0.6).hold(1.5).away(0.3), film=False),
     "x-contrast": dict(way=lambda w: into(w, None, ROWS["settings"], 1.3).tap(40, 33, 1.0).tap(40, 46, 1.5).away(0.3), film=False),
 }
