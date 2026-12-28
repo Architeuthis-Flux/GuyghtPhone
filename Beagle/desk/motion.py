@@ -185,6 +185,7 @@ def main():
                                     event_mask=X.ExposureMask | X.StructureNotifyMask | X.KeyPressMask | X.ButtonPressMask)
     win.set_wm_name("Motion")
     win.set_wm_class("motion", "Motion")
+    win.change_property(d.intern_atom("_HUBBA_NO_TURN"), d.intern_atom("CARDINAL"), 32, [1])  # the desktop's Auto rotate leaves the picture as it is here: the thing is tilted to be read (Kevin, 2026-12-27, of Sand: "the auto flip shouldn't happen in things like sand")
     win.set_wm_normal_hints(flags=Xutil.USPosition | Xutil.USSize)
     delete = d.intern_atom("WM_DELETE_WINDOW")
     win.set_wm_protocols([delete])

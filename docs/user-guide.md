@@ -61,11 +61,12 @@ Work down this list; each step is stronger than the one before.
    where you are, with a click.
 3. **An app is stuck, or you are lost.** Hold A and B together five seconds: out to the first list, LEDs set up
    again. This works even when the desktop itself has hung.
-4. **The pointer is off.** Put the wand in its holder for half a minute, or hold it far away for one: the
-   sensors take a new zero by themselves (every minute while the wand rests in its holder or is away). By hand:
-   Settings, Magnets, Re-zero (the first row), with the wand held far away. Still off: Calibrate on the same
+4. **The pointer is off.** Put the wand in its holder for half a minute: the sensors take a new zero by
+   themselves, every minute while it rests there. By hand: Settings, Magnets, Re-zero (the first row), with the
+   wand held far away. Still off: Calibrate on the same
    page (three strength taps, nine crosses), then Trace glass. Upside down after turning the device:
-   Settings, Panel, Rotation or Auto rotate; the pointer follows the picture.
+   Settings, Panel, Rotation or Auto rotate; the pointer follows the picture. (Auto rotate leaves the picture
+   alone inside Sand and Motion, which are tilted on purpose.)
 5. **The trackball goes the wrong way.** It follows the picture when the device is turned over. Wrong both
    ways up: Settings, Controls, Ball set-up: tap it and roll up, down, left and right as it asks.
 6. **Restart it.** Settings, System, Reboot (it asks "Yes, then wand away": every start measures the sensors

@@ -312,7 +312,7 @@ def half_turn(settings):
     return new
 
 
-BALL_TOP = "right"  # the picture's top Kevin's ball is right at as it is wired (deskd.py has how that was found; the setting `ball_top`)
+BALL_TOP = "left"  # the picture's top Kevin's ball is right at as it is wired: by his hand (deskd.py has how it was found; the setting `ball_top`)
 
 
 def ball_map_at(settings, top):
@@ -461,16 +461,20 @@ def off_after_sleep(sleep, off):
 AUTO_G, AUTO_S, AUTO_REST = 0.5, 0.7, 1.5  # Auto rotate: things falling UP the picture at this many g or more, for this long, turn it; after a turn, no look for this long
 
 
-def auto_top(way, down, now):
+def auto_top(way, down, now, hold=False):
     """Auto rotate's look at the tilt sensor (deskd.py, five times a second). way: "top", the picture's top now; "at",
     when it last turned; "other", since when the sensor has said the other way up (0: it does not). down: which way
     things fall in the PICTURE's axes, in g, y down it (Hubba's `tilt` file), or None with no sensor. -> the top the
     picture should have (way is brought up to date). Lying flat, a shake, a chip that reads nothing like 1 g (this one
     has read 1.6 g at rest with a bad joint): it stays as it is. Just turned: the sensor's own lever is still on its
-    way to Hubba, so what it says is not looked at."""
+    way to Hubba, so what it says is not looked at.
+    hold: the app that has the screen is one that is tilted on purpose (its window's _HUBBA_NO_TURN: Sand, which is
+    turned over to pour, and Motion; Kevin, 2026-12-27: "the auto flip shouldn't happen in things like sand"). The
+    picture stays as it is for as long as that app is in front; left while held the other way up, it turns AUTO_S
+    after, as ever."""
     if now - way["at"] < AUTO_REST:
         return way["top"]
-    if down is None or not (down[1] <= -AUTO_G and 0.8 <= math.hypot(*down) <= 1.25):
+    if hold or down is None or not (down[1] <= -AUTO_G and 0.8 <= math.hypot(*down) <= 1.25):
         way["other"] = 0.0
     else:
         way["other"] = way["other"] or now
@@ -694,10 +698,10 @@ def check():
     assert [float(v) for v in turned["probe_map"].split(",")] == [float(v) for v in as_map("right").split(",")] and turned["ball_map"] == "ldru" and turned["tilt_turn"] == "5"
     # the ball's lines follow the picture: as kept at the top they are right for, the other way at the other; set up at
     # the other top (`ball_top`) it is the other way about; `none` never turns; a map that is no map is the plain one
-    assert BALL_TOP == "right" and ball_map_at({}, "right") == "udlr" and ball_map_at({}, "left") == "durl" and ball_map_at({"ball_map": "ruld"}, "left") == "ldru"
-    assert ball_map_at({"ball_map": "ruld", "ball_top": "left"}, "left") == "ruld" and ball_map_at({"ball_map": "ruld", "ball_top": "left"}, "right") == "ldru"
-    assert ball_map_at({"ball_top": "none"}, "left") == ball_map_at({"ball_top": "none"}, "right") == "udlr" and ball_map_at({"ball_map": "u-l?"}, "left") == "durl"
-    assert rolled(ball_map_at({}, "right"), [3, 0, 0, 0]) == (0, -3) and rolled(ball_map_at({}, "left"), [3, 0, 0, 2]) == (-2, 3)  # (the line called up: up the picture at "right", down it at "left")
+    assert BALL_TOP == "left" and ball_map_at({}, "left") == "udlr" and ball_map_at({}, "right") == "durl" and ball_map_at({"ball_map": "ruld"}, "right") == "ldru"
+    assert ball_map_at({"ball_map": "ruld", "ball_top": "right"}, "right") == "ruld" and ball_map_at({"ball_map": "ruld", "ball_top": "right"}, "left") == "ldru"
+    assert ball_map_at({"ball_top": "none"}, "left") == ball_map_at({"ball_top": "none"}, "right") == "udlr" and ball_map_at({"ball_map": "u-l?"}, "right") == "durl"
+    assert rolled(ball_map_at({}, "left"), [3, 0, 0, 0]) == (0, -3) and rolled(ball_map_at({}, "right"), [3, 0, 0, 2]) == (-2, 3)  # (the line called up: up the picture at "left", down it at "right")
     assert half_turn({}) == {"ball_map": "durl", "tilt_turn": "6"} and half_turn({"probe_map": "x", "ball_map": "u-l?", "tilt_turn": "x"}) == {"ball_map": "durl", "tilt_turn": "6"}
     assert half_turn({**turned, "probe_map": turned["probe_map"]}) == {"probe_map": ",".join("%.10g" % float(v) for v in as_map("left").split(",")), "ball_map": "ruld", "tilt_turn": "7"}
 
@@ -759,6 +763,10 @@ def check():
     assert auto_top(way, (0.1, -0.7, -0.7), 11.0) == "right" and auto_top(way, (0, 0.7, -0.7), 11.3) == "right" and auto_top(way, (0, -0.7, -0.7), 11.4) == "right" and way["other"] == 11.4  # a shake: begun again
     assert auto_top(way, (0, -0.7, -0.7), 12.0) == "right" and auto_top(way, (0, -0.9, -0.3), 12.2) == "left" and way == {"top": "left", "at": 12.2, "other": 0.0}
     assert auto_top(way, (0, -0.9, -0.3), 12.3) == "left" and auto_top(way, (0, -0.9, -0.3), 13.5) == "left" and auto_top(way, (0, -0.9, -0.3), 13.8) == "left" and auto_top(way, (0, -0.9, -0.3), 14.6) == "right"  # (were the sensor never turned with it: once every AUTO_REST + AUTO_S, no faster)
+    # ...and never while the app in front holds the top (Sand, Motion): turned over for seconds it stays; the app left, it turns AUTO_S after, not at once
+    way = {"top": "left", "at": -9.0, "other": 0.0}
+    assert all(auto_top(way, (0, -0.9, -0.3), t, hold=True) == "left" for t in (20.0, 20.5, 21.0, 25.0)) and way["other"] == 0.0
+    assert auto_top(way, (0, -0.9, -0.3), 25.2) == "left" and auto_top(way, (0, -0.9, -0.3), 25.8) == "left" and auto_top(way, (0, -0.9, -0.3), 26.0) == "right"
     print("probe.py: all of it passed")
 
 

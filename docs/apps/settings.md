@@ -3,7 +3,7 @@ Everything there is to set, as a list of pages.
 
 ## How it works
 - The first page is the categories. Tap one to open it; its Back row returns.
-- Panel: Brightness, Contrast, Frames, Rotation, Auto rotate, Re-init panel.
+- Panel: Brightness, Contrast, Frames, Rotation, Auto rotate (the picture turns when the device is turned over; not inside Sand or Motion), Re-init panel.
 - Desktop: Skin, At start, Dream after, Sleep after, Desk mode, Off after, Dream, Top menu.
 - Magnets: Re-zero and Probe holder first, then Touch = here, Calibrate, Trace glass; under them the wand on or off, Hold to click and the rest.
 - Controls: the trackball, Ball set-up, Clicks (which clicker, how long, and how much longer a fast roll's is).

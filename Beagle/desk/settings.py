@@ -42,7 +42,8 @@ its first, "Favorites" (the Mac skin's window then pages its last row; the Light
                    to be had: the picture is 135 by 160 in every app), Auto rotate (rotate_auto=: the
                    picture's top by the tilt sensor, turned live as the whole thing is turned over in
                    the hand, no app ended: deskd.py's auto_turn. The ball follows it as it follows
-                   Rotation; the drum, A and B do not), then Hubba's own settings for the panel's chips and their lines,
+                   Rotation; the drum, A and B do not. Not while Sand or Motion has the screen: an
+                   app tilted on purpose holds the top, its window's _HUBBA_NO_TURN), then Hubba's own settings for the panel's chips and their lines,
                    and Re-init panel
     Desktop >      Skin (mac or light), Desktop (colour=: the mac skin's desktop), At start
                    (startup=: the app the desktop starts with; "Any colour >" is the picker

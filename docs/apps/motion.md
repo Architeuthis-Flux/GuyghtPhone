@@ -8,6 +8,7 @@ Everything the motion sensor says, a page a kind.
 - Turn: the three rates of turn as bars, each with the most it has reached.
 - All: every number, as text.
 - With no sensor answering, the page says so.
+- The picture does not flip here when the device is turned over: Auto rotate waits until you leave.
 
 ## Controls
 - Wand: a tap is the next page.

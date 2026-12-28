@@ -317,6 +317,7 @@ class App:
         win.set_wm_name("Sand")
         win.set_wm_class("sand", "Sand")
         win.change_property(d.intern_atom("_HUBBA_NO_DWELL"), Xatom.CARDINAL, 32, [1])  # the desktop's hold-still-to-click would pour by itself
+        win.change_property(d.intern_atom("_HUBBA_NO_TURN"), Xatom.CARDINAL, 32, [1])  # ...and its Auto rotate would turn the picture as the thing is turned over to pour (Kevin, 2026-12-27: "the auto flip shouldn't happen in things like sand")
         rgb = [colorsys.hsv_to_rgb(h / HUES, 1, 1) for h in range(HUES)]
         self.gcs = [win.create_gc(foreground=int(r * 255) << 16 | int(g * 255) << 8 | int(b * 255), graphics_exposures=False) for r, g, b in rgb]
         self.gcs.append(win.create_gc(foreground=0, graphics_exposures=False))  # [HUES]: black, the colour of no grain

@@ -16,7 +16,7 @@ A falling-sand toy: pour things and see what they do to each other.
 - Ball's press: a touch.
 - A: clears everything.
 - B: leaves.
-- Tilt: things fall to the low side. A shake throws them up.
+- Tilt: things fall to the low side. A shake throws them up. Turned right over, the picture stays as it is here: Auto rotate waits until you leave.
 
 ## Leaving
 Tap the arrow in the top left corner, or press B.

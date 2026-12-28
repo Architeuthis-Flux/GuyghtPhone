@@ -60,14 +60,13 @@ way = {"top": TOP, "at": -9.0, "other": 0.0, "auto": False, "next": 0.0, "case":
 # (read off the live pointer: at the turned top six steps of the up line took it 12 down), so that day the turn was
 # taken out altogether, which left it inverted at the other top instead.
 # THE BALL IS TURNED WITH THE PICTURE AGAIN since 2026-12-27 (Kevin, a day of it never turned: "we need to have the
-# trackball invert with the display"). What was wrong before was not the turn but the top it was reckoned from: the
-# lines were taken to be right at Rotation's top (TOP, "left" on his) and turned at the other. Both of his words fit
-# the ball being right, as it is wired, at "right": on the 26th he had it inverted at "right" while this turned it
-# there, and on the 27th, with nothing turned, he asked for the turn with the picture at "left". So `ball_top`
-# (probe.py's BALL_TOP as it comes) is the picture's top the ball's lines are RIGHT at, and they go the other way
-# while the picture's top is the other one (probe.py: ball_map_at), by Rotation or by Auto rotate. Settings' Ball set-up keeps the top it was run at as `ball_top`
-# beside the map it found. `ball_top=none`: never turned. Wrong at BOTH tops is this the wrong way about (or Ball
-# turn 2/4).
+# trackball invert with the display"). `ball_top` (probe.py's BALL_TOP as it comes: "left") is the picture's top the
+# ball's lines are RIGHT at, and they go the other way while the picture's top is the other one (probe.py:
+# ball_map_at), by Rotation or by Auto rotate. That it is "left" is HIS HAND'S WORD: I first took "right" from the
+# log (on the 26th he had it inverted at "right" while this turned it there) and pushed that at 13:04; asked, he
+# rolled it at "right" and the pointer went the wrong way, so "left" since 18:00. The log could not have said: it
+# fits neither. Settings' Ball set-up keeps the top it was run at as `ball_top` beside the map it found.
+# `ball_top=none`: never turned. Wrong at BOTH tops is this the wrong way about (or Ball turn 2/4).
 # The DRUM is as it was: never turned, unless `controls_top` is `left` or `right`, the picture's top its clicks are
 # wired for (TURNED, here; until 12-27 that setting turned the ball as well). A and B are never changed. The tilt's
 # lie and the wand's map are another matter: they are turned as before, for the top they are kept for (TOP).
@@ -399,6 +398,7 @@ DRUM_KEYS = d.intern_atom("_HUBBA_DRUM_KEYS")  # on an app's window: the drum's 
 BOTH_HANDS = d.intern_atom("_HUBBA_BOTH_HANDS")  # on an app's window: the drum does not take the pointer from the wand there (Bricks for two: Kevin, 2026-12-26, "one with wand and the other with the drum"; else the wand's paddle stood until the wand had moved TAKE_PX)
 OWN_PUSH = d.intern_atom("_HUBBA_DRUM_PUSH")  # on an app's window: the drum's own push comes as a tap of the key KP_Enter, and not as the A button (probe.py: drum_push; Sand, Paint and the kit's apps take the icon the drum's mark is on)
 NO_CORNER = d.intern_atom("_HUBBA_NO_CORNER")  # on an app's window: the corner's arrow does nothing just now (calibrate.py's slide: the tip goes over the corner as over all the glass, pressing)
+NO_TURN = d.intern_atom("_HUBBA_NO_TURN")  # on the window of the app that has the screen: Auto rotate does not turn the picture while it does (probe.py: auto_top's hold; Sand and Motion, which are tilted on purpose)
 BALL_KEYS = d.intern_atom("_HUBBA_BALL_KEYS")  # on the window of the app that has the screen: the ball is not the pointer there. Its steps come as taps of the keypad's arrows (KP_Left, KP_Right, KP_Up, KP_Down, one a step) and its press as a tap of the keypad's middle key (KP_Begin), to the window that has the keys, and the pointer stays the probe's (paint.py: the colour wheel, while the canvas shows); without it the ball moves the pointer and its press is the left button, as ever
 
 
@@ -712,7 +712,8 @@ def auto_turn(now):
         return
     way["next"] = now + 0.2
     was = way["top"]
-    if auto_top(way, tilt_down(), now) != was:
+    front = apps[-1][0] if LIGHT and apps else full[-1] if not LIGHT and full else None  # (the app that has the screen, as ball_ours has it; under the quiet picture nobody holds anything)
+    if auto_top(way, tilt_down(), now, hold=front is not None and not idle["dream"] and wants(front, NO_TURN)) != was:
         probe.top = way["top"]
         settings_time = None
         look_at_settings()

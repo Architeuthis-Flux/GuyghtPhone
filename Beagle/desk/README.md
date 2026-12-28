@@ -197,18 +197,19 @@ A drum (with a push of its own since 2026-12-25), five buttons and a trackball, 
 
 **The ball is turned with the picture; the drum, A and B never are** (2026-12-27; Kevin: "we need to have the
 trackball invert with the display"). The ball is on the case and the picture turns on the panel, by Settings'
-Rotation or by Auto rotate: `ball_top` (`right` as it comes) is the picture's top the ball's lines are right at, and
+Rotation or by Auto rotate: `ball_top` (`left` as it comes) is the picture's top the ball's lines are right at, and
 while the picture's top is the other one each line goes the other way ([probe.py](probe.py): `ball_map_at`), so a
 roll up goes up the picture whichever way up the thing is held. Settings' Ball set-up keeps the top it was run at as
 `ball_top` beside the map. **If the ball is ever wrong at BOTH tops, `ball_top` is the wrong way about: run Ball
 set-up once, or set Ball turn to 2/4.**
-How `right` was found: from 12-19 the lines were turned whenever the picture was away from Rotation's top (`left`
-on his). On 12-26, with Auto rotate on, he had the ball inverted at `right` ("the ball is correct in one orientation
-and not in the other, it's not flipping"; it was flipping there: read off the live pointer), so that day the turn was
-taken out altogether; a day later he asked for it back with the picture at `left`. Both fit the ball being right, as
-it is wired, at `right`: it was the top it was reckoned from that was wrong, not the turn. **Read off the live
-pointer on 12-27 at `left` (two steps of the up line: 6 pixels down; of the left line: 6 right); his hand has yet to
-say at either top.**
+That it is `left` is his hand's word. From 12-19 the lines were turned whenever the picture was away from Rotation's
+top; on 12-26, with Auto rotate on, he had the ball inverted at `right` ("the ball is correct in one orientation and
+not in the other, it's not flipping"; it was flipping there: read off the live pointer), and that day the turn was
+taken out altogether. On 12-27 I took `right` from that and pushed it (13:04): wrong, at both tops. Asked ("with
+the device lying as it is right now, roll the ball up: which way does the pointer move?"), he said down, with the
+picture at `right` and its lines as kept: so they are right at `left`, and `left` it is since 18:00. **The running
+desktop has it (asked of its `probe.py` on the board: at `right` the lines are turned, at `left` as kept); the live
+pointer was not read off again, he was at it. His hand has yet to say that it is right now.**
 The drum's clicks are turned only if `controls_top` is `left` or `right` (the picture's top they are wired for; `none`
 as it comes: never; until 12-27 that setting turned the ball as well). A and B are never changed. Hubba's own menu
 turns none of them. The tilt's lie and the wand's map are turned with the picture as they always were.
@@ -246,6 +247,11 @@ same way. The rests, the glass and the strength are in the sensors' millimetres 
   light's brightness at `light_dim` (0.2: about the least the LEDs show) with no boost. `deskd.py` hands Hubba the levers
   anew when the app on the screen changes (`see_light`), so nothing is left dim behind an
   app that was cut off. With the light off the arrow is the probe's pointer.
+- **Auto rotate stays out of an app that is tilted on purpose:** while the app that has the screen has the
+  property `_HUBBA_NO_TURN` on its window, the picture's top stays as it is ([probe.py](probe.py): `auto_top`'s
+  `hold`; Kevin, 2026-12-27: "the auto flip shouldn't happen in things like sand"). Sand (turned over to pour) and
+  Motion set it. The app left while the thing is held the other way up, the picture turns 0.7 s after, as ever.
+  **Not seen on the device yet: the rule has its check, the two apps set the property.**
 - **Hold-to-click stays away from a canvas:** a window with the property `_HUBBA_NO_DWELL`
   on it (or on a window it lies in) gets no click from a probe held still. Paint sets it
   while its canvas shows.
@@ -454,7 +460,7 @@ writes one, and the **Settings** app sets the ones a person changes. `level`, `c
 | `cells_low` | `0` | `0`: never. With a figure (say `3.2`), the cells' volts (the tap on P1.21, `battery.py`) under which the panel is put out, whoever is at it: the mean of half a minute's readings; a use brings it back for a minute at a time. Not on a Settings page. **Off as it comes: how far a bright picture pulls the cells down has not been measured, the tap's scale was set against his meter the same day (`battery_times=2.05` in his file: within 20 mV on battery and on charge)** |
 | `ball_map` | `udlr` | the trackball as it is soldered: for each of its four lines in `../toy_pins.h`'s order (the ones called up, down, left, right), the way it really is: `u`, `d`, `l`, `r`, or `-` for a line that is none. Settings, Controls, Ball set-up writes it |
 | `click_a`, `click_b`, `click_step`, `click_drum`, `click_roll`, `click_ball`, `click_tap`, `click_ask` | `both`, `both`, `main`, `both`, `off`, `both`, `main`, `main` | which of the clicker's two relays plays each kind of click: `main` (the first relay), `soft` (the second, softer one), `softer` (the second, every pulse `click_short` milliseconds: 1 to 60, 3 as it comes, the page's last row "Softer ms"; a kind on `soft` is in for `click_long` milliseconds a pulse: 1 to 60, 12 as it comes, the row "Soft ms", since 2026-12-27; since 2026-12-26, Kevin: "an even softer click for the ball by pulsing for a shorter duration"), `both`, `off`. The kinds: A going down, B going down, a detent of the drum, the drum's own press, the ball rolling (a click every 40 ms at the most), the ball's press, the wand's tap, whatever an app asks. Settings → Controls → Clicks; a change is said to Hubba at once and that click played (`probe.py`: `click_relays`, `click_lines`; `../click.h`). (`click_press` and `click_ab`, of the first hour of 2026-12-26's menu, are read by nothing now) |
-| `ball_top` | `right` | the picture's top the ball's lines (`ball_map`) are right at; while the picture's top is the other one (Rotation, Auto rotate) each line goes the other way. Settings, Controls, Ball set-up writes the top it was run at. `none`: never turned. Wrong at both tops: the other word (`desk/set ball_top left`) |
+| `ball_top` | `left` | the picture's top the ball's lines (`ball_map`) are right at; while the picture's top is the other one (Rotation, Auto rotate) each line goes the other way. Settings, Controls, Ball set-up writes the top it was run at. `none`: never turned. Wrong at both tops: the other word (`desk/set ball_top right`) |
 | `controls_top` | `none` | the drum only (until 2026-12-27 the ball as well). `none`: its clicks are never turned with the picture. `left` or `right`: the picture's top they are wired for; while the picture's top is the other one they go the other way. Not on a Settings page: `desk/set controls_top left` |
 | `click_fast` | `6` | how many milliseconds longer the ball's roll clicks at the fastest roll than at a slow one (`../toy.h`): 0 to 30; `0`: every roll alike. Settings, Controls, Clicks, "Fast roll +" |
 | `probe_rezero_again` | (Hubba's own: 60) | seconds from one zero taken by itself to the next, with the probe in its holder or away (`../fit.cpp`: `dock_again_s`); `0`: the first only. Not on a Settings page |
