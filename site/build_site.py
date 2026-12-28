@@ -132,6 +132,18 @@ def shot_of(stem):
     return None
 
 
+def only_what_is_there(body, source, missing):
+    """A doc may name a picture that has not been made yet (a film waiting for the device to be free). On the web
+    page it is left out, with the paragraph that held nothing else, and its name goes on `missing` to be said."""
+    def one(m):
+        src = html.unescape(m.group("src"))
+        if re.match(r"^(https?:|data:)", src) or os.path.exists(os.path.normpath(os.path.join(REPO, os.path.dirname(source), src))):
+            return m.group(0)
+        missing.append("%s (in %s)" % (src, source))
+        return "" if m.group("open") and m.group("close") else (m.group("open") or "") + (m.group("close") or "")
+    return re.sub(r'(?P<open><p>\s*)?<img src="(?P<src>[^"]+)"[^>]*>(?P<close>\s*</p>)?', one, body)
+
+
 def relink(body, source):
     return re.sub(r'(href|src|poster)="([^"]+)"', lambda m: '%s="%s"' % (m.group(1), html.escape(link(html.unescape(m.group(2)), source), quote=True)), body)
 
@@ -168,13 +180,13 @@ def app_order(stems):
 
 def build(out):
     os.makedirs(out, exist_ok=True)
-    made = []
+    made, missing = [], []
     # the guides
     for name in sorted(os.listdir(os.path.join(REPO, "docs"))):
         if not name.endswith(".md"):
             continue
         source = "docs/" + name
-        body = relink(as_video(pandoc(os.path.join(REPO, source)), source), source)
+        body = relink(as_video(only_what_is_there(pandoc(os.path.join(REPO, source)), source, missing), source), source)
         target = "docs.html" if name == "README.md" else name[:-3] + ".html"
         page(out, target, title_of(body, name[:-3]), body, words(body), wide=name in ("rp2350-build.md", "build-hardware.md"))
         made.append(target)
@@ -226,6 +238,8 @@ def build(out):
         names = "".join('<li><a href="app-%s.html">%s</a></li>' % (s, html.escape(title_of(pandoc(os.path.join(REPO, "docs", "apps", s + ".md")), s))) for s in stems)
         open(os.path.join(out, "index.html"), "w").write(open(landing).read().replace("{{apps}}", names))
         made.append("index.html")
+    if missing:
+        print("left out of the pages, not made yet: " + "; ".join(missing))
     return made
 
 
@@ -240,6 +254,8 @@ def check():
     assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
     assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
     assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
+    gone = []
+    assert only_what_is_there('<p><img src="../media/no-such-film.gif" alt="x" /></p><p>a <img src="no.png" alt="y"> b</p><p><img src="https://x/y.png" alt="z"></p>', "docs/x.md", gone) == '<p>a  b</p><p><img src="https://x/y.png" alt="z"></p>' and len(gone) == 2
     assert as_video('<p><img src="../media/no-such-film.gif" alt="x" /></p>', "docs/x.md") == '<p><img src="../media/no-such-film.gif" alt="x" /></p>'
     assert relink('<video poster="../media/screens/a.png"><source src="../media/screens/a.mp4">', "docs/x.md") == '<video poster="screens-a.png"><source src="screens-a.mp4">'
     assert app_order(["paint", "help", "3body", "desktop"]) == ["desktop", "help", "3body", "paint"]

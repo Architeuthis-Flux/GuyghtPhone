@@ -14,6 +14,9 @@ before is kept, with its time on the track's clock:
     OUT/fit.txt       "T line": each line of the desktop's `fit` file (its levers for the fit and the light) as it
                       first stood and whenever it changed: the light dimmed for an app, and so on
 
+If a file input.txt lies beside TRACK, its lines "T WORDS" are sent to the same socket at their times as well: the
+other hand's controls, as Hubba says them ("b 5 1" and "b 5 0" a click of the drum, "k KP_Enter 1" its push).
+
 If wandsim's tmag.txt and glow.txt lie beside TRACK, the made-up sensors' table and the fit's report are put, at
 their times, where that desktop's Diagnostics reads them ($HUBBA_RUN/tmag and $HUBBA_RUN/status: desk.sh points it
 there), so its Magnets page shows the film's magnet and not the real panel's.
@@ -30,6 +33,10 @@ if not RUN or os.path.realpath(RUN) == "/run/hubba":
 track, out = sys.argv[1], sys.argv[2]
 os.makedirs(out, exist_ok=True)
 lines = [(float(w[0]), "f " + " ".join(w[1:9])) for w in (line.split() for line in open(track)) if len(w) >= 9]
+try:  # (the other controls' lines, among the fit's by their times)
+    lines = sorted(lines + [(float(t), words) for t, _, words in (line.strip().partition(" ") for line in open(os.path.join(os.path.dirname(os.path.abspath(track)), "input.txt"))) if words])
+except OSError:
+    pass
 sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
 screen = open(RUN + "/x/Xvfb_screen0", "rb")
 size = os.fstat(screen.fileno()).st_size

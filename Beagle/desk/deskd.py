@@ -1139,14 +1139,14 @@ def rows_of(count):  # a list of so many words -> its first word's top, and a wo
 
 big = font("-adobe-helvetica-medium-r-normal--14-*-*-*-p-*-iso8859-1", "7x13")
 mid = font("-adobe-helvetica-medium-r-normal--11-*-*-*-p-*-iso8859-1", "6x10")  # (at 10 pixels this face loses its i)
-ORDER = ["paint", "sand", "bricks", "swarm", "crawl", "fence", "wrangle", "3body", "glow", "tools", "motion", "hubba", "testolomew", "settings", "terminal", "diagnostics", "buttons"]  # the list's order, and the icons': the toys first; any other app after them
+ORDER = ["paint", "sand", "bricks", "swarm", "crawl", "fence", "wrangle", "duel", "3body", "glow", "tools", "motion", "hubba", "testolomew", "settings", "terminal", "diagnostics", "buttons"]  # the list's order, and the icons': the toys first; any other app after them
 LABEL = {"3body": "3 Body"}  # an app's word, where its file's name with a capital is not it
 # The list is two deep (Kevin, 2026-12-13: "the light phone should show 3 body and all the apps. maybe we do folders so
 # there's apps, games, settings etc"): eleven words do not fit the screen in letters this size. A folder's word opens
 # its list, whose first word is the way back. FOLDERS in the first list's order, each with its apps (None: every app
 # that is in no other folder, so one dropped into apps/ is in Apps); after them the apps that stand on the first
 # list themselves, which the settings choose (shelves()).
-FOLDERS = [("Games", ["paint", "sand", "bricks", "swarm", "crawl", "fence", "wrangle", "3body", "glow"]), ("Apps", None), ("System", ["settings", "terminal", "files", "diagnostics", "buttons"])]  # (the bench's two in System since 2026-12-20: Kevin, "bench tools one folder down")
+FOLDERS = [("Games", ["paint", "sand", "bricks", "swarm", "crawl", "fence", "wrangle", "duel", "3body", "glow"]), ("Apps", None), ("System", ["settings", "terminal", "files", "diagnostics", "buttons"])]  # (the bench's two in System since 2026-12-20: Kevin, "bench tools one folder down")
 apps = []  # the apps' windows, the newest last: [window, name, placed]. Not placed: one that takes the whole screen for itself (Testolomew)
 light = {"under": -1, "struck": (-1, 0.0), "folder": None}  # the word under the pointer; the word last tapped, and until when it is shown the other way round (black on a white bar): the tap was taken; the folder whose list shows (None: the first list)
 

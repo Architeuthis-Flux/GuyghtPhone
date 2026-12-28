@@ -40,6 +40,19 @@ class Wand:
     def __init__(self, lean=(0.35, 0.35)):
         self.t, self.rows, self.at, self.lean = 0.0, [], None, lean
         self.begins = None  # where the film begins, if not at the path's start (cut())
+        self.other = []  # the other hand's controls on the way: (time, the line Hubba would say to the desktop)
+
+    def drum(self, way, clicks=1):
+        """The drum turned so many clicks (way 1: the way that takes a thing right or down; -1 the other)."""
+        for _ in range(clicks):
+            self.other += [(self.t, "b %d 1" % (5 if way > 0 else 4)), (self.t + 0.03, "b %d 0" % (5 if way > 0 else 4))]
+            self.hold(0.12)
+        return self
+
+    def push(self):
+        """The drum pushed in and let go."""
+        self.other += [(self.t, "k KP_Enter 1"), (self.t + 0.08, "k KP_Enter 0")]
+        return self.hold(0.15)
 
     def cut(self):
         """The film begins here: what went before (the way to the app through the list) is played, not shown."""
@@ -172,7 +185,8 @@ def make(name, out):
         settings = " ".join("'%s'" % line for line in scene.get("settings", []))
         if there("sh ~/Hubba/Beagle/sim/desk.sh start %s && mkdir -p %s/out && cat > %s/track.txt" % (settings, THERE, THERE), stdin=open(os.path.join(run, "track.txt"))).returncode:
             sys.exit("%s: the hidden desktop did not start" % name)
-        for file in ("tmag.txt", "glow.txt"):  # (the made-up sensors' table and the fit's report, for that desktop's Diagnostics: record.py)
+        open(os.path.join(run, "input.txt"), "w").write("".join("%.4f %s\n" % one for one in wand.other))
+        for file in ("tmag.txt", "glow.txt", "input.txt"):  # (the made-up sensors' table and the fit's report, for that desktop's Diagnostics; the other hand's controls: record.py)
             there("cat > %s/%s" % (THERE, file), stdin=open(os.path.join(run, file)), check=True)
         try:
             there("cd ~/Hubba/Beagle/sim && rm -f %s/out/* && HUBBA_RUN=%s/run python3 record.py %s/track.txt %s/out" % (THERE, THERE, THERE, THERE), check=True)
@@ -260,8 +274,8 @@ def semi_way(w):  # the example "electric dipole": two charges and the field bet
 
 
 # The folders' rows, as rows_of() in desk/deskd.py places them (a folder of up to seven words: 19 apart from 27; Games
-# has ten: 14 apart from 22). NEVER a tap on Apps' Hubba or Testolomew, nor on System's Terminal.
-GAMES = dict(back=22, paint=36, sand=50, bricks=64, swarm=78, crawl=92, fence=106, wrangle=120, body3=134, glow=148)
+# has eleven since Duel, 2026-12-28: 13 apart from 21). NEVER a tap on Apps' Hubba or Testolomew, nor on System's Terminal.
+GAMES = dict(back=21, paint=34, sand=47, bricks=60, swarm=73, crawl=86, fence=99, wrangle=112, duel=125, body3=138, glow=151)
 APPS = dict(back=27, motion=46, circuit=103, semi=122)
 SYSTEM = dict(back=27, files=65, diagnostics=84, buttons=103)
 
@@ -325,6 +339,14 @@ def fence_way(w):  # Fence: a touch starts a fence at the mark; ground with no b
     w.away(0.4)
 
 
+def duel_way(w):  # Duel against the shooter that plays by itself (the drum, before the first shot, says "CPU"): to and fro along the bottom, a touch a shot
+    into(w, "games", GAMES["duel"], 2.0).cut()
+    w.to(67, 142, 20, 0.5).hold(0.4).drum(1).hold(0.8)
+    for x in (40, 92, 58, 104, 30, 76, 48, 96, 66, 36, 88, 60):
+        w.to(x, 142, 18, 0.45).to(x, 142, PRESS, 0.12).hold(0.06).to(x, 142, 18, 0.12).hold(0.25)
+    w.away(0.4)
+
+
 def dream_way(w):  # nobody at it: the dream comes by itself (three seconds here; five minutes as it is set), and goes at the first move
     w.to(70, 70).hold(0.8).away(11.0).to(70, 90, 30).hold(1.2).away(0.4)
 
@@ -349,7 +371,7 @@ def settings_way(w):  # Settings: its first page, Panel, a number's editor slid 
     into(w, None, ROWS["settings"], 1.3).cut()
     w.to(40, 33, 24, 0.5).hold(0.4).tap(40, 33, 1.0)  # Panel
     w.tap(40, 46, 1.0)  # Contrast: its editor, the value large
-    w.stroke([(38, 84), (96, 84), (60, 84)], 34).hold(0.6)  # the slider, slid along and back a little
+    w.stroke([(74, 73), (40, 73), (58, 73)], 30).hold(0.6)  # the slider (its track is at 73 down the picture: 84 was the gap over "-" and "+", and nothing slid), slid down and back a little
     w.tap(30, 20, 0.7).tap(30, 20, 0.8).tap(40, 85, 1.6).tap(30, 20, 0.8).away(0.4)  # back, back, Clicks, back
 
 
@@ -395,6 +417,7 @@ SCENES = {
     "crawl": dict(way=sweep("games", GAMES["crawl"], 10.0, 144), still=6.0),
     "fence": dict(way=fence_way, still=6.0),
     "wrangle": dict(way=wrangle_way, still=5.0),
+    "duel": dict(way=duel_way, still=6.0),
     "help": dict(way=help_way, still=4.0),
     "diagnostics": dict(way=diagnostics_way, still=5.0),
     "dream": dict(way=dream_way, settings=["dream_after=3"], still=8.0),
@@ -416,6 +439,8 @@ def check():
     on = [r for r in rows if 0 <= r[3] < GLASS]
     assert any(abs(r[1] - 20) < 1 and abs(r[2] - 30) < 1 for r in on) and any(abs(r[1] - 40) < 1 and abs(r[2] - 10) < 1 for r in on)
     assert "say 1.5000 glow bright=0.1" in w.text([(1.5, "glow bright=0.1")])
+    two = Wand().to(60, 60).drum(1, 2).push()
+    assert [line for _, line in two.other] == ["b 5 1", "b 5 0", "b 5 1", "b 5 0", "k KP_Enter 1", "k KP_Enter 0"] and two.other[2][0] > two.other[0][0] and two.t > two.other[-1][0]
     for name, scene in SCENES.items():  # every scene's way can be written, ends with the wand gone, and is no hour long
         one = Wand()
         scene["way"](one)

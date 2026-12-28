@@ -28,8 +28,8 @@ It was made as a gift for a friend named Guy, and as an excuse to use every nice
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![Paint: the wand draws a line that gets thicker as it comes down to the glass](media/screens/paint.gif) | ![Sand: sand pours from the wand's tip and piles up](media/screens/sand.gif) | ![3 Body: coloured discs with fading tails swing toward the wand](media/screens/3body.gif) | ![The wand's light alone on a dark screen: a coloured spot follows the tip and leaves sparks](media/screens/light.gif) |
-| **Paint.** The brush lays on more colour the nearer the wand is to the glass. | **Sand.** Pour things and see what they do to each other. | **3 Body.** The wand is one more body, and it pulls. | **The wand's light.** It follows the tip and changes with its height and speed. |
+| ![Paint: the wand draws with the rainbow pen, a wave across the canvas and then a loop](media/screens/paint.gif) | ![Sand: sand pours from the wand's tip and piles up](media/screens/sand.gif) | ![3 Body: coloured discs with fading tails swing toward the wand](media/screens/3body.gif) | ![The wand's light alone on a dark screen: a coloured spot follows the tip and leaves sparks](media/screens/light.gif) |
+| **Paint.** A black canvas, and a touch draws. | **Sand.** Pour things and see what they do to each other. | **3 Body.** The wand is one more body, and it pulls. | **The wand's light.** It follows the tip and changes with its height and speed. |
 
 *The films here are simulations, not footage. The device's own tracking and light code is fed a made-up magnet,
 the device's own desktop is filmed off-screen, and the result is shown as LEDs with the wand drawn in. The gap

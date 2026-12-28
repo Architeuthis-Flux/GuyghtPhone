@@ -124,7 +124,9 @@ For a game, a visualiser, or another language, skip `lightsdk` and open an X win
   2026-12-26).
 - **The drum beside the wand:** a turn of the drum takes the pointer from the wand, which
   gets it back by moving eight pixels. Set `_HUBBA_BOTH_HANDS` on your window and it does not
-  (Bricks for two: the wand has one paddle, the drum the other).
+  (Bricks for two: the wand has one paddle, the drum the other; Duel the same, and it asks for
+  the drum's push as a key of its own, `_HUBBA_DRUM_PUSH`, so that the push and the wand's touch
+  are two players' shots).
 - **The wand, the motion sensor and the clicker** are plain files: see
   [What the panel tells a tool](#what-the-panel-tells-a-tool).
 - **Mind the light.** These are LEDs on a modest supply: keep backgrounds black and bright

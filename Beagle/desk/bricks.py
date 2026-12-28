@@ -29,17 +29,37 @@ with the drum"): the same field, one against the other, with one ball. Player on
 bottom paddle and the pointer. Player two has a paddle at the top, as far under the top row
 as the other is over the bottom, and the drum: DRUM pixels a click, which the paddle takes
 DRUM_TAU seconds over two thirds of (its glide: a turn's clicks run into one move). The
-bricks are the first VS_ROWS rows of a layout, in a band half way between the two paddles,
-and the top is no wall. A ball past a paddle costs that player a ball and gives the other
-GOAL; who lost it serves the next (player one the first). A brick is 1, to the one whose
+bricks are an hourglass lying on its side, half way between the two paddles (HOURGLASS:
+five layers at the walls, three further in, ONE in the middle of the field), and the top is
+no wall. A ball past a paddle costs that player a ball and gives the other GOAL. THE DRUM'S
+PLAYER SERVES EVERY BALL. Both are Kevin's, 2026-12-28, after playing it: "right now whoever
+starts basically wins, the drum is harder so maybe we make the default mode that the drum
+always starts, the bricks aren't just a line in th middle but more of an hourglass with
+only 1 layer in the center". (Until then: three whole rows across, and who lost the ball
+served the next, player one the first. Whoever served had the wall to themselves until
+there was a hole in it; now the first ball up the middle makes the hole.) A brick is 1, to the one whose
 paddle the ball last left. The game is over when either has no ball left, and the words say
 which hand won: "WAND WINS" or "DRUM WINS". In the top row player one's score and balls are
 on the left in that paddle's colour, player two's on the right in the other's.
 How many play is said with the drum, where no paddle needs it: before a game's first ball
 has gone (the game is laid again at once) and once the game is over (the next game is so).
-Turned the way that takes a paddle right it says two, the other way one: a way and not a
-flip, so a turn of several clicks says one thing. The top row's middle shows "1P" or "2P"
-for as long as the drum can change it. BRICKS_PLAYERS=2 starts with two.
+A click the way that takes a paddle right is the next of the games, a click the other way the
+one before, and no further than the first or the last: "1P", "2P", "VS", "CPU" (MODES). The
+top row's middle shows which, for as long as the drum can change it. BRICKS_PLAYERS=2
+starts with two; BRICKS_MODE=VS or CPU with one of the two below.
+
+The rally (Kevin, 2026-12-28: "we need options for bricks that makes it into pong"): the
+field for two with NO BRICKS in it, a ball and two paddles and nothing else. "VS" is the
+wand against the drum, as "2P" is. "CPU" is the wand against a paddle that plays by itself
+(the drum is then player one's too, as with one player): it goes toward where the ball is
+while the ball comes, CPU_SPEED pixels a second at the most, which is less than a fast ball
+goes sideways, and it means to meet the ball a little off its middle, another way each
+time, so its returns differ. A ball past a paddle is a point to the other and no ball is
+counted: the game is to RALLY_TO points, and the top row has the two scores and no dots.
+The one who lost the point serves. So that a rally ends, the ball is RALLY_FASTER times
+faster at every paddle it leaves, up to FASTEST times; the next serve begins slow again.
+The words: "WAND WINS" or "DRUM WINS"; against the paddle that plays by itself, "YOU WIN"
+or "CPU WINS".
 
 The clicker (Kevin, 2026-12-26, of the games: "make sure there's haptics when they bounce
 and stuff"): a click when the ball leaves a paddle, another when a ball is lost, a pattern
@@ -79,8 +99,8 @@ is over, the drum no longer moves the paddle, and the two letters show.
 ponytail: at the start the drum has only the AUTO seconds until the ball goes by itself to
 say two players (after that: at the next game over). A screen that waits to be told, if
 that is too short to find.
-ponytail: one ball for the two, so whoever serves has the wall of bricks alone until there
-is a hole in it. A ball each, if that is felt to be unfair.
+ponytail: one ball for the two. A ball each, if the drum's serve and the hourglass's thin
+middle (the docstring's "Two players") still leave it unfair.
 ponytail: a click of the drum is DRUM pixels however fast it is turned. If a step fine
 enough to aim with is too slow to cross the screen: clicks that come fast worth more.
 ponytail: deskd.py gives the pointer to the hand that moved last: a click of the drum holds
@@ -115,12 +135,20 @@ WHITE, PADDLE = 0xFFFFFF, 0x20D0FF
 WORDS = (84, 108)  # the rows "GAME OVER" and "TAP TO PLAY" stand in
 LIT_MOST = COLS * ROWS * BRICK_W * BRICK_H + PADDLE_W * PADDLE_H + 9 + SPARKS + 6 * 35 + LIVES * 9 + (9 + 11) * 35  # bricks, paddle, ball, sparks, six digits, the balls left, the words (a letter is 5 x 7)
 # Two players (the docstring says how it goes):
-PADDLE2_Y, VS_ROWS, VS_TOP = 26, 3, 79  # player two's paddle (its top; its underside is its face: player one's turned over in the field); the rows of a layout that are kept; the first one's top (the band is 50 rows from either face)
+PADDLE2_Y, VS_ROWS, VS_TOP = 26, 5, 73  # player two's paddle (its top; its underside is its face: player one's turned over in the field); the hourglass's rows; the first one's top (it is 44 rows from either face)
+HOURGLASS = ["##.....##", "####.####", "#########", "####.####", "##.....##"]  # the bricks between two players: the same turned over and the same mirrored, five layers at the walls and one in the middle
 DRUM, DRUM_TAU = 8, 0.06  # pixels a click of the drum moves player two's paddle; seconds the paddle takes over two thirds of them. (Guessed: at level 1 a ball crosses at some 60 pixels a second at the most, which is 8 clicks a second; at the fastest level nearly twice that)
 GOAL = 10  # what a ball past the other's paddle scores (a brick is 1)
+# The games the drum steps through before a game's first ball (Game.drum), by what the top row's middle says of each.
+# The last two are the rally: the field for two with no brick in it (the docstring: "The rally").
+MODES = ("1P", "2P", "VS", "CPU")
+RALLY_TO = 7  # points a rally game is to
+RALLY_FASTER = 1.04  # the ball so much faster at every paddle it leaves in a rally (to FASTEST times at the most: fifteen paddles)
+CPU_SPEED = 0.8 * SPEED  # pixels a second the paddle that plays by itself goes at the most. A ball off a paddle's end goes 0.87 of its speed sideways: at the serve's speed that is just out of reach, and a rally only gets faster
+CPU_SERVES = 1.0  # seconds it waits before it serves
 PADDLE2 = 0xE040FF  # player two's colour (the band's rows are red, orange and yellow: neither paddle's)
 WORDS2 = (104, 128)  # the words' rows with two players: under the band
-LIT_TWO = COLS * VS_ROWS * BRICK_W * BRICK_H + 2 * PADDLE_W * PADDLE_H + 9 + SPARKS + 2 * 4 * 35 + 2 * LIVES * 9 + (9 + 11) * 35 + 2 * 35  # the band's bricks, two paddles, ball, sparks, twice four digits, twice the balls left, the words, the two letters that say how many play
+LIT_TWO = sum(line.count("#") for line in HOURGLASS) * BRICK_W * BRICK_H + 2 * PADDLE_W * PADDLE_H + 9 + SPARKS + 2 * 4 * 35 + 2 * LIVES * 9 + (9 + 11) * 35 + 2 * 35  # the band's bricks, two paddles, ball, sparks, twice four digits, twice the balls left, the words, the two letters that say how many play
 # The clicker: what follows "click" in a line of Hubba's `say` file (../click.h: milliseconds in, out, in). Guessed, not felt.
 # The paddle's is the wand's tap as numbers: by its name Hubba plays no tap within 120 ms of another click, and the drum clicks at every step.
 CLICKS = {"paddle": "12", "lost": "40 40 40", "cleared": "15 30 15 30 15"}
@@ -133,6 +161,10 @@ LAYOUTS = [["#########"] * 4,
            ["#########", "#.......#", "#.#####.#", "#.#...#.#", "#.#####.#", "#.......#", "#########"],
            ["....#....", "...###...", "..#####..", ".#######.", "#########"]]
 READY, PLAY, CLEARED, OVER = "ready", "play", "cleared", "over"  # the ball waits on the paddle; flies; the level is cleared; no ball is left
+
+
+def tint(brick, two):  # a brick's colour: its row's; in the hourglass by how far its row is from the middle one, so the two ends are alike and no row is a paddle's colour
+    return COLOURS[VS_ROWS // 2 - abs(brick[1] - VS_ROWS // 2) if two else brick[1]]
 
 
 def brick_box(brick, top=BRICKS_TOP):  # -> x, y of a brick's top left (top: the first row's, which with two players is the band's)
@@ -155,19 +187,22 @@ class Game:
     lives2 are player two's. `events` is what the clicker is to say ("paddle", "lost", "cleared"), for whoever
     steps the game to play and empty."""
 
-    def __init__(self, rng=random, rows=ROWS, players=1):
+    def __init__(self, rng=random, rows=ROWS, players=1, mode=None):
         self.rng, self.rows = rng, rows
         self.paddle = self.goal = W / 2  # the paddle's middle, and where it is going
         self.paddle2 = self.goal2 = W / 2  # player two's
-        self.players = self.want = players  # how many play this game; how many the next (the top row shows it while the drum can change it)
+        self.want = mode or players  # the game the next one is to be, from 1: MODES[want - 1] is its name (the top row shows it while the drum can change it). 1 and 2 are how many play
         self.events, self.clock, self.felt = [], 0.0, -CLICK_GAP  # for the clicker; seconds this game has been stepped; when the last was said
         self.new_game()
 
     def new_game(self):
-        self.players = self.want
+        self.mode = self.want  # the game this one is
+        self.players = 1 if self.mode == 1 else 2  # how many paddles
+        self.bare, self.cpu = self.mode >= 3, self.mode == 4  # a rally: no bricks, points and no balls counted; player two's paddle plays by itself
+        self.aim = 0.0  # how far off its middle that paddle means to meet the ball
         self.score, self.lives, self.level = 0, LIVES, 0
         self.score2, self.lives2 = 0, LIVES
-        self.server = self.last = 1  # whose paddle the ball waits on; whose it last left
+        self.server = self.last = 2 if self.players == 2 and not self.cpu else 1  # whose paddle the ball waits on; whose it last left. Two people: the drum's player serves, this ball and every one (the docstring)
         self.fresh = True  # no ball of this game has gone yet
         self.next_level()
 
@@ -175,13 +210,15 @@ class Game:
         self.level += 1
         two = self.players == 2
         self.top = VS_TOP if two else BRICKS_TOP  # the first row's top
-        layout = LAYOUTS[(self.level - 1) % len(LAYOUTS)][:min(self.rows, VS_ROWS) if two else self.rows]
+        layout = [] if self.bare else HOURGLASS[:self.rows] if two else LAYOUTS[(self.level - 1) % len(LAYOUTS)][:self.rows]
         self.bricks = {(c, r) for r, line in enumerate(layout) for c, mark in enumerate(line) if mark == "#"}
         self.speed = SPEED * min(FASTER ** (self.level - 1), FASTEST)
         self.serve()
 
     def serve(self):  # the ball on the paddle, waiting (player two's, if that is who lost the last one: under it)
         self.state, self.since = READY, 0.0  # (since: seconds in this state)
+        if self.bare:
+            self.speed = SPEED  # (a rally's ball got faster at every paddle: the serve is slow again)
         self.x, self.y, self.vx, self.vy = self.paddle, PADDLE_Y - R, 0.0, 0.0
         if self.server == 2:
             self.x, self.y = self.paddle2, PADDLE2_Y + PADDLE_H + R
@@ -211,17 +248,18 @@ class Game:
 
     def drum(self, way):
         """A click of the drum: way is 1 (the way that takes a paddle right) or -1.
-        Where no paddle needs it, it says how many play (Kevin, 2026-12-26: "make bricks optionally 2 player (one
-        with wand and the other with the drum"): 1 two, -1 one. That is before a game's first ball has gone, where
+        Where no paddle needs it, it says which game is played (Kevin, 2026-12-26: "make bricks optionally 2 player
+        (one with wand and the other with the drum"; 2026-12-28, the rally: MODES): 1 the next of them, -1 the one
+        before, and no further than the first or the last. That is before a game's first ball has gone, where
         the game is laid again at once for so many, and once the game is over and WAIT has passed (the drum that
         was playing is not it), where the next game is for so many.
-        Otherwise with two players it moves player two's paddle DRUM pixels and nothing of player one's; with one
-        it is the paddle, WHEEL pixels, as it ever was."""
+        Otherwise with two players it moves player two's paddle DRUM pixels and nothing of player one's; with one,
+        or against the paddle that plays by itself, it is the paddle, WHEEL pixels, as it ever was."""
         if self.fresh or (self.state == OVER and self.since >= WAIT):
-            self.want = 2 if way > 0 else 1
-            if self.fresh and self.want != self.players:
+            self.want = min(max(self.want + (1 if way > 0 else -1), 1), len(MODES))  # (the next game, or the one before: MODES)
+            if self.fresh and self.want != self.mode:
                 self.new_game()
-        elif self.players == 2:
+        elif self.players == 2 and not self.cpu:
             self.goal2 += way * DRUM
         else:
             self.nudge(way * WHEEL)
@@ -237,13 +275,16 @@ class Game:
         self.goal = min(max(self.goal, PADDLE_W / 2), W - PADDLE_W / 2)
         gap = self.goal - self.paddle
         self.paddle = self.goal if abs(gap) < 0.05 else self.paddle + gap * (1 - math.exp(-dt / TAU))
+        if self.cpu:  # the paddle that plays by itself: toward where the ball is while it comes, back to the middle while it goes; where it stands, with the ball on it to serve
+            target = self.x + self.aim if self.state == PLAY and self.vy < 0 else self.goal2 if self.state == READY and self.server == 2 else W / 2
+            self.goal2 += max(-CPU_SPEED * dt, min(CPU_SPEED * dt, target - self.goal2))
         if self.players == 2:  # player two's paddle the same way, with the drum's glide
             self.goal2 = min(max(self.goal2, PADDLE_W / 2), W - PADDLE_W / 2)
             gap = self.goal2 - self.paddle2
             self.paddle2 = self.goal2 if abs(gap) < 0.05 else self.paddle2 + gap * (1 - math.exp(-dt / DRUM_TAU))
         if self.state == READY:
             self.x = self.paddle2 if self.server == 2 else self.paddle
-            if AUTO and self.since >= AUTO:
+            if (AUTO and self.since >= AUTO) or (self.cpu and self.server == 2 and self.since >= CPU_SERVES):
                 self.launch()
         elif self.state == PLAY:
             n = int(self.speed * dt) + 1  # in moves of a pixel at the most: a brick is 4 high, and the ball is not to step over one
@@ -281,17 +322,28 @@ class Game:
             self.state, self.since = CLEARED, 0.0
             self.feel("cleared")
 
+    def winner(self):  # of a game for two that is over: 1 or 2 (a rally's: by the points; else the one with a ball left)
+        return (1 if self.score > self.score2 else 2) if self.bare else 1 if self.lives > 0 else 2
+
     def lost(self, who):
         """A ball has gone past a player's paddle: one fewer for that one. With two players the other scores GOAL,
-        and the one who lost it serves the next. Over when anyone has none left."""
+        and the drum's player serves the next, as every ball. Over when anyone has none left. (A rally: below.)"""
         self.feel("lost")
+        if self.bare:  # a rally: a point to the other, to RALLY_TO, and no ball counted
+            self.gain(3 - who, 1)
+            self.server = who if self.cpu else 2  # (against the paddle that plays by itself: who lost the point. Two people: the drum's player, always)
+            if max(self.score, self.score2) < RALLY_TO:
+                self.serve()
+            else:
+                self.state, self.since = OVER, 0.0
+            return
         if who == 2:
             self.lives2 -= 1
         else:
             self.lives -= 1
         if self.players == 2:
             self.gain(3 - who, GOAL)
-            self.server = who
+            self.server = 2  # (the drum's player serves every ball)
         if min(self.lives, self.lives2) > 0:
             self.serve()
         else:
@@ -321,6 +373,8 @@ class Game:
                 y, self.vy = self.y, -self.vy
         # the paddle: a ball coming down whose underside has just passed the paddle's top, over it or CATCH beside it
         if self.vy > 0 and self.y + R <= PADDLE_Y < y + R and abs(x - self.paddle) <= PADDLE_W / 2 + R + CATCH:
+            if self.bare:  # a rally: faster at every paddle; and the paddle that plays by itself means to meet this one a little off its middle, another way each time
+                self.speed, self.aim = min(self.speed * RALLY_FASTER, SPEED * FASTEST), self.rng.uniform(-0.8, 0.8) * PADDLE_W / 2
             a = MAX_ANGLE * max(-1.0, min(1.0, (x - self.paddle) / (PADDLE_W / 2 + R)))
             y, self.vx, self.vy = PADDLE_Y - R, self.speed * math.sin(a), -self.speed * math.cos(a)
             self.last = 1
@@ -328,6 +382,8 @@ class Game:
         # player two's paddle, the same turned over: a ball going up whose top has just passed the paddle's underside
         face = PADDLE2_Y + PADDLE_H
         if self.players == 2 and self.vy < 0 and self.y - R >= face > y - R and abs(x - self.paddle2) <= PADDLE_W / 2 + R + CATCH:
+            if self.bare:
+                self.speed = min(self.speed * RALLY_FASTER, SPEED * FASTEST)
             a = MAX_ANGLE * max(-1.0, min(1.0, (x - self.paddle2) / (PADDLE_W / 2 + R)))
             y, self.vx, self.vy = face + R, self.speed * math.sin(a), self.speed * math.cos(a)
             self.last = 2
@@ -361,10 +417,11 @@ class App:
             rows = max(1, int(os.environ.get("BRICKS_ROWS", ROWS)))
         except ValueError:
             rows = ROWS
-        self.game = Game(rows=rows, players=2 if os.environ.get("BRICKS_PLAYERS") == "2" else 1)
+        asked = os.environ.get("BRICKS_MODE", "")
+        self.game = Game(rows=rows, players=2 if os.environ.get("BRICKS_PLAYERS") == "2" else 1, mode=MODES.index(asked) + 1 if asked in MODES else None)
         self.shown = self.nothing()  # what the window shows of the game: draw() draws what differs
         self.state, self.fired = READY, 0  # the game's state as it was last drawn; the fireworks let off this level
-        self.players = self.game.players  # how many played when it was last drawn
+        self.mode = self.game.mode  # the game it was when it was last drawn
         self.sparks, self.spark_px = [], []  # [x, y, vx, vy, colour, seconds left]; the pixels the last drawing lit for them
         self.held, self.let_go = {}, None  # the paddle's keys that are down: key code -> -1 or 1; the (key, time) of the last one let go
         self.viewable, self.focused, self.asked = False, False, 0.0  # the window has shown; the keys are ours; when they were last asked for
@@ -432,8 +489,8 @@ class App:
         """What differs between the game and what the window shows of it."""
         g, s = self.game, self.shown
         two = g.players == 2
-        if g.players != self.players:  # the drum has said another number of players: a game for so many, from a black screen
-            self.players, self.state, self.fired, self.sparks = g.players, g.state, 0, []
+        if g.mode != self.mode:  # the drum has said another game: that one, from a black screen
+            self.mode, self.state, self.fired, self.sparks = g.mode, g.state, 0, []
             return self.repaint()
         if g.state != self.state:
             was, self.state, self.fired = self.state, g.state, 0
@@ -441,7 +498,7 @@ class App:
                 self.sparks = []
                 return self.repaint()
             if g.state == OVER:  # the paddle goes up in sparks (with two players: the one whose balls are gone; the top one's go down, into the field)
-                middle, y, up = (g.paddle2, PADDLE2_Y + PADDLE_H, -1) if two and g.lives2 <= 0 else (g.paddle, PADDLE_Y, 1)
+                middle, y, up = (g.paddle2, PADDLE2_Y + PADDLE_H, -1) if two and g.winner() == 1 else (g.paddle, PADDLE_Y, 1)
                 for i in range(24):
                     self.spark(middle + random.uniform(-PADDLE_W / 2, PADDLE_W / 2), y, random.uniform(-25, 25), up * random.uniform(-75, -20), random.choice(COLOURS[:3]), random.uniform(0.7, 1.2))
         if g.state == CLEARED:  # fireworks: three, a third of a second apart
@@ -453,9 +510,9 @@ class App:
             x, y = brick_box(brick, g.top)
             self.rect(0, x, y, BRICK_W, BRICK_H)
             if len(gone) <= 2:  # (hit by the ball, not a layout taken away: a few sparks of its colour)
-                self.burst(x + BRICK_W / 2, y + BRICK_H / 2, 4, COLOURS[brick[1]:brick[1] + 1], 30, 0.5)
+                self.burst(x + BRICK_W / 2, y + BRICK_H / 2, 4, [tint(brick, two)], 30, 0.5)
         for brick in g.bricks - s["bricks"]:
-            self.rect(COLOURS[brick[1]], *brick_box(brick, g.top), BRICK_W, BRICK_H)
+            self.rect(tint(brick, two), *brick_box(brick, g.top), BRICK_W, BRICK_H)
         if gone or len(s["bricks"]) != len(g.bricks):
             s["bricks"] = set(g.bricks)
         sparks = bool(self.sparks or self.spark_px)
@@ -488,13 +545,13 @@ class App:
             text = str(g.score2 % 10000)
             self.win.image_text(self.gc(PADDLE2), W - 5 * LIVES - 3 - 5 * len(text), 10, text)  # (it ends where the dots begin, and only ever grows)
         corner = W - 5 * LIVES - 1
-        for key, n, x, colour in (("lives", g.lives, 39 if two else corner, PADDLE), ("lives2", g.lives2 if two else None, corner, PADDLE2)):
+        for key, n, x, colour in (("lives", None if g.bare else g.lives, 39 if two else corner, PADDLE), ("lives2", g.lives2 if two and not g.bare else None, corner, PADDLE2)):  # (a rally counts no balls: no dots)
             if n != s[key]:
                 s[key] = n
                 self.rect(0, x, 4, 5 * LIVES + 1, 5)
                 for i in range(n):
                     self.rect(colour, x + 5 * (LIVES - i) - 4, 5, 3, 3)
-        mode = f"{g.want}P" if g.fresh or g.state == OVER else "  "  # how many play, while the drum can still say (Game.drum)
+        mode = MODES[g.want - 1].center(3) if g.fresh or g.state == OVER else "   "  # which game, while the drum can still say (Game.drum)
         if mode != s["mode"]:
             s["mode"] = mode
             self.words(WHITE, 10, mode)
@@ -503,7 +560,7 @@ class App:
             s["words"] = words
             top = (WORDS2 if two else WORDS)[0]
             if words[0]:  # (with two players: which hand won, in its paddle's colour)
-                colour, text = (COLOURS[0], "GAME OVER") if not two else (PADDLE, "WAND WINS") if g.lives > 0 else (PADDLE2, "DRUM WINS")
+                colour, text = (COLOURS[0], "GAME OVER") if not two else (PADDLE, "YOU WIN" if g.cpu else "WAND WINS") if g.winner() == 1 else (PADDLE2, "CPU WINS" if g.cpu else "DRUM WINS")
                 self.words(colour, top + 8, text)
             if words[1]:
                 self.words(WHITE, top + 20, "TAP TO PLAY")
@@ -581,7 +638,7 @@ class App:
                         self.clock = [0.0, 0, 0.0, 0.0]
             d.flush()
             if self.alive and not d.pending_events():  # asleep until X says something or the next frame is due; with the game over and the sparks out, a second at a time
-                resting = g.state == OVER and g.since > WAIT + 1 and not self.sparks and not self.spark_px and self.shown["mode"] == f"{g.want}P"  # (... and the top row shows what the drum last said)
+                resting = g.state == OVER and g.since > WAIT + 1 and not self.sparks and not self.spark_px and self.shown["mode"] == MODES[g.want - 1].center(3)  # (... and the top row shows what the drum last said)
                 select.select([d], [], [], 1.0 if resting else max(0.0, due - time.monotonic()))
 
 
@@ -739,11 +796,15 @@ def check():
     rng = random.Random(5)
     # the light: less than one player's. And one player's sum stands with the two letters that say how many play: they
     # show with the words only when the paddle and the ball do not (the game over), or without the words (no ball gone yet)
-    assert LIT_TWO == 27 * 52 + 144 + 9 + 80 + 280 + 54 + 700 + 70 and LIT_TWO / (W * H) < 0.13 and 2 * 35 <= PADDLE_W * PADDLE_H + 9 < (9 + 11) * 35
+    assert LIT_TWO == 33 * 52 + 144 + 9 + 80 + 280 + 54 + 700 + 70 and LIT_TWO / (W * H) < 0.15 and LIT_TWO < LIT_MOST and 2 * 35 <= PADDLE_W * PADDLE_H + 9 < (9 + 11) * 35
     # the field turned over is itself: the band as far from either face, the paddles as far from the field's ends; every
     # layout has a brick in the rows that are kept; the words are under the band and over the paddle
-    assert VS_TOP - (PADDLE2_Y + PADDLE_H) == PADDLE_Y - (VS_TOP + VS_ROWS * CELL_H - CELL_H + BRICK_H) == 50 and PADDLE2_Y - TOP == H - PADDLE_Y - PADDLE_H
-    assert all("#" in "".join(lay[:VS_ROWS]) for lay in LAYOUTS) and VS_TOP + VS_ROWS * CELL_H <= WORDS2[0] and WORDS2[1] < PADDLE_Y
+    assert VS_TOP - (PADDLE2_Y + PADDLE_H) == PADDLE_Y - (VS_TOP + VS_ROWS * CELL_H - CELL_H + BRICK_H) == 44 and PADDLE2_Y - TOP == H - PADDLE_Y - PADDLE_H
+    assert VS_TOP + VS_ROWS * CELL_H <= WORDS2[0] and WORDS2[1] < PADDLE_Y
+    # the hourglass (2026-12-28): the same turned over and the same mirrored (neither player's side is the easier), one layer in the middle of the field, more toward the walls and never fewer; its two ends one colour, and no row a paddle's
+    deep = [sum(line[c] == "#" for line in HOURGLASS) for c in range(COLS)]
+    assert len(HOURGLASS) == VS_ROWS and HOURGLASS == HOURGLASS[::-1] and all(line == line[::-1] and len(line) == COLS for line in HOURGLASS) and deep == [5, 5, 3, 3, 1, 3, 3, 5, 5] and HOURGLASS[VS_ROWS // 2] == "#" * COLS
+    assert [tint((0, r), True) for r in range(VS_ROWS)] == [COLOURS[0], COLOURS[1], COLOURS[2], COLOURS[1], COLOURS[0]] and PADDLE not in COLOURS[:3] and PADDLE2 not in COLOURS[:3] and tint((0, 4), False) == COLOURS[4]
 
     # how many play: before a game's first ball has gone the drum says it, one way two and the other way one, and
     # the game is laid again for so many; no paddle moves
@@ -751,12 +812,12 @@ def check():
     assert (g.players, g.want, g.fresh) == (1, 1, True)
     g.drum(-1)
     assert (g.players, len(g.bricks), g.goal) == (1, 36, W / 2)
-    g.drum(1), g.drum(1)
-    assert (g.players, g.want, g.state, len(g.bricks), g.top, g.goal, g.goal2) == (2, 2, READY, 27, VS_TOP, W / 2, W / 2)
+    g.drum(1)
+    assert (g.players, g.want, g.state, len(g.bricks), g.top, g.goal, g.goal2) == (2, 2, READY, 33, VS_TOP, W / 2, W / 2)
     g.drum(-1)
     assert (g.players, len(g.bricks), g.top) == (1, 36, BRICKS_TOP)
     g.drum(1), g.press()
-    assert (g.players, g.state, g.fresh) == (2, PLAY, False) and g.vy < 0
+    assert (g.players, g.state, g.fresh, g.server) == (2, PLAY, False, 2) and g.vy > 0 and g.y < VS_TOP  # (the drum's player serves: down the field, from the top paddle)
     # the ball gone, the drum is player two's paddle and nothing of player one's; the pointer player one's and nothing of player two's
     g.drum(1), g.drum(1), run(g, DRUM_TAU)
     assert g.paddle == W / 2 and 0.5 < (g.paddle2 - W / 2) / (2 * DRUM) < 0.75  # (its glide: two thirds of the way after DRUM_TAU)
@@ -785,12 +846,12 @@ def check():
     assert g.x == g.paddle2 == 30.0 + DRUM  # (it rides on that paddle)
     g.press()
     assert g.state == PLAY and g.vy > 0 and g.last == 2
-    # ... and past the bottom one: the reverse
+    # ... and past the bottom one: the reverse, but for who serves: the drum's player, as every ball (2026-12-28; until then who lost it)
     g = versus()
     g.paddle = g.goal = 30.0
     fly(g, 100, 130, 0, 1)
-    assert run(g, 1, until=lambda g: g.state == READY) and (g.lives, g.lives2, g.score, g.score2, g.server) == (2, 3, 0, GOAL, 1)
-    assert g.events == ["lost"] and (g.x, g.y) == (g.paddle, PADDLE_Y - R)
+    assert run(g, 1, until=lambda g: g.state == READY) and (g.lives, g.lives2, g.score, g.score2, g.server) == (2, 3, 0, GOAL, 2)
+    assert g.events == ["lost"] and (g.x, g.y) == (g.paddle2, PADDLE2_Y + PADDLE_H + R)
 
     # the top paddle turns the ball down as the bottom one turns it up: by where they met; a click; the brick it then takes is player two's, 1
     g = versus()
@@ -798,19 +859,19 @@ def check():
     fly(g, 64.5, 45, 0, -1)
     assert run(g, 1, until=lambda g: g.vy > 0) and g.state == PLAY and g.last == 2 and g.events == ["paddle"]
     assert abs(math.degrees(math.atan2(g.vx, g.vy)) - 20) < 0.1 and g.y >= PADDLE2_Y + PADDLE_H + R
-    assert run(g, 2, until=lambda g: len(g.bricks) < 27) and (g.score, g.score2) == (0, 1) and g.vy < 0
+    assert run(g, 2, until=lambda g: len(g.bricks) < 33) and (g.score, g.score2) == (0, 1) and g.vy < 0
     g.paddle = g.goal = 60.0  # ... and the one after the bottom paddle is player one's
     fly(g, 60, 130, 0, 1)
     assert run(g, 1, until=lambda g: g.vy < 0) and g.last == 1 and g.events == ["paddle", "paddle"]
-    assert run(g, 2, until=lambda g: len(g.bricks) < 26) and (g.score, g.score2) == (1, 1)
+    assert run(g, 2, until=lambda g: len(g.bricks) < 32) and (g.score, g.score2) == (1, 1)
 
-    # the band cleared: a pattern for the clicker, fireworks, the next layout's first rows; nobody loses a ball by it
+    # the hourglass cleared: a pattern for the clicker, fireworks, the hourglass again with the ball faster; nobody loses a ball by it
     g = versus()
     g.bricks = {(4, 1)}
     bx, by = brick_box((4, 1), g.top)
     fly(g, bx + 6, by + 14, 0, -1)
-    assert run(g, 1, until=lambda g: g.state == CLEARED) and g.events == ["cleared"] and (g.score, g.score2) == (1, 0)
-    assert run(g, CLEAR_SHOW + 0.1, until=lambda g: g.state == READY) and (g.level, len(g.bricks), g.lives, g.lives2) == (2, 14, 3, 3)
+    assert run(g, 1, until=lambda g: g.state == CLEARED) and g.events == ["cleared"] and (g.score, g.score2) == (0, 1)  # (the brick is the one's whose paddle the ball last left: the serve's, the drum's player's)
+    assert run(g, CLEAR_SHOW + 0.1, until=lambda g: g.state == READY) and (g.level, len(g.bricks), g.lives, g.lives2, g.server) == (2, 33, 3, 3, 2) and g.speed > SPEED
 
     # the game is over when either has lost three; then the drum says how many play the next, once WAIT has passed
     def lose(g, who):  # the ball sent past that player's paddle, three times
@@ -834,7 +895,46 @@ def check():
     g = lose(g, 1)
     assert (g.state, g.lives, g.lives2, g.score2) == (OVER, 0, 3, 0)
     run(g, WAIT + 0.1), g.drum(1), g.press()
-    assert (g.players, g.state, g.lives, g.lives2, len(g.bricks)) == (2, READY, 3, 3, 27)
+    assert (g.players, g.state, g.lives, g.lives2, len(g.bricks)) == (2, READY, 3, 3, 33)
+
+    # ---- the rally (2026-12-28): the field for two with no brick in it ----
+    # the drum on from "2P" is "VS" and on from that "CPU", and no further; back the same way, and no further than "1P"
+    g = Game(random.Random(7))
+    seen = []
+    for way in (1, 1, 1, 1, 1, -1, -1, -1, -1, -1, 1, 1):
+        g.drum(way), seen.append((MODES[g.mode - 1], g.players, len(g.bricks), g.cpu))
+    assert seen[:5] == [("2P", 2, 33, False), ("VS", 2, 0, False), ("CPU", 2, 0, True), ("CPU", 2, 0, True), ("CPU", 2, 0, True)] and seen[5:10] == [("VS", 2, 0, False), ("2P", 2, 33, False), ("1P", 1, 36, False)] + [("1P", 1, 36, False)] * 2
+    assert (g.mode, g.want, g.bare, g.state, g.fresh) == (3, 3, True, READY, True) and 3 * 35 <= 33 * BRICK_W * BRICK_H  # ("VS". Its light: the band's bricks are gone, and "CPU" is a letter more than the two LIT_TWO counts)
+    # a point is a ball past a paddle, to the other, and no ball is counted; who lost it serves; the ball is faster at every paddle and slow again at the serve
+    g.press()
+    g.paddle = g.goal = 100.0
+    fly(g, 100, 130, 0, 1)
+    assert run(g, 2, until=lambda g: g.last == 1 and g.vy < 0) and abs(g.speed - SPEED * RALLY_FASTER) < 1e-9 and g.events[-1] == "paddle"
+    g.paddle2 = g.goal2 = 30.0
+    fly(g, 100, 45, 0, -1)
+    assert run(g, 2, until=lambda g: g.state != PLAY)
+    assert (g.state, g.score, g.score2, g.lives, g.lives2, g.server, g.speed) == (READY, 1, 0, LIVES, LIVES, 2, SPEED) and g.y < VS_TOP
+    for n in range(RALLY_TO - 1):  # ...to RALLY_TO: then it is over, and the words are the winner's
+        assert g.state == READY
+        g.paddle2 = g.goal2 = 30.0
+        fly(g, 100, 45, 0, -1)
+        assert run(g, 2, until=lambda g: g.state != PLAY)
+    assert (g.state, g.score, g.score2, g.winner()) == (OVER, RALLY_TO, 0, 1)
+    run(g, WAIT + 0.1), g.drum(1), g.press()
+    assert (MODES[g.mode - 1], g.cpu, g.state, g.score, g.score2) == ("CPU", True, READY, 0, 0)
+    # against the paddle that plays by itself: the drum is player one's; a ball sent straight up the middle comes back; one sent up from the far side, fast, is past it
+    g.press()
+    was = g.goal, g.goal2
+    g.drum(1)
+    assert (g.goal, g.goal2) == (was[0] + WHEEL, was[1])
+    g.paddle2 = g.goal2 = W / 2
+    fly(g, 80, 120, 0.2, -1)
+    assert run(g, 3, until=lambda g: g.last == 2) and g.vy > 0 and g.state == PLAY
+    g.paddle = g.goal = g.paddle2 = g.goal2 = 20.0
+    g.speed = SPEED * FASTEST
+    fly(g, 20, 120, 0.9, -1)
+    assert run(g, 3, until=lambda g: g.state != PLAY) and (g.score, g.score2, g.server) == (1, 0, 2)
+    assert run(g, CPU_SERVES + 0.2, until=lambda g: g.state == PLAY) and g.vy > 0  # ...and it serves by itself, a second on
 
     # the clicker with one player: the paddle, a ball lost; never two within CLICK_GAP; no click for a brick
     g = Game(rng)

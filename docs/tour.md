@@ -10,7 +10,7 @@ a touch. [How they are made](how-it-works.md#how-the-films-on-these-pages-are-ma
 
 - [The desktop](#the-desktop): the list, Help, the Dream
 - [Making things](#making-things): Paint, Sand, Circuit, Semi
-- [Games](#games): Bricks, Swarm, Crawl, Fence, Wrangle, 3 Body, Glow
+- [Games](#games): Bricks, Swarm, Crawl, Fence, Wrangle, Duel, 3 Body, Glow
 - [Tools and settings](#tools-and-settings): Settings, Diagnostics, Files, Tools, Buttons, Motion, Calibrate,
   Terminal, Hubba, Testolomew
 
@@ -52,7 +52,7 @@ and what was there is there again.
 
 ### Paint
 
-![Paint: the wand draws a line that gets thicker as it comes down to the glass](../media/screens/paint.gif)
+![Paint: the wand draws with the rainbow pen, a wave across the canvas and then a loop](../media/screens/paint.gif)
 
 A black canvas, and a touch draws. The soft brush follows the wand: more colour nearer the glass, thinner when
 you move fast, harder when you hold it upright. There are pens, a spray can, shapes, fill, stamps, mirrors, a
@@ -150,6 +150,17 @@ together. The nearer the glass, the harder you pull.
 
 **Try:** come down close to catch one that is leaving, then lift to let the others swing by.
 [Its page](apps/wrangle.md)
+
+### Duel
+
+![Duel: a shooter at each end of the screen and blocks between; shots fly up and down and knock blocks out](../media/screens/duel.gif)
+
+A shooting game for two on one screen: the wand against the drum, with cover between them. Fire while you are
+moving and the shot leaves at an angle and bounces off the walls. The blocks in the middle take a shot each and
+grow back. Five points win. Alone, turn the drum to CPU and the other shooter plays by itself.
+
+**Try:** fire while sliding sideways, and bank a shot round the cover.
+[Its page](apps/duel.md)
 
 ### 3 Body
 

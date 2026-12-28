@@ -1,0 +1,3 @@
+#!/bin/sh
+# Duel: a shooting game for two on the whole screen (../duel.py). The wand has the bottom shooter (a touch fires), the drum the top one (its push fires); against CPU the top one plays by itself. Escape, or the arrow in the top left corner, leaves it; nothing is kept.
+exec python3 "$DESK/duel.py" "$@"
