@@ -206,10 +206,11 @@ That it is `left` is his hand's word. From 12-19 the lines were turned whenever 
 top; on 12-26, with Auto rotate on, he had the ball inverted at `right` ("the ball is correct in one orientation and
 not in the other, it's not flipping"; it was flipping there: read off the live pointer), and that day the turn was
 taken out altogether. On 12-27 I took `right` from that and pushed it (13:04): wrong, at both tops. Asked ("with
-the device lying as it is right now, roll the ball up: which way does the pointer move?"), he said down, with the
-picture at `right` and its lines as kept: so they are right at `left`, and `left` it is since 18:00. **The running
-desktop has it (asked of its `probe.py` on the board: at `right` the lines are turned, at `left` as kept); the live
-pointer was not read off again, he was at it. His hand has yet to say that it is right now.**
+the device lying as it is right now, roll the ball up: which way does the pointer move?"), he said down. With
+`right` the ball is right at both tops or wrong at both, so wrong means `left` whichever way up it lay: `left` it is
+since 18:00, which is also how it was that morning at `left`. **His own Ball set-up a few minutes later wrote
+`ball_map=udlr` and `ball_top=left`: the same.** The running desktop has it (asked of its `probe.py` on the board:
+at `right` the lines are turned, at `left` as kept). **His word that it is right both ways up is still to come.**
 The drum's clicks are turned only if `controls_top` is `left` or `right` (the picture's top they are wired for; `none`
 as it comes: never; until 12-27 that setting turned the ball as well). A and B are never changed. Hubba's own menu
 turns none of them. The tilt's lie and the wand's map are turned with the picture as they always were.
@@ -251,7 +252,9 @@ same way. The rests, the glass and the strength are in the sensors' millimetres 
   property `_HUBBA_NO_TURN` on its window, the picture's top stays as it is ([probe.py](probe.py): `auto_top`'s
   `hold`; Kevin, 2026-12-27: "the auto flip shouldn't happen in things like sand"). Sand (turned over to pour) and
   Motion set it. The app left while the thing is held the other way up, the picture turns 0.7 s after, as ever.
-  **Not seen on the device yet: the rule has its check, the two apps set the property.**
+  In the Mac skin only an app that takes the whole screen is asked (Sand; Motion in its frame is not).
+  **Not seen on the device yet: the rule has its check, the two apps set the property, and the desktop asks the
+  window as it asks Paint's for the ball; nobody has turned it over in Sand since.**
 - **Hold-to-click stays away from a canvas:** a window with the property `_HUBBA_NO_DWELL`
   on it (or on a window it lies in) gets no click from a probe held still. Paint sets it
   while its canvas shows.

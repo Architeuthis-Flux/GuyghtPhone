@@ -64,8 +64,9 @@ way = {"top": TOP, "at": -9.0, "other": 0.0, "auto": False, "next": 0.0, "case":
 # ball's lines are RIGHT at, and they go the other way while the picture's top is the other one (probe.py:
 # ball_map_at), by Rotation or by Auto rotate. That it is "left" is HIS HAND'S WORD: I first took "right" from the
 # log (on the 26th he had it inverted at "right" while this turned it there) and pushed that at 13:04; asked, he
-# rolled it at "right" and the pointer went the wrong way, so "left" since 18:00. The log could not have said: it
-# fits neither. Settings' Ball set-up keeps the top it was run at as `ball_top` beside the map it found.
+# rolled it and the pointer went the wrong way. With "right" the ball is right at both tops or wrong at both, so
+# wrong is "left" whichever way up it lay: "left" since 18:00, and his own Ball set-up minutes later wrote the
+# same. The log could not have said: it fits neither. Settings' Ball set-up keeps the top it was run at as `ball_top` beside the map it found.
 # `ball_top=none`: never turned. Wrong at BOTH tops is this the wrong way about (or Ball turn 2/4).
 # The DRUM is as it was: never turned, unless `controls_top` is `left` or `right`, the picture's top its clicks are
 # wired for (TURNED, here; until 12-27 that setting turned the ball as well). A and B are never changed. The tilt's
