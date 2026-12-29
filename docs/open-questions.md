@@ -50,14 +50,22 @@ on the device.
 
 ## Licences
 
-No licence has been chosen for this repo as a whole yet, and it has to be chosen with these in mind:
+**This repo's own work is in the public domain: [CC0 1.0](../LICENSE), with no conditions and no credit asked**
+(Kevin, 2026-12-29: "the license is the most permissive"). That is the code, the guides, the wiring pages, the
+case's files, the pictures and the films, wherever nothing below says otherwise.
 
-- **Semi** follows the code of Brandon Li's SemiSim in places and says so in its source: it carries SemiSim's
-  licence, the GNU GPL version 3 (`Beagle/semi/examples/his/LICENSE.txt`). The example files in
-  `Beagle/semi/examples/` were made by Semi itself; SemiSim's own example files are not in this repo.
-- **Circuit** is written after Paul Falstad's circuit simulator and reads and writes its files. The folder
-  `Beagle/circuit/examples/09 Falstad's own` holds example circuits from his simulator, which is under the GNU
-  GPL version 2.
+Three parts are made from other people's work, which is not this repo's to give away. They keep their licences:
+
+- **Semi** (`Beagle/semi/`) follows the code of Brandon Li's SemiSim in places and says so in its source: all of
+  it is under SemiSim's licence, the GNU GPL version 3 (`Beagle/semi/examples/his/LICENSE.txt`). The example
+  files in `Beagle/semi/examples/` were made by Semi itself; SemiSim's own example files are not in this repo.
+- **Circuit** (`Beagle/circuit/`) is made from Paul Falstad's circuit simulator: some of its parts follow his
+  code, and it reads and writes his files. All of it is under his licence, the GNU GPL version 2 or later
+  (`Beagle/circuit/examples/09 Falstad's own/COPYING`). That folder holds example circuits from his simulator as
+  they are.
 - **The Mac skin's window manager**, mlvwm, is here as its own sources under its own terms
   (`Beagle/desk/mlvwm-src`).
+
+CC0 gives up copyright and nothing else: it leaves trademarks and patents as they are.
+
 - **Testolomew**, which the build needs beside this repo, is a separate repo.

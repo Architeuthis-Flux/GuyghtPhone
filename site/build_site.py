@@ -104,7 +104,7 @@ def link(href, source):
         return "models-viewer.html" + anchor
     if path == "README.md":
         return "index.html"
-    kind = "tree" if not os.path.splitext(path)[1] else "blob"
+    kind = "tree" if not os.path.splitext(path)[1] and os.path.isdir(os.path.join(REPO, path)) else "blob"
     return "%s/%s/main/%s%s" % (GITHUB, kind, path.rstrip("/"), anchor)
 
 
@@ -258,6 +258,7 @@ def check():
     assert link("../Beagle/desk/README.md", "docs/README.md") == GITHUB + "/blob/main/Beagle/desk/README.md" and link("README.md", "docs/README.md") == "docs.html"
     assert link("pictures/menu.png", "docs/rp2350-build.md") == "pictures-menu.png" and link("../media/apps/paint.jpg", "docs/user-guide.md") == "apps-paint.jpg"
     assert link("../media/models/viewer.html", "docs/case.md") == "models-viewer.html" and flat("media/models/web/shell.bin") == "models-web-shell.bin"
+    assert link("../LICENSE", "docs/open-questions.md") == GITHUB + "/blob/main/LICENSE"  # (a file with no ending is still a file)
     assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
     assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
     assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
