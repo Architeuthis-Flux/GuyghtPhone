@@ -50,9 +50,17 @@ on the device.
 
 ## Licences
 
-**This repo's own work is in the public domain: [CC0 1.0](../LICENSE), with no conditions and no credit asked**
-(Kevin, 2026-12-29: "the license is the most permissive"). That is the code, the guides, the wiring pages, the
-case's files, the pictures and the films, wherever nothing below says otherwise.
+**This repo's own work is under three licences, by kind of work: the same three as Jumperless** (Kevin's choice,
+2026-12-29). The full texts are in [LICENSE](../LICENSE).
+
+- **The code: the MIT License.** The programs and scripts, wherever they sit: `Beagle/`, `src/`, `tools/`,
+  `test/`, `scripts/`, `site/`, `media/make/`, and the scripts that draw the wiring pages. Use it for anything;
+  keep the copyright line and the licence text with a copy.
+- **The hardware: CERN-OHL-W v2**, the weakly reciprocal one of CERN's three. The case's files in `mech/`, and
+  the wiring pages and drawings. Make it, change it, sell it; whoever passes on a changed design, or a thing made
+  from one, shares the changed files under the same licence.
+- **The guides, pictures and films: CC BY 4.0.** `docs/`, the README files, and what is in `media/` and
+  `docs/pictures/`. Use and change them for anything; say where they came from.
 
 Three parts are made from other people's work, which is not this repo's to give away. They keep their licences:
 
@@ -65,7 +73,5 @@ Three parts are made from other people's work, which is not this repo's to give 
   they are.
 - **The Mac skin's window manager**, mlvwm, is here as its own sources under its own terms
   (`Beagle/desk/mlvwm-src`).
-
-CC0 gives up copyright and nothing else: it leaves trademarks and patents as they are.
 
 - **Testolomew**, which the build needs beside this repo, is a separate repo.

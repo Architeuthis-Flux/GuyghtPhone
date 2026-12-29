@@ -103,9 +103,10 @@ management, magnetometer tiles, and a second connector for the common HUB75 pane
 - One unit exists. It is hand-wired, and the guides were written from it afterwards. Where something was never
   measured or never seen working, the page says so.
 - This repo is a clean copy of a working folder: `scripts/sync_from_hubba.sh` refreshes the sources.
-- **Licence:** what is this project's own is given to the public domain, with no conditions and no credit
-  asked: [CC0 1.0](LICENSE). Three parts are made from other people's work and keep their licences: Circuit (GNU
-  GPL 2 or later), Semi (GNU GPL 3) and the window manager mlvwm (its own terms).
+- **Licence:** the same three as Jumperless, by kind of work: the code is under MIT, the hardware (the case's
+  files, the wiring) under CERN-OHL-W v2, and the guides, pictures and films under CC BY 4.0. All three texts are
+  in [LICENSE](LICENSE). Three parts are made from other people's work and keep their licences: Circuit (GNU GPL
+  2 or later), Semi (GNU GPL 3) and the window manager mlvwm (its own terms).
   [Which files](docs/open-questions.md#licences).
 - The wand is a first look at how Jumperless V6 will track a probe. Jumperless: [jumperless.org](https://jumperless.org).
 - Not affiliated with Light or the Light Phone. The name is a joke made with affection.
