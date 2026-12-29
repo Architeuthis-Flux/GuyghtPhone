@@ -19,8 +19,7 @@ What is in each folder here, and which of it is real.
 originals:
 
 - **cropped** to the device and the hand that holds it;
-- **a few things blurred:** writing on the bench with names and numbers in it, a parcel's label, a monitor, the
-  serial label on the computer board;
+- **a few things on the bench blurred;**
 - **nothing but the picture kept:** not where it was taken, not the camera's notes, no sound
   (`python3 media/make/real.py --check` looks at every file for that);
 - each film a few seconds out of a longer take, as `NAME.gif`, `NAME.mp4` and `NAME.png` like the simulated ones,

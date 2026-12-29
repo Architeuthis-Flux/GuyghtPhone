@@ -18,12 +18,12 @@ are silent and six or seven seconds long.
 
 | | |
 |:-:|:-:|
-| <img src="../media/photos/front-stand.jpg" width="330" alt="The device seen from its left front corner, leaning back on a stand: the brass wand stands in a slot in the left edge, and below it on that edge are a black ribbed part, a round button lit pink and two small star-shaped posts"> | <img src="../media/photos/side-wand.jpg" width="330" alt="The device held edge on, its screen lit: the brass wand in its slot in the edge, the pink-lit button below it, and a black flap folded out behind"> |
-| Leaning on its stand. The wand is in its holder in the left edge; below it, a round button glows pink. | Edge on: the wand in its holder, the button, and the stand folded out behind. |
+| <img src="../media/photos/front-stand.jpg" width="330" alt="The device seen from its left front corner, leaning back on a stand: the brass wand stands in a slot in the left edge, and below it on that edge are a black ribbed part, something round lit pink and two small star-shaped posts"> | <img src="../media/photos/side-wand.jpg" width="330" alt="The device held edge on, its screen lit: the brass wand in its slot in the edge, something round lit pink below it, and a black flap folded out behind"> |
+| Leaning on its stand. The wand is in its holder in the left edge; below it, something round glows pink. | Edge on: the wand in its holder, and the stand folded out behind. |
 | <img src="../media/photos/stand.jpg" width="330" alt="The device from the side and a little behind, propped up by a thick black flap folded out of its back; the brass wand lies in a slot in the edge with a ribbed black wheel under it"> | <img src="../media/photos/back.jpg" width="330" alt="The back of the device, held in a hand: black plastic with a round emblem cut through near the top, a slit across the middle where a flap is hinged, and red and blue light from the LEDs' boards showing through both"> |
-| From behind, on its stand. Under the wand's slot is a ribbed wheel: the drum. | The back: the emblem cut through it, the stand folded flat, and light from inside. |
+| From behind, on its stand. Under the wand's slot is a ribbed wheel. | The back: the emblem cut through it, the stand folded flat, and light from inside. |
 
-The back in these is the one with the stand, the three files of 2026-12-27 in [the case](case.md).
+Going by its width in these, the back is the one with the stand: the three files of 2026-12-27 in [the case](case.md#the-back).
 
 ## In use
 
@@ -89,8 +89,7 @@ They were taken on a phone between 2026-12-25 and 2026-12-29. What is here is cu
 [media/make/real.py](../media/make/real.py):
 
 - **Cropped** to the device and the hand that holds it.
-- **A few things blurred:** writing on the bench with names and numbers in it, a parcel's label, a monitor, and
-  the serial label on the computer board. The soft patches beside the device in some photos are that.
+- **A few things on the bench blurred.** The soft patches beside the device in some photos are that.
 - **Nothing kept but the picture:** not where it was taken, not the camera's notes, and no sound.
 - **The films are short pieces of longer takes,** and every frame of each was looked at before it was put here.
 

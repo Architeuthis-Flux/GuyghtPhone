@@ -4,10 +4,10 @@ So you are holding one. It is a 135 x 160 LED panel, a magnet wand that is its p
 two chunky buttons and a knob, and a small Linux computer behind it that draws a desktop on the LEDs: guyghtOS.
 It makes no calls. Everything on it is ordinary files you can read and change, and it is meant to be changed.
 
-<img src="../media/photos/front-stand.jpg" width="420" alt="The Guyght Phone leaning on its stand on a workbench: a black case around an LED panel showing a list: Games, Apps, System, Tools, Settings, Help. In the case's left edge the brass wand stands in a slot; below it are a black ribbed part, a round button glowing pink and two small star-shaped posts">
+<img src="../media/photos/front-stand.jpg" width="420" alt="The Guyght Phone leaning on its stand on a workbench: a black case around an LED panel showing a list: Games, Apps, System, Tools, Settings, Help. In the case's left edge the brass wand stands in a slot; below it are a black ribbed part, something round glowing pink and two small star-shaped posts">
 
 *The real thing, on its stand, showing its first list. The controls are on the edges of the case; down the left
-edge here are the wand in its holder and, lit pink, the button.*
+edge here are the wand in its holder and a few of the others below it.*
 
 The same words are on the device: **Help** on the first list, and [START-HERE.md](../Beagle/START-HERE.md) in
 the home folder. If you would rather look than read, [the tour](tour.md) has every app in pictures.
@@ -81,7 +81,7 @@ the home folder. If you would rather look than read, [the tour](tour.md) has eve
 The wand is a magnet on a stick, and sixteen sensors behind the screen feel where it is. That is all there is to
 it, which is why a few habits help:
 
-<img src="../media/photos/side-wand.jpg" width="330" alt="The device held edge on, its screen lit: the brass wand stands in a slot in the edge, a round button glows pink below it, and the stand is folded out behind">
+<img src="../media/photos/side-wand.jpg" width="330" alt="The device held edge on, its screen lit: the brass wand stands in a slot in the edge, something round glows pink below it, and the stand is folded out behind">
 
 *The wand in its holder.*
 
