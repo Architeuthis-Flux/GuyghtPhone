@@ -75,13 +75,10 @@ films to keep, and the trims by hand), `add_day.py` (a day more at the end, with
 
 ## What is not in it
 
-- **47 frames of the films as they were first published.** Until 2026-12-29 the 3-minute film had been looked
-  at one frame in ten. That day every frame of all three films was looked at, and eight places showed things
-  that are not for a film: a phone's or a computer's screen lit and readable, a handwritten note, the camera
-  turned away from the bench, a face. They were in the 3 minutes (one of them in the shorter two as well) from
-  2026-12-27 until then, and are out now.
-- **2026-12-20.** The recorder was on a camera that showed nothing all that day, and the one real frame it took
-  was not of the bench: day 10 is not in the films.
+- **The three films were cut again on 2026-12-29.** Until then the 3-minute film had been looked at one frame in
+  ten; that day every frame of all three was looked at, and 47 frames in eight places went where the camera was
+  not on the work.
+- **2026-12-20.** The recorder was on a camera that showed nothing all that day: day 10 is not in the films.
 - **Of 2026-12-28,** by hand, after every sampled frame and then every chosen frame had been looked at: a
   stretch of the morning in which a phone lay beside the panel with its screen lit (it was there to compare
   compasses), and an hour of the afternoon with printed labels and papers on the bench. Its meal is one frame.
