@@ -9,14 +9,16 @@ A camera over the workbench takes a frame whenever the picture changes, quickly 
 hardly at all while nothing is. It first has the panel on 2026-12-11, already lit; from then to midday on
 2026-12-26 that came to some 260,000 frames: two hours and twenty-four minutes if played straight through. (The camera's recordings of
 the first eight days of December show other work on the same bench; the panel first appears on the 11th.)
-The last day was added afterwards: 2026-12-27 from 09:49 and on past midnight to 02:01 on the 28th, another
-6,451 frames, in which the case is opened up again, the back is fitted and the finished thing is played with.
+The last days were added afterwards: 2026-12-27 from 09:49 and on past midnight to 02:01 on the 28th, another
+6,451 frames, in which the case is opened up again, the back is fitted and the finished thing is played with;
+and then the rest of the 28th, 3,746 frames more, in which the compass is tried against a north arrow drawn on
+the bench and the case is opened yet again.
 
 | Film | Length | What it is |
 |---|---|---|
-| [30 seconds](../media/timelapse/30s.mp4) | 0:27 | the liveliest stretches only |
+| [30 seconds](../media/timelapse/30s.mp4) | 0:28 | the liveliest stretches only |
 | [1 minute](../media/timelapse/1min.mp4) | 0:59 | the same, with more of each day |
-| [3 minutes](../media/timelapse/3min.mp4) | 3:02 | the whole build, a day mark in the corner |
+| [3 minutes](../media/timelapse/3min.mp4) | 3:06 | the whole build, a day mark in the corner |
 | every frame | 2:24:29 | everything the camera took to midday on 2026-12-26, in order: 260,073 frames, counted against the recordings. Not in this repo and not looked through: see below |
 
 The copies here are small ones for the web (1280 x 720, and 960 x 540 for the long one). Full-size copies
@@ -54,13 +56,35 @@ weight along it, and the shorter films take its liveliest stretches. Every frame
 which is more than the other days got: see what was left out, below. That is why the films now run a little
 over or under their names.
 
+**The rest of the 28th was added the same way a day later:** what the whole day would have earned (230 frames
+of the 3 minutes) less the 81 it already had, so 149 more, five seconds; the shorter two films take its
+liveliest stretch, 14 frames each.
+
+**The day mark was missing from a quarter of the 3 minutes until 2026-12-29.** The camera's recordings change
+their colour tags from one to the next; at such a change the program that draws the mark began afresh without
+it, and the mark was gone until the next day began (1,405 of 5,474 frames, most of days 1, 11, 13, 14 and 17).
+The films were made again from the same frames with the recordings grouped by their tags as well, and the
+mark was then looked for by program on every frame of every film: it is on all of them.
+
 The scripts are in [media/make/timelapse/](../media/make/timelapse/): `sparse.py` (reads one frame in twenty
 of every recording, by seeking, because the drive the recordings are on is slow), `sheets.py` (a day as one
 picture), `cut.py` (the weights and the choice), `render.py` (the films), `labels.py` (the day marks), `finish.py` (the
-three films to keep, and the trims by hand), `add_day.py` (a day more at the end, with nothing before it moved).
+films to keep, and the trims by hand), `add_day.py` (a day more at the end, with nothing before it moved),
+`more.py` (the masters made again with the mark on every frame, the rest of a day added, the 10 minutes),
+`look.py` (every frame of a film laid out to be looked at before it goes anywhere).
 
 ## What is not in it
 
+- **47 frames of the films as they were first published.** Until 2026-12-29 the 3-minute film had been looked
+  at one frame in ten. That day every frame of all three films was looked at, and eight places showed things
+  that are not for a film: a phone's or a computer's screen lit and readable, a handwritten note, the camera
+  turned away from the bench, a face. They were in the 3 minutes (one of them in the shorter two as well) from
+  2026-12-27 until then, and are out now.
+- **2026-12-20.** The recorder was on a camera that showed nothing all that day, and the one real frame it took
+  was not of the bench: day 10 is not in the films.
+- **Of 2026-12-28,** by hand, after every sampled frame and then every chosen frame had been looked at: a
+  stretch of the morning in which a phone lay beside the panel with its screen lit (it was there to compare
+  compasses), and an hour of the afternoon with printed labels and papers on the bench. Its meal is one frame.
 - **From 12:36 on 2026-12-26 to 09:49 on 2026-12-27.** The recorder had fallen onto a camera that
   showed nothing, and nobody noticed until this film was made. The second clicker and the cutoff switch are
   not on film.

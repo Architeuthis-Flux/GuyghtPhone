@@ -41,6 +41,8 @@ The pages, with their dots down the right as every list of more than a screen ha
               The chip does not lie quite flat behind the panel and its force has a zero of its own: Settings,
               Controls, Level measures that with the thing lying FACE DOWN, where its glass is flat on the table
               (`--level`, below; Kevin, 2026-12-28: "if we place it face down we know the guyghtphone is flat").
+              What is SHOWN is calmed as the compass's is (Kevin, 2026-12-29: "put some smoothing on the
+              level"): B takes what is shown for level, and A holds it.
     Turn      the three rates of turn as bars, each with the most it has reached.
     All       every number, as text.
 
@@ -179,6 +181,16 @@ def calmed(was, new, quick):
         return new
     share = min(1.0, max(0.125, size(tuple(n - w for n, w in zip(new, was))) / quick))
     return tuple(w + share * (n - w) for w, n in zip(was, new))
+
+
+def shown_of(page, held, r, calm):
+    """What a page draws from: on Compass and Level the field and down CALMED (`calm`: the two as last shown, kept
+    here), on the others and while A holds them as they were read (and calm begins afresh)."""
+    if page not in ("Compass", "Level") or held is not None or "down" not in r:
+        calm[:] = [None, None]
+        return r
+    calm[:] = [calmed(calm[0], r["field"], 8.0) if "field" in r else None, calmed(calm[1], r["down"], 0.15)]
+    return dict(r, down=calm[1], **({"field": calm[0]} if "field" in r else {}))
 
 
 def level_of(force, zero=None):
@@ -385,6 +397,14 @@ def check():
         shown = calmed(shown, (20.0 + (1 if k % 2 else -1), 0.0, -40.0), 8.0)
     assert abs(shown[0] - 20.0) < 0.2 and calmed(None, (1.0, 2.0, 3.0), 8.0) == (1.0, 2.0, 3.0)
     assert calmed((20.0, 0.0, -40.0), (0.0, 20.0, -40.0), 8.0) == (0.0, 20.0, -40.0) and calmed((0.0, 0.0, -1.0), (0.0, 0.03, -1.0), 0.15) == (0.0, 0.006, -1.0)
+    # ...and the Level page's bubble likewise (shown_of): a force trembling 0.004 g either way (a quarter of a degree) is
+    # shown within a twentieth of a degree; ten degrees of tilt are shown at once; All, and a page A holds, as read
+    calm, lies = [None, None], lambda x: {"down": (x, 0.0, -1.0), "field": (20.0, 0.0, -40.0)}
+    for k in range(30):
+        shown = shown_of("Level", None, lies(0.004 if k % 2 else -0.004), calm)
+    ten = dict(lies(0.0), down=(math.sin(math.radians(10)), 0.0, -math.cos(math.radians(10))))
+    assert tilt(shown["down"])[1] < 0.05 and abs(tilt(shown_of("Level", None, ten, calm)["down"])[1] - 10) < 1e-6
+    assert shown_of("All", None, lies(0.004), calm) == lies(0.004) and calm == [None, None] and shown_of("Level", lies(0.1), lies(0.1), calm) == lies(0.1)
     # the level, face down: a chip that leans 3 degrees about its y and 2 about its x, and whose force reads 0.02 -0.01 0.015
     # too much. With that zero known (iron.py's, from a turning) the lean comes out, and Hubba's sum with the two
     # (tilt.h: lean x (force - zero)) is one g straight through the panel; face UP likewise (the test of a split)
@@ -428,7 +448,7 @@ def main():
     gc = win.create_gc(foreground=0xFFFFFF, background=0, font=mid, graphics_exposures=False)
     win.map()
     page, held, level, most, seen = 0, None, (0.0, 0.0), [0.0, 0.0, 0.0], None
-    calm = [None, None]  # the Compass page's field and down as last shown (calmed)
+    calm = [None, None]  # the Compass and Level pages' field and down as last shown (calmed: shown_of)
     cloud, looked, set_at = [], 0.0, 0.0  # the Compass page's: (when, what the compass read) of the last CLOUD_S; when a sphere was last looked for in them; when one was kept
     pix = [win.create_pixmap(W, H, screen.root_depth)]
 
@@ -560,7 +580,6 @@ def main():
     def show():
         nonlocal seen, looked, set_at
         r = held if held is not None else now_reads()
-        seen = r
         # The compass sets itself (the docstring's Compass page): what it read in the last CLOUD_S, and once a second
         # a look whether the thing has been turned every way in them (own_field). Then the sphere's middle is kept.
         now = time.monotonic()
@@ -583,11 +602,7 @@ def main():
                         set_at = now
                 except OSError:
                     pass  # (nowhere to keep it: the rose is as it was)
-        if PAGES[page] == "Compass" and held is None and "field" in r and "down" in r:  # what the rose is drawn from, smoothed (calmed)
-            calm[:] = [calmed(calm[0], r["field"], 8.0), calmed(calm[1], r["down"], 0.15)]
-            r = dict(r, field=calm[0], down=calm[1])
-        else:
-            calm[:] = [None, None]  # (another page, or held: afresh)
+        r = seen = shown_of(PAGES[page], held, r, calm)  # (what A holds and B calls level is what is shown)
         draw(r)
         win.copy_area(gc, pix[0], 0, 0, W, H, 0, 0)
 

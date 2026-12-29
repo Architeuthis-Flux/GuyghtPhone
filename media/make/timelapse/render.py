@@ -26,15 +26,23 @@ def source(day, seg):
 
 
 def shape(path, known={}):
+    """What the frames of one clip must share: the size, and the pixel format and COLOUR TAGS. The camera's
+    recordings change their tags from one to the next (smpte170m/bt709/smpte170m, then bt709/unknown/unknown); at
+    such a change ffmpeg builds its filters anew, and the day mark, a single picture read once, is not there for
+    the new ones: the mark was missing from that recording to the end of the clip (1405 of the 3-minute film's
+    5474 frames, found 2026-12-29 when Kevin asked to "make the day things show for every day")."""
     if path not in known:
-        out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", path], capture_output=True, text=True).stdout
-        known[path] = tuple(int(v) for v in re.findall(r"\d+", out)[:2])
+        known[path] = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,pix_fmt,color_range,color_space,color_transfer,color_primaries", "-of", "csv=p=0", path], capture_output=True, text=True).stdout.strip()
     return known[path]
+
+
+CLIPS = os.path.join(WORK, "render-marked")  # (the clips of before 2026-12-29, grouped by size alone, are in work/render: a clip is reused by its name, and those have other frames under the same names)
 
 
 def clip(job):
     n, day, picks = job  # picks: [(path, frame)], all of one shape
-    out = os.path.join(WORK, "render", "%04d-%s.mp4" % (n, day))
+    os.makedirs(CLIPS, exist_ok=True)
+    out = os.path.join(CLIPS, "%04d-%s.mp4" % (n, day))
     if os.path.exists(out):
         return out
     listing = out + ".ffconcat"
