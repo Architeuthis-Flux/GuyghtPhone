@@ -143,6 +143,11 @@ def yesterday():
 
 
 def ten(n=600 * FPS):
+    chosen = os.path.join(WORK, "cuts-10min.json")
+    if os.path.exists(chosen):  # chosen once (2026-12-29 10:21): never again, OUT has grown since and another choice would be other frames under the clips' names
+        picks = [tuple(p) for p in json.load(open(chosen))]
+        print("the 10 minutes as chosen before: %d frames" % len(picks))
+        return master(picks, os.path.join(WORK, "master-10min.mp4"), 10000)
     rows = weights()
     days = sorted({r[0] for r in rows})
     total = {d: sum(float(r[3].sum()) for r in rows if r[0] == d) for d in days}

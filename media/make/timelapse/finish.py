@@ -75,7 +75,7 @@ want = {name: frames for name, frames in want.items() if not sys.argv[1:] or nam
 # (look.py: work/sheets/ten-*.jpg). (first, last, what first and last are in the recordings): as TRIMS, a master made
 # anew fails the assert.
 TEN_OUT = []
-WEB = {"3min": ("960:540", "29"), "1min": ("1280:720", "27"), "30s": ("1280:720", "27"), "10min": ("960:540", "29")}
+WEB = {"3min": ("960:540", "29"), "1min": ("1280:720", "27"), "30s": ("1280:720", "27"), "10min": ("854:480", "32")}  # (the 10 minutes at the 3 minutes' size and rate would be some 150 MB: GitHub takes no file over 100)
 os.makedirs(os.path.join(OUT, "web"), exist_ok=True)
 
 
