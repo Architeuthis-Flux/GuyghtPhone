@@ -13,7 +13,8 @@ What it makes:
     app-NAME.html        every docs/apps/NAME.md, with its picture above the words: its film from media/screens
                          (as video), else its still there, else the older photo media/apps/NAME.jpg (shot_of())
     the wiring pages     copied from Beagle/ as they are (they carry their own look)
-    pictures and films   media/* and docs/pictures/* beside the pages, their folders flattened into the name.
+    pictures and films   those of media/ and docs/pictures/ that are in git (published()), beside the pages, their
+                         folders flattened into the name.
                          A film in a doc is its GIF (which a page on GitHub plays); the web page shows the same
                          film as video where its .mp4 lies beside the GIF (as_video())
 
@@ -178,6 +179,16 @@ def app_order(stems):
     return sorted(stems, key=lambda s: (FIRST.index(s) if s in FIRST else len(FIRST), s))
 
 
+def published(names=None):
+    """The pictures and films that go to the web: those the REPO holds (git's list, staged ones too), never
+    whatever lies in media/. A folder of camera originals dropped there carries where each was taken, and it was
+    one build from being published (2026-12-29); what is to be published is added to git first."""
+    if names is None:
+        names = subprocess.run(["git", "-C", REPO, "ls-files", "-z", "--", "media", "docs/pictures"], capture_output=True, text=True, check=True).stdout.split("\0")
+    return [n for n in names if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm|bin)$", n, re.I) and "-full" not in n and "every-frame" not in n and "1080" not in n
+            and os.path.exists(os.path.join(REPO, n))]  # (bin: the 3D viewer's meshes, media/models/web/NAME.bin, which it looks for under this flat name too)
+
+
 def build(out):
     os.makedirs(out, exist_ok=True)
     made, missing = [], []
@@ -222,12 +233,8 @@ def build(out):
             open(os.path.join(out, name), "w", encoding="utf-8").write(text.replace('href="../archive/', 'href="%s/blob/main/archive/' % GITHUB))
             made.append(name)
     # pictures and films
-    for root in ("media", "docs/pictures"):
-        for folder, _, files in os.walk(os.path.join(REPO, root)):
-            for name in files:
-                if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm|bin)$", name, re.I) and "-full" not in name and "every-frame" not in name and "1080" not in name:  # (bin: the 3D viewer's meshes, media/models/web/NAME.bin, which it looks for under this flat name too)
-                    rel = os.path.relpath(os.path.join(folder, name), REPO)
-                    shutil.copyfile(os.path.join(REPO, rel), os.path.join(out, flat(rel)))
+    for rel in published():
+        shutil.copyfile(os.path.join(REPO, rel), os.path.join(out, flat(rel)))
     viewer = os.path.join(REPO, "media", "models", "viewer.html")  # the case in 3D: a page of its own, as it is
     if os.path.exists(viewer):
         shutil.copyfile(viewer, os.path.join(out, "models-viewer.html"))
@@ -262,6 +269,8 @@ def check():
     assert words("<h1>T</h1><p>One <b>two</b>\nthree.</p>") == "One two three." and words('<p><img src="a.png" alt="x" /></p><p>Then words.</p>') == "Then words." and words("<h1>T</h1>") == ""
     assert shot_of("no-such-app") is None and shot_of("glow") == ("media/screens/light.gif", True)  # (Glow shows the light alone: that film is its picture)
     assert as_video('<figure><img src="../../media/screens/light.gif" alt="Glow on the panel" /></figure>', "docs/apps/glow.md").count("<video") == 1
+    assert published(["media/device.jpg", "media/no-such.jpg", "media/timelapse/x-1080p.mp4", "media/notes.txt"]) == ["media/device.jpg"]
+    assert published() and not [n for n in published() if "GuyghtphoneImages" in n or " copy" in n], "camera originals or stray copies are in git's list"
     print("build_site.py: all of it passed")
 
 

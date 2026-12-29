@@ -1,0 +1,149 @@
+#!/opt/homebrew/bin/python3
+"""The photos and short films of the real device (media/photos, media/filmed), cut from a folder of camera
+originals. The originals stay out of the repo: every one of them carries where it was taken, and the videos carry
+sound. What this writes carries neither: pixels only.
+
+    python3 media/make/real.py [FOLDER]     make them all (FOLDER: the originals, default media/GuyghtphoneImages)
+    python3 media/make/real.py --check      everything in media/photos and media/filmed: no place, no camera data, no sound
+
+A photo: turned upright, its colours brought from the phone's Display P3 to sRGB, what is not for publishing
+blurred, cropped, made 1800 across at most, saved with nothing but its pixels.
+A film: the phone films in HDR (HLG), so macOS's own avconvert makes the plain copy first (ffmpeg here has no zscale
+to do it), then ffmpeg crops, cuts and scales it: NAME.mp4 for the web pages, NAME.gif for a page on GitHub, NAME.png
+its still. EVERY frame of a film is looked at before it goes anywhere (media/make/timelapse/look.py film FILE NAME).
+
+Needs PIL, ffmpeg, and for the films a Mac (avconvert).
+"""
+import io, json, os, shutil, subprocess, sys, tempfile
+from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
+
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PHOTOS_TO, FILMS_TO = os.path.join(REPO, "media", "photos"), os.path.join(REPO, "media", "filmed")
+
+# name: (the original, the part kept as (left, top, right, bottom), the shapes blurred), all as parts of the UPRIGHT
+# picture. What is cropped or blurred away: writing on the bench that names people or gives numbers, a parcel's
+# label, a monitor, the computer board's serial label, and whoever held the camera.
+PHOTOS = {
+    # the finished device, 2026-12-29
+    "front": ("IMG_5462 copy.jpg", (0, 0, 1, 1), [[(0.665, 0.66), (0.78, 0.645), (0.955, 1.0), (0.78, 1.0), (0.72, 0.83), (0.665, 0.83)]]),
+    "front-stand": ("IMG_5524.jpg", (0.27, 0.13, 0.99, 0.93), []),
+    "side-wand": ("IMG_5501.jpg", (0.22, 0.05, 0.80, 0.90), []),
+    "stand": ("IMG_5521.jpg", (0.0, 0.0, 0.86, 0.80), [[(0.71, 0.0), (0.87, 0.0), (0.87, 0.21), (0.71, 0.21)], [(0.59, 0.32), (0.88, 0.32), (0.88, 0.42), (0.59, 0.42)]]),
+    "back": ("IMG_5510.jpg", (0.20, 0.13, 0.735, 0.90), []),
+    "inside-open": ("IMG_5485.jpg", (0.225, 0.19, 0.745, 0.905), [[(0.722, 0.30), (0.75, 0.30), (0.75, 0.62), (0.722, 0.62)], [(0.503, 0.578), (0.537, 0.578), (0.537, 0.618), (0.503, 0.618)]]),
+    # the screen in use, 2026-12-29
+    "apps-list": ("IMG_5430.jpg", (0.20, 0.17, 0.99, 0.80), [[(0.595, 0.592), (0.706, 0.592), (0.832, 0.80), (0.611, 0.80)]]),
+    "diagnostics-magnets": ("IMG_5441.jpg", (0.13, 0.08, 0.99, 0.80), [[(0.550, 0.511), (0.710, 0.503), (0.710, 0.589), (0.613, 0.595), (0.613, 0.634), (0.550, 0.634)]]),
+    "semi": ("IMG_5444.jpg", (0.12, 0.14, 0.99, 0.82), [[(0.555, 0.606), (0.692, 0.596), (0.692, 0.661), (0.599, 0.668), (0.599, 0.706), (0.555, 0.706)]]),
+    "circuit": ("IMG_5457.jpg", (0.08, 0.05, 0.99, 0.78), [[(0.535, 0.507), (0.693, 0.493), (0.693, 0.596), (0.668, 0.78), (0.611, 0.78), (0.535, 0.634)]]),
+    "testolomew": ("IMG_5459.jpg", (0.14, 0.02, 0.99, 0.745), [[(0.565, 0.567), (0.713, 0.548), (0.799, 0.745), (0.636, 0.745), (0.565, 0.669)]]),
+    # the build, 2026-12-25 and 12-26
+    "build-back": ("IMG_5402-1.jpg", (0.06, 0.20, 0.94, 0.86), []),
+    "build-shell": ("IMG_5404-1.jpg", (0.03, 0.15, 0.97, 0.94), []),
+    "build-computer": ("IMG_5411-1.jpg", (0.10, 0.22, 0.93, 0.87), [[(0.55, 0.555), (0.62, 0.555), (0.62, 0.605), (0.55, 0.605)]]),
+    "build-controls": ("IMG_5413-1.jpg", (0.178, 0.17, 0.93, 0.85), []),
+}
+
+# name: (the original, from this second, for so many, the part kept, the still's second within the cut)
+FILMS = {
+    "glow-close": ("IMG_5549.MOV", 2.0, 6.0, (0, 0, 1, 1), 3.0),
+    "glow": ("IMG_5551.MOV", 5.5, 6.0, (0.18, 0, 0.93, 1), 1.5),
+    "sand": ("IMG_5530.MOV", 34.0, 7.0, (0.05, 0, 0.85, 1), 5.0),
+    "sand-tilt": ("IMG_5531.MOV", 0.2, 6.0, (0.12, 0, 1.0, 1), 3.3),
+    "hubba": ("IMG_5529.MOV", 50.0, 7.0, (0.10, 0, 0.90, 1), 6.0),
+    "paint": ("IMG_5529.MOV", 87.0, 7.0, (0.0, 0, 0.92, 1), 5.0),
+    "motion": ("IMG_5553.mov", 0.5, 7.0, (0.08, 0, 0.83, 1), 2.5),
+    "knob": ("IMG_5527.MOV", 2.5, 7.0, (0.0, 0, 0.80, 1), 5.5),
+    "pointing": ("IMG_5536.MOV", 5.0, 7.0, (0, 0.05, 1, 0.80), 3.5),
+}
+LONG, GIF_LONG, FPS, GIF_FPS = 640, 288, 24, 10  # a film's longer side and frames a second, for the web and for GitHub
+
+
+def veiled(im, shapes):
+    """The picture with each shape (a polygon, as parts of the picture) blurred past reading, softly edged."""
+    if not shapes:
+        return im
+    w, h = im.size
+    mask = Image.new("L", im.size, 0)
+    for points in shapes:
+        ImageDraw.Draw(mask).polygon([(x * w, y * h) for x, y in points], fill=255)
+    r = max(w, h) / 90
+    return Image.composite(im.filter(ImageFilter.GaussianBlur(r)), im, mask.filter(ImageFilter.GaussianBlur(r / 3)))
+
+
+def photo(source, box, shapes, out):
+    im = ImageOps.exif_transpose(Image.open(source))
+    icc = im.info.get("icc_profile")
+    im = im.convert("RGB")
+    if icc:  # (an iPhone's is Display P3: read as sRGB the LEDs' colours go dull)
+        im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"), outputMode="RGB")
+    im = veiled(im, shapes)
+    w, h = im.size
+    im = im.crop((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h)))
+    im.thumbnail((1800, 1800), Image.LANCZOS)
+    Image.frombytes("RGB", im.size, im.tobytes()).save(out, quality=86, optimize=True, progressive=True)  # (a new picture of the pixels: nothing else of the original comes along)
+
+
+def run(*words):
+    subprocess.run(words, check=True, capture_output=True)
+
+
+def film(plain, start, length, box, still, out):
+    """plain: the film as avconvert left it (SDR, upright when ffmpeg reads it). out: the path without its ending."""
+    l, t, r, b = box
+    crop = "crop=iw*%.4f:ih*%.4f:iw*%.4f:ih*%.4f" % (r - l, b - t, l, t)
+    fit = lambda long: "scale='if(gte(iw,ih),%d,-2)':'if(gte(iw,ih),-2,%d)':flags=lanczos" % (long, long)
+    run("ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", plain, "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
+        "-vf", "%s,fps=%d,%s" % (crop, FPS, fit(LONG)), "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out + ".mp4")
+    run("ffmpeg", "-v", "error", "-y", "-i", out + ".mp4", "-map_metadata", "-1",
+        "-vf", "fps=%d,%s,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" % (GIF_FPS, fit(GIF_LONG)), out + ".gif")
+    run("ffmpeg", "-v", "error", "-y", "-ss", str(still), "-i", out + ".mp4", "-map_metadata", "-1", "-frames:v", "1", out + ".png")
+
+
+def make(folder):
+    os.makedirs(PHOTOS_TO, exist_ok=True)
+    os.makedirs(FILMS_TO, exist_ok=True)
+    for name, (original, box, shapes) in PHOTOS.items():
+        photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"))
+        print("photo", name)
+    work = tempfile.mkdtemp()
+    try:
+        for name, (original, start, length, box, still) in FILMS.items():
+            plain = os.path.join(work, os.path.splitext(original)[0] + ".mov")
+            if not os.path.exists(plain):
+                run("avconvert", "--preset", "Preset1920x1080", "--source", os.path.join(folder, original), "--output", plain)
+            film(plain, start, length, box, still, os.path.join(FILMS_TO, name))
+            print("film", name)
+    finally:
+        shutil.rmtree(work)
+
+
+def check():
+    """What is to be published carries no place, no camera data and no sound, and is of a size to publish."""
+    seen = 0
+    for folder in (PHOTOS_TO, FILMS_TO):
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if name.startswith("."):
+                continue
+            assert os.path.getsize(path) < 8e6, "%s is %d bytes" % (name, os.path.getsize(path))
+            if name.endswith(".mp4"):
+                said = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path], capture_output=True, text=True, check=True).stdout)
+                assert [s["codec_type"] for s in said["streams"]] == ["video"], "%s: more than a picture" % name
+                tags = dict(said["format"].get("tags", {}), **said["streams"][0].get("tags", {}))
+                assert set(tags) <= {"major_brand", "minor_version", "compatible_brands", "encoder", "language", "handler_name", "vendor_id"}, "%s says %s" % (name, sorted(tags))
+            else:
+                im = Image.open(path)
+                assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
+            seen += 1
+    assert seen == len(PHOTOS) + 3 * len(FILMS), "%d files for %d photos and %d films" % (seen, len(PHOTOS), len(FILMS))
+    w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
+    assert w.size == (90, 90) and veiled(w, []) is w
+    print("real.py: %d files, pixels only" % seen)
+
+
+if __name__ == "__main__":
+    if "--check" in sys.argv:
+        check()
+    else:
+        make(sys.argv[1] if len(sys.argv) > 1 else os.path.join(REPO, "media", "GuyghtphoneImages"))

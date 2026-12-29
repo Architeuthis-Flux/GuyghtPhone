@@ -255,6 +255,14 @@ file is, drawn in 3D, so you can find the ones you want before you open a slicer
 
 *The panel's back beside the open case.*
 
+Four more from the bench, in order. They are larger, with what is in each, in
+[the real one](photos.md#inside-and-the-build).
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| <img src="../media/photos/build-back.jpg" width="200" alt="The back of the panel covered in thin hand-soldered wires, two green adapter boards joined by a rainbow ribbon in the middle and no computer on them"> | <img src="../media/photos/build-computer.jpg" width="200" alt="The same back with a small black computer board with a heat sink plugged in at the middle"> | <img src="../media/photos/build-controls.jpg" width="200" alt="The shell from inside: a green potentiometer at the top edge, a small button on a twisted lead, a small black board where thin wires meet, and a pink flat cable"> | <img src="../media/photos/inside-open.jpg" width="200" alt="The finished device face down with its back off: the computer board, two blue relays, a battery under black tape, and the panel's light showing round the boards"> |
+| 12-25: the back wired, the computer's socket empty | 12-26: the computer on | 12-26: inside the shell | 12-29: finished, the back off |
+
 ## 9. Before you power it
 
 1. Meter from cell + to ground with everything connected: not a short.

@@ -85,9 +85,18 @@ light code is fed a made-up magnet, the device's own desktop is filmed off-scree
 LEDs with the wand drawn in. The gap between the drawn stick's tip and its light is how high it is held; tip on
 the light is a touch. [How the films are made](#how-the-films-on-these-pages-are-made) is at the end.*
 
+![Filmed close enough to count the LEDs: a brass wand's tip moves over the dark panel and a soft patch of coloured light follows under it, trailing and changing colour](../media/filmed/glow-close.gif)
+
+*And the light for real, filmed close on the one device: this one is footage.*
+
 You can watch the sensors work on the device itself: System, Diagnostics, the Magnets page.
 
 ![Diagnostics, its Magnets page: sixteen cells, one a sensor, fill and change colour as the wand passes over them, with the fit's numbers under them](../media/screens/diagnostics.gif)
+
+<img src="../media/photos/diagnostics-magnets.jpg" width="420" alt="The Magnets page on the real panel: two rows of eight cells with coloured bars, and under them 16 of 16 answer, fit 16/16 97 rounds/s, at 55.5 -47.7 13.8 mm, misfit 3%, pixel 105,137 touching. The wand touches the glass at the bottom right">
+
+*The same page photographed on the device: all sixteen sensors answering, the fit at 97 rounds a second, and the
+wand found touching the glass at pixel 105, 137, which is where its tip is in the photo.*
 
 Things that follow from "it is a magnet":
 
@@ -164,9 +173,10 @@ with what was never measured, is in [the hardware guide](build-hardware.md#6-pow
 
 ## How the films on these pages are made
 
-There is exactly one Guyght Phone and no good footage of its screen in use, so the films of the screen in these
-pages are simulations. They are made from the device's own code, which is the
-interesting part: nothing in them is drawn by hand except the stick.
+There is exactly one Guyght Phone, and until 2026-12-29 there was no good footage of its screen in use, so most
+films of the screen in these pages are simulations. (The ones marked *filmed* are footage; they are together in
+[the real one](photos.md).) The simulations are made from the device's own code, which is the interesting part:
+nothing in them is drawn by hand except the stick.
 
 1. **A scene is a few lines of Python:** the wand comes in, goes somewhere, taps, draws, leaves. That becomes a
    path: the tip's place and height sixty times a second, with the little sway of a hand.
@@ -187,7 +197,7 @@ interesting part: nothing in them is drawn by hand except the stick.
 gap between its tip and its light is how high it is held, and tip on the light is a touch.
 
 **What they are not.** They are not photographs, and the LEDs' real brightness, colour and glare are not in
-them. The light's settings are the ones on the one real device, copied on 2026-12-28. The fit runs on a
+them: for those, look at [the filmed ones](photos.md#in-use). The light's settings are the ones on the one real device, copied on 2026-12-28. The fit runs on a
 computer's clock, not the board's, so its timing is only close.
 
 The tools are in [Beagle/sim/](../Beagle/sim/): `scenes.py` (the scenes), `wandsim.cpp`, `desk.sh` and

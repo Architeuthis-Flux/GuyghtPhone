@@ -10,6 +10,13 @@ open a slicer.
 [media/make/render3d.py](../media/make/render3d.py); the colours are the drawing's, not the plastic's.
 [The same as a film](../media/models/together.mp4).*
 
+| | | |
+|:-:|:-:|:-:|
+| <img src="../media/photos/back.jpg" width="250" alt="The back of the real device, held in a hand: black plastic with a round emblem cut through near the top, a slit across the middle where a flap is hinged, and coloured light from inside showing through both"> | <img src="../media/photos/stand.jpg" width="250" alt="The real device from the side and a little behind, propped up by a thick black flap folded out of its back, the brass wand in a slot in its edge"> | <img src="../media/photos/build-shell.jpg" width="250" alt="The printed shell lying empty on a workbench: a black frame with screw bosses round a large opening"> |
+| The printed back on the device, 2026-12-29. | The same back's flap folded out: it is a stand. | The shell before anything was in it, 2026-12-25. |
+
+*Photos of the real plastic, which is black. [More of the real one](photos.md).*
+
 **Want to turn it yourself?** [The case in 3D](../media/models/viewer.html) is a page with every part to drag
 about and pull apart. It needs a web server under it, so it works on the website and not from GitHub's file view.
 
@@ -54,8 +61,10 @@ Three backs have been drawn. All of them go over the same opening.
 
 ![The deep back, turning](../media/models/back.gif)
 
-**Which back is on the device?** The deep back, the two halves of 2026-12-23 (Kevin, 2026-12-28). The three
-files of 2026-12-27 are the next one, with a stand, drawn but not the one fitted.
+**Which back is on the device?** The newest one, with the stand: the photos of 2026-12-29 at the top of this page
+show a back with the emblem near its top and a flap hinged below it that folds out, which is what the three files
+of 2026-12-27 draw. (A day before those photos the deep back, the two halves of 2026-12-23, was the one fitted:
+Kevin, 2026-12-28.)
 
 ## Put together
 
@@ -132,7 +141,7 @@ shell. Two contact sheets have all of them at a glance: [one](../media/models/al
 | <img src="../media/models/thumbs/back-2-3mf.png" width="130" alt=""> | [`back (2).3mf`](../mech/back%20%282%29.3mf) | 130.4 x 61.7 x 13.6 | 12-24 11:05 | The deep back cut in three: the middle, with the emblem. | likely |
 | <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: the stand**, a flap on a hinge barrel, drawn folded out at an angle. | sure (Kevin, 2026-12-28) |
 | <img src="../media/models/thumbs/back-1-1-1-3-3mf.png" width="130" alt=""> | [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) | 151 x 44 x 12.3 | 12-27 18:20 | **Newest back: a strip across the middle**, with two pegs. | guess at its job |
-| <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; it is not the one on the device (that is the deep back) |
+| <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; it is the one on the device in the photos of 2026-12-29 |
 
 ## Printing
 

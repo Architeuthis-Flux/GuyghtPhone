@@ -3,11 +3,14 @@
 **A phone that does none of the necessary parts.**
 
 <p align="center">
-  <img src="media/device.jpg" width="330" alt="The Guyght Phone on a workbench: a black case around an LED panel that shows a list in large pixels: Games, Apps, System, Tools, Settings, Help">
-  &nbsp;&nbsp;
-  <img src="media/screens/home.gif" width="290" alt="The same list, simulated: a wand comes down over it, the word under its tip turns rainbow, and a tap opens a folder">
+  <img src="media/photos/front.jpg" width="720" alt="The Guyght Phone standing on a cluttered workbench: a black case around an LED panel that shows a list in large pixels: Games, Apps, System, Tools, Settings, Help">
 </p>
-<p align="center"><sub>Left: the real one, on the bench it was built on. Right: its screen, simulated (see the note under the films).</sub></p>
+<p align="center">
+  <img src="media/filmed/glow.gif" width="330" alt="Filmed: a hand moves a brass wand over the dark panel, and a streak of coloured light follows its tip and fades behind it">
+  &nbsp;&nbsp;
+  <img src="media/screens/home.gif" width="290" alt="The list, simulated: a wand comes down over it, the word under its tip turns rainbow, and a tap opens a folder">
+</p>
+<p align="center"><sub>Top: the real one, on the bench it was built on. Below left: filmed, the wand's light following its tip. Below right: its list, simulated (see the note under the films).</sub></p>
 
 Some phones are built to do only what a phone needs to. This one does none of that and only the very extra
 things. It makes no calls, sends no messages and knows no directions. It has a falling-sand toy, a circuit
@@ -31,10 +34,18 @@ It was made as a gift for a friend named Guy, and as an excuse to use every nice
 | ![Paint: the wand draws with the rainbow pen, a wave across the canvas and then a loop](media/screens/paint.gif) | ![Sand: sand pours from the wand's tip and piles up](media/screens/sand.gif) | ![3 Body: coloured discs with fading tails swing toward the wand](media/screens/3body.gif) | ![The wand's light alone on a dark screen: a coloured spot follows the tip and leaves sparks](media/screens/light.gif) |
 | **Paint.** A black canvas, and a touch draws. | **Sand.** Pour things and see what they do to each other. | **3 Body.** The wand is one more body, and it pulls. | **The wand's light.** It follows the tip and changes with its height and speed. |
 
-*The films here are simulations, not footage. The device's own tracking and light code is fed a made-up magnet,
+*The four films above are simulations, not footage. The device's own tracking and light code is fed a made-up magnet,
 the device's own desktop is filmed off-screen, and the result is shown as LEDs with the wand drawn in. The gap
 between the drawn stick's tip and its light is how high it is held: tip on the light is a touch.
 [How they are made](docs/how-it-works.md#how-the-films-on-these-pages-are-made). The JPGs are real photos.*
+
+| | | | |
+|:-:|:-:|:-:|:-:|
+| ![Filmed: the wand touches Paint in the Apps list, a canvas opens, and the wand draws a line and a loop in changing colours](media/filmed/paint.gif) | ![Filmed: the device with a Sand picture on it is turned onto its side in the hand and stood up again, and what was poured runs to whichever edge is down](media/filmed/sand-tilt.gif) | ![Filmed: the whole panel filled with a moving pattern, green specks and then coloured spirals, with lines of menu along the bottom](media/filmed/hubba.gif) | ![Filmed from above: the device is turned in the hand and the bearing under the compass rose on its screen changes](media/filmed/motion.gif) |
+| **Paint, filmed.** A touch on its name, and the wand draws. | **Sand, tipped.** It knows which way is down. | **Hubba's patterns.** The whole panel, for its own light. | **The compass.** Turn it and the bearing goes round. |
+
+*These four are camera footage of the one that exists, from 2026-12-29. There are more, and photos of its
+inside and its build: [the real one](docs/photos.md).*
 
 | | Guyght Phone |
 |---|---|
@@ -51,7 +62,7 @@ between the drawn stick's tip and its light is how high it is held: tip on the l
 
 | You | Start here |
 |---|---|
-| **just want to look** | [The tour](docs/tour.md): every app and game, in pictures. Then [the build as a film](docs/timelapse.md). |
+| **just want to look** | [The tour](docs/tour.md): every app and game, in pictures. Then [the real one](docs/photos.md) in photos and short films, and [the build as a film](docs/timelapse.md). |
 | **are holding the phone** | [The user guide](docs/user-guide.md): the controls, your first five minutes, and what to do when it misbehaves. |
 | **were handed one of these panels** | They were given out at Supercon: a 160 x 135, 1.25 mm pitch LED module with 50 MBI5353 driver chips on the back and an FPC-26 connector. [The microcontroller build](docs/rp2350-build.md) lights one with a single RP2350 board and twenty wires. |
 | **want to build the whole handheld** | [The hardware](docs/build-hardware.md), then [the software](docs/build-software.md), with [the case](docs/case.md) to print. Read [what is not known](docs/open-questions.md) before copying anything that carries current. |

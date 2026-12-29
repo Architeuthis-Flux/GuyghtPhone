@@ -3,10 +3,12 @@
 Everything on the Guyght Phone, in pictures. Each has a help page of its own, linked under it: the same words
 the device shows when you press A and B together.
 
-**About the films.** They are simulations, not footage. The device's own tracking and light code is fed a
+**About the films.** Most are simulations, not footage. The device's own tracking and light code is fed a
 made-up magnet, the device's own desktop is filmed off-screen, and the result is shown as LEDs with the wand
 drawn in. The gap between the drawn stick's tip and its light is how high the wand is held: tip on the light is
-a touch. [How they are made](how-it-works.md#how-the-films-on-these-pages-are-made). The photos are real.
+a touch. [How they are made](how-it-works.md#how-the-films-on-these-pages-are-made). The photos are real, and so
+is every film with *Filmed on the device* under it: those came out of a camera, and they are all together in
+[the real one](photos.md).
 
 - [The desktop](#the-desktop): the list, Help, the Dream
 - [Making things](#making-things): Paint, Sand, Circuit, Semi
@@ -19,6 +21,10 @@ a touch. [How they are made](how-it-works.md#how-the-films-on-these-pages-are-ma
 ### guyghtOS
 
 ![The first list: the wand moves down it, the word under its tip turns rainbow, and a tap opens a folder](../media/screens/home.gif)
+
+![Filmed: the wand hovers over the Apps list and the word nearest its tip is coloured; the wand is taken away to the side and the list stays](../media/filmed/pointing.gif)
+
+*Filmed on the device. [More like it](photos.md).*
 
 A list of words under a top line. Games, Apps and System are folders; the other words start something. In an
 app the top line is the way out, and with no app open a tap on it is a small menu with Sleep now, Help and Power
@@ -54,6 +60,10 @@ and what was there is there again.
 
 ![Paint: the wand draws with the rainbow pen, a wave across the canvas and then a loop](../media/screens/paint.gif)
 
+![Filmed: the wand touches Paint in the Apps list, a canvas with a few marks on it opens, and the wand draws a line and a loop in changing colours](../media/filmed/paint.gif)
+
+*Filmed on the device. [More like it](photos.md).*
+
 A black canvas, and a touch draws. The soft brush follows the wand: more colour nearer the glass, thinner when
 you move fast, harder when you hold it upright. There are pens, a spray can, shapes, fill, stamps, mirrors, a
 gallery and a replay. The picture is kept after every stroke.
@@ -64,6 +74,10 @@ gallery and a replay. The picture is kept after every stroke.
 ### Sand
 
 ![Sand: the wand picks a material from the left edge and pours it; it falls and piles up](../media/screens/sand.gif)
+
+![Filmed: the device with a Sand picture on it is turned onto its side in the hand and stood up again, and the blue and the orange run to whichever edge is down](../media/filmed/sand-tilt.gif)
+
+*Filmed on the device. [More like it](photos.md).*
 
 A falling-sand toy. Down the left edge are things to pour (sand, water, oil, lava, acid, gunpowder, fire, ice,
 a plant, and a second page of stranger ones); down the right are machines: wire, battery, igniter, belts, a fan,
@@ -76,6 +90,10 @@ a pump. Pour things and see what they do to each other. Nothing is kept.
 
 ![Circuit: a small circuit on the panel, its wires coloured by voltage, yellow dots moving along them, a scope trace underneath](../media/screens/circuit.gif)
 
+<img src="../media/photos/circuit.jpg" width="372" alt="Circuit on the real panel: a drawn circuit with its wires green, a scope trace along the bottom, and an arc of rainbow light across it ending at the wand's tip">
+
+*A photo of the real one.*
+
 A circuit simulator: draw parts and wires and watch them run. Wires take their voltage's colour, yellow dots
 are the current, and scopes along the bottom draw a part's voltage and current. It is written after Paul
 Falstad's circuit simulator and reads and writes its files; the menu has a shelf of examples.
@@ -86,6 +104,10 @@ Falstad's circuit simulator and reads and writes its files; the menu has a shelf
 ### Semi
 
 ![Semi: a grid of coloured materials on the panel with fields and charge moving through it](../media/screens/semi.gif)
+
+<img src="../media/photos/semi.jpg" width="372" alt="Semi on the real panel: a blue region and a red region filled with short white field marks, three green readings, and the wand touching near the bottom">
+
+*A photo of the real one.*
 
 A semiconductor and electrodynamics simulator, after Brandon Li's SemiSim. The world is a grid of cells, each a
 material you paint: metal, P and N silicon, dielectric, a voltage source. Then you watch fields, charge and
@@ -177,6 +199,10 @@ The three bars in the top right corner are its settings: how many bodies, what t
 
 ![The wand's light alone on a dark screen: a coloured spot follows the tip, leaves sparks, and turns white at a touch](../media/screens/light.gif)
 
+![Filmed close enough to count the LEDs: a brass wand's tip moves over the dark panel and a soft patch of coloured light follows under it, trailing and changing colour](../media/filmed/glow-close.gif)
+
+*Filmed on the device. [More like it](photos.md).*
+
 A black screen with nothing on it but the wand's own light, to play the wand over. What there is to touch
 hides: bring the pointer into a corner and a mark shows. The left corners are the way out, the right corners
 open the light's settings.
@@ -200,6 +226,10 @@ a slider that you slide along, not point at.
 ### Diagnostics
 
 ![Diagnostics, its Magnets page: sixteen cells, one a sensor, fill and change colour as the wand passes over them, with the fit's numbers under them](../media/screens/diagnostics.gif)
+
+<img src="../media/photos/diagnostics-magnets.jpg" width="372" alt="The Magnets page on the real panel: two rows of eight cells, and under them 16 of 16 answer, fit 16/16 97 rounds/s, and the place the wand was found, with the wand touching the glass">
+
+*A photo of the real one.*
 
 What the board knows about itself, live, on five pages: Sys, Panel, Magnets, Ctrl and About. Magnets shows the
 sixteen sensors behind the glass and where they find the wand. Ctrl shows every control as it reads now, the
@@ -242,6 +272,10 @@ leaves the page, so it is safe to mash.
 
 <img src="../media/screens/motion.png" width="372" alt="Motion: a compass rose with a bearing under it">
 
+![Filmed from above: the device is held flat and turned in the hand; a compass rose is on its screen and the bearing under it changes, 047 NE, 359 N, 100 E and back](../media/filmed/motion.gif)
+
+*Filmed on the device. [More like it](photos.md).*
+
 Everything the motion sensor says: a compass, a level, the rates of turn, and all the numbers. The compass says
 MAGNET NEAR when the wand swamps the earth's field, which it will.
 
@@ -274,6 +308,10 @@ in the bottom right corner.
 
 *A real photo: one of Hubba's patterns on the panel, before there was a case.*
 
+![Filmed: the whole panel filled edge to edge with a moving pattern, first green specks, then noise, then coloured spirals, with four lines of menu along the bottom](../media/filmed/hubba.gif)
+
+*Filmed on the device, in its case: three of the patterns, Hubba's menu in the rows along the bottom.*
+
 Hubba is the program that drives the LEDs. This hands it the whole panel for its own light patterns, and the
 desktop steps aside until you call it back. They can be brighter than the desktop, so mind the battery.
 
@@ -281,6 +319,10 @@ desktop steps aside until you call it back. They can be brighter than the deskto
 [Its page](apps/hubba.md)
 
 ### Testolomew
+
+<img src="../media/photos/testolomew.jpg" width="372" alt="Testolomew on the real panel: lines of numbers, the words row 8, a small drawing of a tray in perspective with a line coming down to it, and a hand holding the wand over the screen">
+
+*A photo of the real one.*
 
 The screens of the Testolomew firmware, which is made for a probe held over a breadboard. Here the whole
 picture stands for the breadboard and its probe goes where the wand is. Its screens were laid out for a larger
