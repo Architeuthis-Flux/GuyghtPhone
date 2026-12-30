@@ -308,9 +308,9 @@ in the bottom right corner.
 
 *A real photo: one of Hubba's patterns on the panel, before there was a case.*
 
-![Filmed: the whole panel filled edge to edge with a moving pattern, first green specks, then noise, then coloured spirals, with four lines of menu along the bottom](../media/filmed/hubba.gif)
+![Filmed: the whole panel filled edge to edge with patches of colour that push into one another, and four lines of menu along the bottom with RPS turf war in them](../media/filmed/hubba.gif)
 
-*Filmed on the device, in its case: three of the patterns, Hubba's menu in the rows along the bottom.*
+*Filmed on the device, in its case: the pattern its menu calls RPS turf war. The menu is the rows along the bottom.*
 
 Hubba is the program that drives the LEDs. This hands it the whole panel for its own light patterns, and the
 desktop steps aside until you call it back. They can be brighter than the desktop, so mind the battery.

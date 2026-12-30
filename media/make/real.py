@@ -41,6 +41,9 @@ PHOTOS = {
     "build-shell": ("IMG_5404-1.jpg", (0.03, 0.15, 0.97, 0.94), []),
     "build-computer": ("IMG_5411-1.jpg", (0.10, 0.22, 0.93, 0.87), [[(0.545, 0.550), (0.625, 0.550), (0.625, 0.625), (0.545, 0.625)], [(0.829, 0.445), (0.875, 0.445), (0.875, 0.595), (0.829, 0.595)]]),
     "build-controls": ("IMG_5413-1.jpg", (0.178, 0.17, 0.93, 0.85), []),
+    # two cut 4 wide to 3 high, the shape the landing page's cards show a picture in
+    "controls": ("IMG_5524.jpg", (0.18, 0.385, 0.9445, 0.815), [[(0.815, 0.755), (0.96, 0.755), (0.96, 0.87), (0.815, 0.87)]]),
+    "relays": ("IMG_5406-2.jpg", (0.40, 0.17, 0.74, 0.3613), []),
 }
 
 # name: (the original, from this second, for so many, the part kept, the still's second within the cut)
@@ -49,11 +52,15 @@ FILMS = {
     "glow": ("IMG_5551.MOV", 5.5, 6.0, (0.18, 0, 0.93, 1), 1.5),
     "sand": ("IMG_5530.MOV", 34.0, 7.0, (0.05, 0, 0.85, 1), 5.0),
     "sand-tilt": ("IMG_5531.MOV", 0.2, 6.0, (0.12, 0, 1.0, 1), 3.3),
-    "hubba": ("IMG_5529.MOV", 50.0, 7.0, (0.10, 0, 0.90, 1), 6.0),
+    "hubba": ("IMG_5529.MOV", 79.55, 5.0, (0.19, 0, 0.81, 1), 3.6),  # (the pattern the panel itself names in its menu: RPS turf war)
     "paint": ("IMG_5529.MOV", 87.0, 7.0, (0.0, 0, 0.92, 1), 5.0),
     "motion": ("IMG_5553.mov", 0.5, 7.0, (0.08, 0, 0.83, 1), 2.5),
     "knob": ("IMG_5527.MOV", 2.5, 7.0, (0.0, 0, 0.80, 1), 5.5),
     "pointing": ("IMG_5536.MOV", 5.0, 7.0, (0, 0.05, 1, 0.80), 3.5),
+}
+# name: (the original film, the second, the part kept, [what is blurred]): one frame of a film as a photo, at the film's own size
+STILLS = {
+    "hubba": ("IMG_5529.MOV", 83.15, (0.19, 0, 0.81, 1), [[(0.742, 0.61), (0.83, 0.61), (0.83, 0.82), (0.742, 0.82)]]),
 }
 LONG, GIF_LONG, FPS, GIF_FPS = 640, 288, 24, 10  # a film's longer side and frames a second, for the web and for GitHub
 
@@ -99,6 +106,15 @@ def film(plain, start, length, box, still, out):
     run("ffmpeg", "-v", "error", "-y", "-ss", str(still), "-i", out + ".mp4", "-map_metadata", "-1", "-frames:v", "1", out + ".png")
 
 
+def still_of(plain, second, box, shapes, out):
+    frame = out + ".frame.png"
+    run("ffmpeg", "-v", "error", "-y", "-ss", str(second), "-i", plain, "-map_metadata", "-1", "-frames:v", "1", frame)
+    try:
+        photo(frame, box, shapes, out)
+    finally:
+        os.remove(frame)
+
+
 def make(folder):
     os.makedirs(PHOTOS_TO, exist_ok=True)
     os.makedirs(FILMS_TO, exist_ok=True)
@@ -113,6 +129,12 @@ def make(folder):
                 run("avconvert", "--preset", "Preset1920x1080", "--source", os.path.join(folder, original), "--output", plain)
             film(plain, start, length, box, still, os.path.join(FILMS_TO, name))
             print("film", name)
+        for name, (original, second, box, shapes) in STILLS.items():
+            plain = os.path.join(work, os.path.splitext(original)[0] + ".mov")
+            if not os.path.exists(plain):
+                run("avconvert", "--preset", "Preset1920x1080", "--source", os.path.join(folder, original), "--output", plain)
+            still_of(plain, second, box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"))
+            print("still", name)
     finally:
         shutil.rmtree(work)
 
@@ -135,7 +157,7 @@ def check():
                 im = Image.open(path)
                 assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
             seen += 1
-    assert seen == len(PHOTOS) + 3 * len(FILMS), "%d files for %d photos and %d films" % (seen, len(PHOTOS), len(FILMS))
+    assert seen == len(PHOTOS) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d stills and %d films" % (seen, len(PHOTOS), len(STILLS), len(FILMS))
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
     assert w.size == (90, 90) and veiled(w, []) is w
     print("real.py: %d files, pixels only" % seen)

@@ -41,7 +41,7 @@ between the drawn stick's tip and its light is how high it is held: tip on the l
 
 | | | | |
 |:-:|:-:|:-:|:-:|
-| ![Filmed: the wand touches Paint in the Apps list, a canvas opens, and the wand draws a line and a loop in changing colours](media/filmed/paint.gif) | ![Filmed: the device with a Sand picture on it is turned onto its side in the hand and stood up again, and what was poured runs to whichever edge is down](media/filmed/sand-tilt.gif) | ![Filmed: the whole panel filled with a moving pattern, green specks and then coloured spirals, with lines of menu along the bottom](media/filmed/hubba.gif) | ![Filmed from above: the device is turned in the hand and the bearing under the compass rose on its screen changes](media/filmed/motion.gif) |
+| ![Filmed: the wand touches Paint in the Apps list, a canvas opens, and the wand draws a line and a loop in changing colours](media/filmed/paint.gif) | ![Filmed: the device with a Sand picture on it is turned onto its side in the hand and stood up again, and what was poured runs to whichever edge is down](media/filmed/sand-tilt.gif) | ![Filmed: the whole panel filled with patches of colour that push into one another, with lines of menu along the bottom](media/filmed/hubba.gif) | ![Filmed from above: the device is turned in the hand and the bearing under the compass rose on its screen changes](media/filmed/motion.gif) |
 | **Paint, filmed.** A touch on its name, and the wand draws. | **Sand, tipped.** It knows which way is down. | **Hubba's patterns.** The whole panel, for its own light. | **The compass.** Turn it and the bearing goes round. |
 
 *These four are camera footage of the one that exists, from 2026-12-29. There are more, and photos of its

@@ -125,9 +125,10 @@ def as_video(body, source):
 def shot_of(stem):
     """An app's picture -> (where it is in the repo, whether it is one of the simulations), or None with none. Its film
     first (the GIF in media/screens: as_video() makes video of it), then its still there, then the photo of before the
-    films (media/apps/NAME.jpg)."""
+    films (media/apps/NAME.jpg), then what the camera took of the real one (media/filmed/NAME.gif, media/photos/NAME.jpg)."""
     name = FILM.get(stem, stem)
-    for path, simulated in (("media/screens/%s.gif" % name, True), ("media/screens/%s.png" % name, True), ("media/apps/%s.jpg" % stem, False)):
+    for path, simulated in (("media/screens/%s.gif" % name, True), ("media/screens/%s.png" % name, True), ("media/apps/%s.jpg" % stem, False),
+                            ("media/filmed/%s.gif" % stem, False), ("media/photos/%s.jpg" % stem, False)):
         if os.path.exists(os.path.join(REPO, path)):
             return path, simulated
     return None
@@ -213,7 +214,7 @@ def build(out):
         if shot:  # (written as the doc's own folder would link it, so that as_video() and relink() treat it as any doc's picture)
             figure = '<figure class="gp-shot"><img src="../../%s" alt="%s on the panel" />%s</figure>' % (shot[0], html.escape(title), "<figcaption>%s</figcaption>" % SIMULATED if shot[1] else "")
             body = body.replace("</h1>", "</h1>\n" + figure, 1)
-            small = shot[0][:-4] + ".png" if shot[1] else shot[0]  # (a film's still lies beside it)
+            small = shot[0][:-4] + ".png" if shot[0].endswith(".gif") else shot[0]  # (a film's still lies beside it)
             thumb = '<img src="%s" alt="" loading="lazy">' % flat(small) if os.path.exists(os.path.join(REPO, small)) else ""
         body = relink(as_video(body, source), source)
         before, after = stems[n - 1], stems[(n + 1) % len(stems)]
@@ -260,6 +261,7 @@ def check():
     assert link("../media/models/viewer.html", "docs/case.md") == "models-viewer.html" and flat("media/models/web/shell.bin") == "models-web-shell.bin"
     assert link("../LICENSE", "docs/open-questions.md") == GITHUB + "/blob/main/LICENSE"  # (a file with no ending is still a file)
     assert link("https://jumperless.org", "docs/x.md") == "https://jumperless.org" and link("#power", "docs/x.md") == "#power"
+    assert shot_of("hubba") == ("media/filmed/hubba.gif", False) and shot_of("testolomew") == ("media/photos/testolomew.jpg", False) and shot_of("paint") == ("media/screens/paint.gif", True) and shot_of("calibrate") is None
     assert flat("media/timelapse/guyghtphone-60s.mp4") == "timelapse-guyghtphone-60s.mp4" and flat("docs/pictures/menu.png") == "pictures-menu.png"
     assert relink('<a href="roadmap.md">x</a><img src="pictures/a.png">', "docs/README.md") == '<a href="roadmap.html">x</a><img src="pictures-a.png">'
     gone = []

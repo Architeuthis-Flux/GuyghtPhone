@@ -251,7 +251,7 @@ The printed parts are in [mech/](../mech/) as 3MF. They are the files as they ca
 their working names; nothing there is a finished, documented assembly yet. [The case](case.md) shows what each
 file is, drawn in 3D, so you can find the ones you want before you open a slicer.
 
-<img src="../media/back-and-case.jpg" width="360" alt="The panel's back beside the open case, a black trackball in the case's corner">
+<img src="../media/back-and-case.jpg" width="360" alt="The panel's back with its wiring, and below it the empty case lying over the clutter of the bench">
 
 *The panel's back beside the open case.*
 

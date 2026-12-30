@@ -23,6 +23,10 @@ are silent and six or seven seconds long.
 | <img src="../media/photos/stand.jpg" width="330" alt="The device from the side and a little behind, propped up by a thick black flap folded out of its back; the brass wand lies in a slot in the edge with a ribbed black wheel under it"> | <img src="../media/photos/back.jpg" width="330" alt="The back of the device, held in a hand: black plastic with a round emblem cut through near the top, a slit across the middle where a flap is hinged, and red and blue light from the LEDs' boards showing through both"> |
 | From behind, on its stand. Under the wand's slot is a ribbed wheel. | The back: the emblem cut through it, the stand folded flat, and light from inside. |
 
+<img src="../media/photos/controls.jpg" width="560" alt="The left edge of the device, close: the brass wand standing in its slot, under it a black ribbed wheel, then something small and round lit pink, then two black star-shaped posts, with the lit list on the panel beside them">
+
+*The left edge, close. From the top: the wand in its holder, a ribbed wheel, something round lit pink, two star-shaped posts.*
+
 Going by its width in these, the back is the one with the stand: the three files of 2026-12-27 in [the case](case.md#the-back).
 
 ## In use
@@ -35,8 +39,8 @@ Going by its width in these, the back is the one with the stand: the three files
 | **Pointing.** Over the Apps list, the word under the tip takes colour. Then the wand is put away. | **Paint.** A touch on Paint in the list, and then the wand draws. |
 | ![Filmed: Sand on the panel, two thin columns falling into a pool at the bottom; a hand holds the wand over the picture and a name appears by the right edge, igniter and then gate](../media/filmed/sand.gif) | ![Filmed: the device with a Sand picture on it is turned onto its side in the hand and stood up again, and the blue and the orange run to whichever edge is down](../media/filmed/sand-tilt.gif) |
 | **Sand.** The wand over a picture in progress. The words that come up at the right (igniter, gate) name what is under it. | **Sand, tipped.** Turned onto its side and stood up again: what was poured runs to whichever edge is down. |
-| ![Filmed: the whole panel filled edge to edge with a moving pattern, first green specks, then noise, then coloured spirals, with four lines of menu along the bottom](../media/filmed/hubba.gif) | ![Filmed from above: the device is held flat and turned in the hand; a compass rose is on its screen and the bearing under it changes, 047 NE, 359 N, 100 E and back](../media/filmed/motion.gif) |
-| **Hubba.** The panel handed to Hubba for its own patterns, its menu in the rows along the bottom. | **Motion.** The compass, with the device turned in the hand: the bearing under the rose goes round with it. |
+| ![Filmed: the whole panel filled edge to edge with patches of colour that push into one another, and four lines of menu along the bottom with RPS turf war in them](../media/filmed/hubba.gif) | ![Filmed from above: the device is held flat and turned in the hand; a compass rose is on its screen and the bearing under it changes, 047 NE, 359 N, 100 E and back](../media/filmed/motion.gif) |
+| **Hubba.** One of Hubba's own patterns over the whole panel: RPS turf war, by its menu in the rows along the bottom. | **Motion.** The compass, with the device turned in the hand: the bearing under the rose goes round with it. |
 | ![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif) | |
 | **The knob.** A hand at the top edge, and the picture goes from dim to bright. | |
 
@@ -79,6 +83,10 @@ the glass at pixel 105, 137, which is where its tip is. [How the fit works](how-
 
 *2026-12-29: finished, with the back off. The computer, the two relays under their resistors, the battery under
 its tape, and the panel's light coming up round all of it.*
+
+<img src="../media/photos/relays.jpg" width="560" alt="Two blue relays side by side among thin hand-soldered wires on the back of the panel, a small board with a three-digit display and a white USB plug beside them">
+
+*2026-12-25: the two blue relays on the panel's back, four days before the picture above.*
 
 The wiring in words and tables is in [the hardware guide](build-hardware.md). The whole build as a film is
 [here](timelapse.md).
