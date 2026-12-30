@@ -18,8 +18,11 @@ here=$(cd "$(dirname "$0")" && pwd)
 export HUBBA_MODEL=1 HUBBA_REBOOT=true HUBBA_POWEROFF=true # the model; Settings' Reboot and Power off do nothing here
 # THE PC'S OWN POWER KEY STAYS THE PC'S. On the board Hubba keeps logind from acting on the case's button while the
 # desktop lives (desk.h: key_tick, `systemd-inhibit --what=handle-power-key`); here that would take the power key from
-# whoever's computer this is, for as long as the window is open. The check's stand-in does nothing instead.
-export HUBBA_KEYHOLD='exec sleep infinity'
+# whoever's computer this is, for as long as the window is open. The check's stand-in does nothing instead: it only
+# waits for Hubba to go, which it knows by its own parent being another program than the one that started it (the
+# fourth word of /proc/PID/stat). Hubba starts it in a process group of its own, which the `kill 0` at the end of
+# this script does not reach: a plain `sleep infinity` here was left running after every start, 2026-12-30.
+export HUBBA_KEYHOLD='while read -r a b c parent rest < /proc/$$/stat && [ "$parent" = "$PPID" ]; do sleep 2; done'
 export HUBBA_RUN="${XDG_RUNTIME_DIR:-/tmp}/hubba" DESK_DISPLAY=:7
 export VIEW_DISPLAY="${DISPLAY:-:0}" # the PC's own screen (the desktop itself is on the hidden one)
 mkdir -p "$HUBBA_RUN" "$HOME/hubba-data" || exit 1

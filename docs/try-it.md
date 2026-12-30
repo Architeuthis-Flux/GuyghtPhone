@@ -45,11 +45,11 @@ docker run --rm -p 127.0.0.1:6080:6080 guyghtos
 Then open <http://localhost:6080>. The first line downloads the two repos and compiles them inside a container,
 which took a minute or two on my Mac. The second starts it, and Ctrl-C stops it.
 
-The mouse in the browser tab is the wand. The browser keeps some keys for itself, F1 and F3 among them, so click
-the buttons in the small window for those.
+The mouse in the browser tab is the wand. If your browser keeps a key for itself (F1 or F3, say), click that
+button in the small window.
 
 Nothing is installed on your computer but the Docker image, which is about 230 MB. `docker rmi guyghtos` removes
-it. The page at port 6080 has no password, and `127.0.0.1` in the second line keeps it to your own computer.
+it. Docker keeps what the first line downloaded, so to get a newer version later, add `--no-cache` to that line. The page at port 6080 has no password, and `127.0.0.1` in the second line keeps it to your own computer.
 
 ## Ready built, on Linux
 

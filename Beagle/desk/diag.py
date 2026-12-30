@@ -276,8 +276,8 @@ def let_go():  # the app is left: nothing is held any more
 def knob(raws, says):
     """The Ctrl page's two rows for the brightness knob (Kevin, 2026-12-28: "make sure to show the brightness knob in
     diagnostics"): the pin's readings (several, their mean, as the cells': one alone wanders) and Hubba's `level`
-    file ("<level> knob" or "<level> setting": the screen's white as it is, and which of the two had the last say,
-    ../desk.h) -> a bar of the knob's travel with the reading at its end, and a line of what came of it.
+    file ("<level> knob" or "<level> setting": the screen's white as it is, and whose it is: the knob's wherever one
+    is found, ../desk.h) -> a bar of the knob's travel with the reading at its end, and a line of what came of it.
     Turn the knob: the bar follows, and the line says "by the knob" once Hubba has taken the turn."""
     try:
         at = sum(int(r) for r in raws) / len(raws)

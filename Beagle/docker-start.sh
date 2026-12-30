@@ -9,4 +9,10 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do xdpyinfo -display :0 > /dev/null 2>&1 && break
 x11vnc -display :0 -forever -shared -nopw -quiet -localhost -rfbport 5900 > /tmp/vnc.log 2>&1 &
 websockify --web /usr/share/novnc 6080 localhost:5900 > /tmp/web.log 2>&1 &
 echo "guyghtOS is starting. Open http://localhost:6080 in a browser. Ctrl-C here stops it."
-DISPLAY=:0 exec "$here/tablet.sh"
+# tablet.sh in the background, and this shell waiting for it: `docker run`'s Ctrl-C and `docker stop` are a signal to
+# this shell alone (it is the container's first program), and a shell that waits on a foreground command hears a
+# signal only when that command has ended, which tablet.sh never does by itself here. Told to stop, this ends, and
+# the container with it and everything in it.
+DISPLAY=:0 "$here/tablet.sh" &
+trap 'trap - INT TERM; kill 0; exit 0' INT TERM
+wait $!
