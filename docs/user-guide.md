@@ -81,9 +81,9 @@ Push it and it pops out of the top edge of the case so you can turn it, then pus
 and hides. It covers the whole range of the Brightness setting (4 % to 800 %), and whichever of the knob and the
 setting was moved last has the say.
 
-![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif)
+![Filmed: a finger pushes at the top edge and a small metal knob pops up out of it; turned, the list on the panel dims and brightens again; pushed once more, the knob sits flush with the edge](../media/filmed/knob-close.gif)
 
-*Filmed on the device: a hand at the knob, on the top edge, and the picture goes from dim to bright.*
+*Filmed on the device: pushed, the knob pops up out of the top edge; turned, the picture dims and comes back; pushed again, it's flush.*
 
 ## The wand
 

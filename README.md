@@ -31,6 +31,9 @@ or tested, and each page says which.
   teaser for how [Jumperless](https://jumperless.org) V6 will track its probe.
 - **The brightness knob** is a click-in, click-out potentiometer. Push it and it pops out of the top edge so you
   can turn it, then push it again and it clicks back in and hides.
+
+  <img src="media/filmed/knob-close.gif" width="330" alt="Filmed: a finger pushes at the top edge and a small metal knob pops up out of it; turned, the list on the panel dims and brightens again; pushed once more, the knob sits flush with the edge">
+
 - **The other controls** are a clicky drum encoder, a trackball, and two chunky buttons from the radio of a 1993
   Jeep Grand Cherokee.
 - **The haptics** are two relays that are only there to click. Each one also flashes an LED nood when it does.

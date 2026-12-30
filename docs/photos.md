@@ -2,7 +2,7 @@
 
 Most pictures of the screen in these guides are simulations. Everything on this page is real. These are photos
 and films of the one Guyght Phone that exists. Most were taken with a phone on the bench I built it on, and the
-ones on a white table I took with a proper camera on 2026-12-30. The films are silent and six or seven seconds
+ones on a white table I took with a proper camera on 2026-12-30. The films are silent and a few seconds
 long.
 
 - [On a white table](#on-a-white-table)
@@ -62,13 +62,13 @@ Going by its width in these, the back is the one with the stand, which is the th
 | **Sand.** The wand over a picture in progress. The words that come up at the right (igniter, gate) name what is under it. | **Sand, tipped.** Turned onto its side and stood up again: what was poured runs to whichever edge is down. |
 | ![Filmed: the whole panel filled edge to edge with patches of colour that push into one another, and four lines of menu along the bottom with RPS turf war in them](../media/filmed/hubba.gif) | ![Filmed from above: the device is held flat and turned in the hand; a compass rose is on its screen and the bearing under it changes, 047 NE, 359 N, 100 E and back](../media/filmed/motion.gif) |
 | **Hubba.** One of Hubba's own patterns over the whole panel: RPS turf war, by its menu in the rows along the bottom. | **Motion.** The compass, with the device turned in the hand: the bearing under the rose goes round with it. |
-| ![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif) | |
-| **The knob.** A hand at the top edge, and the picture goes from dim to bright. | |
+| ![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif) | ![Filmed: a finger pushes at the top edge and a small metal knob pops up out of it; turned, the list on the panel dims and brightens again; pushed once more, the knob sits flush with the edge](../media/filmed/knob-close.gif) |
+| **The knob.** A hand at the top edge, and the picture goes from dim to bright. | **The knob, close.** Pushed, it pops up out of the top edge. Turned, the picture dims and comes back. Pushed again, it's flush. |
 
 In some frames the panel looks washed out or striped. That comes from the camera, which doesn't see LEDs the
 way an eye does.
 
-The knob in the last film is the brightness knob, a potentiometer that you push in and push out. Push it and it
+The knob in the last two films is the brightness knob, a potentiometer that you push in and push out. Push it and it
 pops out of the case so you can turn it, then push it again and it goes back in and hides.
 
 ## On the screen

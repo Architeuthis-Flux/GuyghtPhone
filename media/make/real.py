@@ -80,6 +80,11 @@ FILMS = {
     "knob": ("IMG_5527.MOV", 2.5, 7.0, (0.0, 0, 0.80, 1), 5.5),
     "pointing": ("IMG_5536.MOV", 5.0, 7.0, (0, 0.05, 1, 0.80), 3.5),
 }
+# name: (the clip under the originals' folder, the stretches kept [(from, to) in seconds], the part of the picture kept,
+# the still's second in the film as made): from the studio video of 2026-12-30, whose clips are upright and plain already
+STUDIO_FILMS = {
+    "knob-close": ("1230-video/all/02-home-knob.mp4", [(0.4, 3.4), (9.45, 11.5), (14.5, 20.2)], (0.24, 0.0, 0.93, 0.62), 2.7),  # pushed and out; turned down; turned up, pushed and in
+}
 # name: (the original film, the second, the part kept, [what is blurred]): one frame of a film as a photo, at the film's own size
 STILLS = {
     "hubba": ("IMG_5529.MOV", 83.15, (0.19, 0, 0.81, 1), [[(0.742, 0.61), (0.83, 0.61), (0.83, 0.82), (0.742, 0.82)]]),
@@ -141,13 +146,16 @@ def run(*words):
     subprocess.run(words, check=True, capture_output=True)
 
 
-def film(plain, start, length, box, still, out):
-    """plain: the film as avconvert left it (SDR, upright when ffmpeg reads it). out: the path without its ending."""
+def film(plain, start, length, box, still, out, parts=None):
+    """plain: the film as avconvert left it (SDR, upright when ffmpeg reads it). out: the path without its ending.
+    parts: the stretches of it kept, one after another [(from, to)], in place of start and length."""
     l, t, r, b = box
+    cut = ["-ss", str(start), "-t", str(length)] if parts is None else []
+    pick = "" if parts is None else "select='%s',setpts=N/FRAME_RATE/TB," % "+".join("between(t,%g,%g)" % part for part in parts)
     crop = "crop=iw*%.4f:ih*%.4f:iw*%.4f:ih*%.4f" % (r - l, b - t, l, t)
     fit = lambda long: "scale='if(gte(iw,ih),%d,-2)':'if(gte(iw,ih),-2,%d)':flags=lanczos" % (long, long)
-    run("ffmpeg", "-v", "error", "-y", "-ss", str(start), "-t", str(length), "-i", plain, "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
-        "-vf", "%s,fps=%d,%s" % (crop, FPS, fit(LONG)), "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out + ".mp4")
+    run("ffmpeg", "-v", "error", "-y", *cut, "-i", plain, "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
+        "-vf", "%s%s,fps=%d,%s" % (pick, crop, FPS, fit(LONG)), "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out + ".mp4")
     run("ffmpeg", "-v", "error", "-y", "-i", out + ".mp4", "-map_metadata", "-1",
         "-vf", "fps=%d,%s,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" % (GIF_FPS, fit(GIF_LONG)), out + ".gif")
     run("ffmpeg", "-v", "error", "-y", "-ss", str(still), "-i", out + ".mp4", "-map_metadata", "-1", "-frames:v", "1", out + ".png")
@@ -181,6 +189,9 @@ def make(folder):
                 run("avconvert", "--preset", "Preset1920x1080", "--source", os.path.join(folder, original), "--output", plain)
             film(plain, start, length, box, still, os.path.join(FILMS_TO, name))
             print("film", name)
+        for name, (original, parts, box, still) in STUDIO_FILMS.items():
+            film(os.path.join(folder, original), 0, 0, box, still, os.path.join(FILMS_TO, name), parts)
+            print("studio film", name)
         for name, (original, second, box, shapes) in STILLS.items():
             plain = os.path.join(work, os.path.splitext(original)[0] + ".mov")
             if not os.path.exists(plain):
@@ -213,7 +224,7 @@ def check():
                 else:
                     assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
             seen += 1
-    assert seen == len(PHOTOS) + len(STUDIO) + len(STILLS) + 3 * len(FILMS) + 2, "%d files for %d photos, %d of the studio's, %d stills, %d films and hero.py's two" % (seen, len(PHOTOS), len(STUDIO), len(STILLS), len(FILMS))  # (hero-wide and hero-tall are hero.py's, made from studio-front)
+    assert seen == len(PHOTOS) + len(STUDIO) + len(STILLS) + 3 * len(FILMS) + 3 * len(STUDIO_FILMS) + 2, "%d files for %d photos, %d of the studio's, %d stills, %d films and hero.py's two" % (seen, len(PHOTOS), len(STUDIO), len(STILLS), len(FILMS))  # (hero-wide and hero-tall are hero.py's, made from studio-front)
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
     assert w.size == (90, 90) and veiled(w, []) is w
     a = pointed(Image.new("RGB", (220, 220), "red"), [((0.1, 0.5), (0.9, 0.5))])

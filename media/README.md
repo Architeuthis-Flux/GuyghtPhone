@@ -6,7 +6,7 @@ Here's what's in each folder, and which of it is real.
 |---|---|---|
 | the JPGs in this folder | photos of the one Guyght Phone: on the bench, its inside, its back, the Jeep its buttons came from | **real photos** |
 | [photos/](photos/) | the finished device, its screen in use, its inside and its build, 2026-12-25 to 12-29 | **real photos**, cropped (below) |
-| [filmed/](filmed/) | nine short silent films of the screen in use: the wand's light, Paint, Sand, Hubba's patterns, the compass, the knob | **real footage** (below) |
+| [filmed/](filmed/) | ten short silent films of the screen in use: the wand's light, Paint, Sand, Hubba's patterns, the compass, the knob (twice, once close enough to see it pop out) | **real footage** (below) |
 | [screens/](screens/) | films and stills of the screen: every app, with the wand at work | **simulations** (below) |
 | [models/](models/) | the case's printed parts drawn in 3D: pictures, turntables, and a page to turn them yourself | **drawn from the printable files** in [../mech/](../mech/) |
 | [apps/](apps/) | the older app pictures: a screenshot set into a photo of the device | a real screenshot in a real photo, put together |
