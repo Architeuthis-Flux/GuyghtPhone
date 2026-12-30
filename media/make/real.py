@@ -46,6 +46,9 @@ PHOTOS = {
     "relays": ("IMG_5419-1.jpg", (0, 0.194, 1, 0.7565), []),
     "inside": ("IMG_5493.jpg", (0.122, 0.175, 0.710, 0.763), []),
 }
+# Photos the owner has since edited by hand and committed himself (2026-12-29, "fix some images": his own crop of the
+# inside, the relays' arrows in pink): never made again here, and theirs may carry a colour profile.
+BY_HAND = {"inside", "relays"}
 # name: the arrows drawn on that photo, each (from, to) as parts of the upright picture
 ARROWS = {
     "relays": [((0.13, 0.5372), (0.285, 0.4809)), ((0.80, 0.4303), (0.612, 0.5045))],
@@ -140,6 +143,8 @@ def make(folder):
     os.makedirs(PHOTOS_TO, exist_ok=True)
     os.makedirs(FILMS_TO, exist_ok=True)
     for name, (original, box, shapes) in PHOTOS.items():
+        if name in BY_HAND:
+            continue
         photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"), ARROWS.get(name, ()))
         print("photo", name)
     work = tempfile.mkdtemp()
@@ -176,7 +181,11 @@ def check():
                 assert set(tags) <= {"major_brand", "minor_version", "compatible_brands", "encoder", "language", "handler_name", "vendor_id"}, "%s says %s" % (name, sorted(tags))
             else:
                 im = Image.open(path)
-                assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
+                if folder == PHOTOS_TO and name[:-4] in BY_HAND:  # his own: a colour profile and a size may be in it; no place, no camera, no date
+                    e = im.getexif()
+                    assert not e.get_ifd(0x8825) and not {271, 272, 306, 36867, 42033} & (set(e) | set(e.get_ifd(0x8769))), "%s says where, when or with what it was taken" % name
+                else:
+                    assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
             seen += 1
     assert seen == len(PHOTOS) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d stills and %d films" % (seen, len(PHOTOS), len(STILLS), len(FILMS))
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
