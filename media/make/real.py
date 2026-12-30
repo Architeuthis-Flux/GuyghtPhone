@@ -213,7 +213,7 @@ def check():
                 else:
                     assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
             seen += 1
-    assert seen == len(PHOTOS) + len(STUDIO) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d of the studio's, %d stills and %d films" % (seen, len(PHOTOS), len(STUDIO), len(STILLS), len(FILMS))
+    assert seen == len(PHOTOS) + len(STUDIO) + len(STILLS) + 3 * len(FILMS) + 2, "%d files for %d photos, %d of the studio's, %d stills, %d films and hero.py's two" % (seen, len(PHOTOS), len(STUDIO), len(STILLS), len(FILMS))  # (hero-wide and hero-tall are hero.py's, made from studio-front)
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
     assert w.size == (90, 90) and veiled(w, []) is w
     a = pointed(Image.new("RGB", (220, 220), "red"), [((0.1, 0.5), (0.9, 0.5))])
