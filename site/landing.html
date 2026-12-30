@@ -30,16 +30,16 @@
 html{scroll-behavior:smooth}
 body{margin:0;padding:0}
 .calm{background:var(--calm);color:var(--ink);font-family:var(--calm-font)}
-.top{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.4rem;color:#fff;font-family:var(--calm-font);text-shadow:0 1px 8px rgba(0,0,0,.45)}
-.top .mark{font-size:1.5rem;font-style:italic;letter-spacing:.02em;text-decoration:none;color:#fff}
+.top{position:absolute;inset:0 0 auto 0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.1rem 1.4rem;color:var(--ink);font-family:var(--calm-font)}
+.top .mark{font-size:1.5rem;font-style:italic;letter-spacing:.02em;text-decoration:none;color:var(--ink)}
 .top .news{font-size:.72rem;opacity:.9;text-align:center;flex:1}
 .top nav{display:flex;align-items:center;gap:1rem;font-size:.95rem}
-.top nav a{color:#fff;text-decoration:none}
-.top nav a.buy{background:#fff;color:var(--ink);padding:.45rem 1rem;text-shadow:none}
-.hero{position:relative;height:100vh;min-height:30rem;overflow:hidden;background:var(--ink)}
-.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 30%}
-.hero .down{position:absolute;left:50%;bottom:4.6rem;transform:translateX(-50%);color:#fff;font-size:1.4rem;text-decoration:none;opacity:.85;z-index:2}
-.consent{position:absolute;inset:auto 0 0 0;z-index:2;display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;padding:.9rem 1rem;background:rgba(120,120,118,.55);color:#fff;font-family:var(--calm-font);font-size:.95rem;backdrop-filter:blur(6px)}
+.top nav a{color:var(--ink);text-decoration:none}
+.top nav a.buy{background:var(--ink);color:#fff;padding:.45rem 1rem}
+.hero{position:relative;height:100vh;min-height:30rem;overflow:hidden;background:#d9d7d9}  /* (the lit table's grey: the picture's own edges are that) */
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+.hero .down{position:absolute;left:50%;bottom:4.6rem;transform:translateX(-50%);color:var(--ink);font-size:1.4rem;text-decoration:none;opacity:.85;z-index:2}
+.consent{position:absolute;inset:auto 0 0 0;z-index:2;display:flex;align-items:center;justify-content:center;gap:1rem;flex-wrap:wrap;padding:.9rem 1rem;background:rgba(23,22,20,.6);color:#fff;font-family:var(--calm-font);font-size:.95rem;backdrop-filter:blur(6px)}
 .consent button{font:inherit;font-size:1.05rem;color:#fff;background:none;border:1px solid rgba(255,255,255,.85);padding:.35rem .9rem;cursor:pointer}
 .consent[hidden]{display:none}
 .say{padding:clamp(4rem,12vw,9rem) 1.4rem;text-align:center}
@@ -98,6 +98,7 @@ footer img{height:2rem;width:auto;display:block;margin:0 auto 1rem}
 #bgfilm.on{opacity:.26}
 .filmsw{position:fixed;right:.8rem;bottom:.8rem;z-index:5;font:inherit;font-size:.78rem;padding:.35rem .7rem;background:rgba(22,22,24,.82);color:var(--muted);border:1px solid var(--line);border-radius:4px;cursor:pointer}
 .filmsw:hover{color:var(--fg)}
+.filmsw[hidden]{display:none}
 .part video{width:100%;max-width:none;aspect-ratio:4/3;object-fit:cover;display:block;margin:0;border-radius:0}
 @media (max-width:40rem){.top .news{display:none}.screen{font-size:1.25rem}.hero .down{bottom:6.5rem}.hero img{object-fit:cover;object-position:50% 50%}}
 </style>
@@ -112,8 +113,8 @@ footer img{height:2rem;width:auto;display:block;margin:0 auto 1rem}
 
 <section class="hero calm" id="top">
   <picture>
-    <source media="(max-width:40rem)" srcset="photos-front-stand.jpg">
-    <img src="photos-front.jpg" alt="The Guyght Phone standing on a cluttered workbench: a black case around an LED panel that shows a list in large pixels: Games, Apps, System, Tools, Settings, Help">
+    <source media="(max-width:40rem)" srcset="photos-hero-tall.jpg">
+    <img src="photos-hero-wide.jpg" alt="The Guyght Phone on a white table: a black case round an LED panel that shows a list in large pixels (Games, Apps, System, Tools, Settings, Help) under the word guyghtOS, a brass wand standing in the case's left edge">
   </picture>
   <a class="down" href="#say" aria-label="Down">&#8964;</a>
   <div class="consent" id="consent">
@@ -333,6 +334,9 @@ footer img{height:2rem;width:auto;display:block;margin:0 auto 1rem}
   });
   label();
   body.appendChild(button);
+  function shown() { button.hidden = scrollY < innerHeight * 0.9; }  // (not over the first screen, where the film does not show and the bar at the bottom has its own button)
+  addEventListener("scroll", shown, { passive: true });
+  shown();
   if (on) start();
 })();
 </script>
