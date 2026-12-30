@@ -70,7 +70,7 @@ def picture():
     out += ['<rect class="box" x="700" y="255" width="280" height="205" rx="5"/>', text(710, 245, "PocketBeagle, header P1", "hd")]
     for pin, label in ((GND, "GND"), (SENSE, "a cable is in"), (DP, "D+"), (DM, "D−")):
         out.append(text(714, HEAD[pin] + 4, f"{where(pin)} · {label}"))
-    out += [text(714, HEAD[OWN5V] + 4, f"{where(OWN5V)} · NOTHING", "stamp"), text(714, 215, f"The bank's 5 V OUT: no wire to the board since 12-26 (it was on {where(VIN)}).", "sub")]
+    out += [text(714, HEAD[OWN5V] + 4, f"{where(OWN5V)} · NOTHING", "stamp"), text(714, 215, "The bank's 5 V OUT: no wire to the board", "sub"), text(714, 228, f"since 12-26 (it was on {where(VIN)}).", "sub")]  # (two lines: as one it ran 136 units past the drawing's edge)
     for _, colour, *_, paths in WIRES:
         for d in paths:
             out += lead(colour or "grey", d)

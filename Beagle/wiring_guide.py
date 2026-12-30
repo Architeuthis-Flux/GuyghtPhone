@@ -242,9 +242,9 @@ def check_card(x, y, wd):
 def drawing():
     out = [f'<text class="h1" x="40" y="36">Guyght Phone: every wire on the two breakouts</text>']
     out.append(f'<text class="cap" x="40" y="60"><tspan class="strong">As it lies on the bench:</tspan> panel face down, the PocketBeagle processor side up on its two breakouts, its USB-C end at your left. '
-               f'Pins 1 and 2 of both headers are at the USB-C end.</text>')
+               f'Pins 1 and 2 of both headers are at the USB-C end. Supplies from these pins are 3V3 (P2\'s {c.pad(c.SUPPLY)}, P1\'s hole {c.pad(w.SENSOR_SUPPLY)}), never 5 V.</text>')
     out.append(f'<text class="cap" x="40" y="80"><tspan class="strong">Where each wire goes by the code\'s own pin tables, not a record of what is soldered.</tspan> The marks are the check of {CHECKED} (bottom right): '
-               f'red ring to fix, amber dashed ring for you to try, a tick seen working. Supplies from these pins are 3V3 (P2\'s {c.pad(c.SUPPLY)}, P1\'s hole {c.pad(w.SENSOR_SUPPLY)}), never 5 V.</text>')
+               f'red ring to fix, amber dashed ring for you to try, a tick seen working.</text>')  # (the supplies' sentence stood here until 2026-12-30 and ran 145 units past the drawing's edge)
     x = 40
     for key, wd, cols in (("panel", 556, 2), ("ball", 256, 1), ("btn", 260, 1), ("tilt", 216, 1), ("pwr", 350, 1)):
         out += card(x, 96, wd, key, cols)
@@ -261,7 +261,7 @@ def drawing():
             f'<text class="sub" x="{PX0 + 9 * HP}" y="{mid + 14}" text-anchor="middle">← USB-C end, by the two buttons · JTAG pads end → · 37 to 40 of either breakout hang past the headers</text>']
     out += holes("P2") + holes("P1")
     y = ROWS["P1"][1] + 92
-    out.append(f'<text class="cap" x="40" y="{y}"><tspan class="strong">P1\'s breakout, the lower one, drawn from above:</tspan> each hole where its pin is, P1\'s even pins in the row by the PocketBeagle\'s middle, its odd pins in the outer row. '
+    out.append(f'<text class="cap" x="40" y="{y}"><tspan class="strong">P1\'s breakout, the lower one, drawn from above:</tspan> each hole where its pin is, even pins in the row by the PocketBeagle\'s middle, odd pins in the outer row. '
                f'What shows is its 0.5MM side and the white socket: <tspan class="strong">"hole n" is the number printed beside the hole on that side, the one you see.</tspan></text>')
     out.append(f'<text class="cap" x="40" y="{y + 18}">39 and 40 are at the USB-C end, 1 to 4 hang past the header. Its underside (1.0MM, the sensors\' joints) prints 41 minus these: what the pages called "printed" before 2026-12-25. '
                f'<tspan class="strong">Meter first:</tspan> hole {c.pad(w.SENSOR_SUPPLY)} against hole {c.pad(w.SENSOR_GROUND)} reads 3.3 V.</text>')
