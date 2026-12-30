@@ -2,8 +2,8 @@
 """Pictures of the case's printed parts, drawn from the files in mech/ with nothing but numpy and PIL: no GPU, no
 Blender. One command makes everything under media/models/ again (about ten minutes, all cores, at low priority):
 
-    nice -n 15 python3 media/make/render3d.py            all of it: sheet thumbs heroes turn web
-    nice -n 15 python3 media/make/render3d.py sheet      only that step (any of the five names, several if wanted)
+    nice -n 15 python3 media/make/render3d.py            all of it: sheet thumbs heroes turn web standing
+    nice -n 15 python3 media/make/render3d.py sheet      only that step (any of the six names, several if wanted)
     python3 media/make/render3d.py --check               the reader and the rasteriser against a cube, in a second
 
 What each step writes (mech/ itself is only read):
@@ -15,6 +15,9 @@ What each step writes (mech/ itself is only read):
     turn     NAME.gif, NAME.mp4, NAME-poster.png   a turn about the upright axis for each name of TURNS (ffmpeg)
     web      web/NAME.bin, viewer.html        thinned meshes and the page that shows them (WebGL, no library;
                                               the page is viewer.template.html with the list of parts put in)
+    standing standing.png, standing-back.png  the shell and the newest back stood on the back's flap, from the front with
+                                              the first list on its screen (the simulated film media/screens/home.mp4;
+                                              ffmpeg) and from behind
 
 Every file here is in the design's own frame (they were all saved out of one design), so the parts are put
 together by drawing them where they are: nothing is placed by eye. z is the thickness, and its high side is the
@@ -450,6 +453,66 @@ def web(_pool=None):
     open(os.path.join(OUT, "viewer.html"), "w").write(page.replace("/*DATA*/{}", json.dumps(data)))
 
 
+INK = (0.17, 0.17, 0.19)  # the plastic is black, and the standing picture from the front is the one drawn to look like the device
+# the picture: its view, and whether it is in the plastic's black (from behind it is in the parts' own colours, as the other pictures are)
+STANDING, STAND_SIZE = {"standing": ((52.0, 14.0), True), "standing-back": ((135.0, 16.0), False)}, (1200, 900)
+
+
+def lit_screen(film=os.path.join(REPO, "media", "screens", "home.mp4"), frames=120, edge=22):
+    """The first list as LEDs with nothing over it. The film has a wand in every frame, so each pixel is its middle
+    value over the first four seconds, in which the wand and its light are over any one place less than half the
+    time and no folder has been opened yet. `edge`: the case's face that Beagle/sim/film.py draws round the panel."""
+    w, h = Image.open(film[:-4] + ".png").size
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", film, "-frames:v", str(frames), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True, check=True).stdout
+    still = np.median(np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3), axis=0).astype(np.uint8)
+    return Image.fromarray(still[edge:h - edge, edge:w - edge])
+
+
+def standing(_pool=None):
+    """The shell and the newest back standing on a table: on the shell's bottom edge, leaning back on the end of
+    the flap, which is at the angle its file has it. Nothing is placed by eye here either: the lean is the one at
+    which the shell's lowest point and the flap's are level. The screen is a picture laid into the hollow of the
+    shell's face (lit_screen()), hidden wherever the case is in front of it."""
+    files = PARTS["shell"][1] + PARTS["newback"][1]
+    loaded = [load(os.path.join(MECH, file)) for file in files]
+    shell, flap = np.vstack([b[1] for b in loaded[0]]), np.vstack([b[1] for b in loaded[-1]])
+    up = lambda v, lean: v[:, 1] * math.cos(lean) - v[:, 2] * math.sin(lean)  # height, leaning back by `lean` from upright
+    lo, hi = 0.0, math.radians(80)
+    for _ in range(50):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if up(shell, mid).min() < up(flap, mid).min() else (lo, mid)
+    lean, floor = lo, up(shell, lo).min()
+    assert abs(up(flap, lean).min() - floor) < 0.01 and all(up(np.vstack([b[1] for b in bs]), lean).min() > floor - 0.01 for bs in loaded), "the case does not rest on its edge and its flap"
+    # the screen: the hollow in the shell's face (its inner edge, read off the face's own points), just under the rim.
+    # Seen from the front the design's +x is on the left, so the picture's corners go left to right from high x to low
+    face = shell[np.abs(shell[:, 2] - shell[:, 2].min()) < 0.05]
+    row, col = face[np.abs(face[:, 1]) < 30], face[np.abs(face[:, 0]) < 30]
+    x0, x1, y0, y1 = row[row[:, 0] < 0][:, 0].max(), row[row[:, 0] > 0][:, 0].min(), col[col[:, 1] < 0][:, 1].max(), col[col[:, 1] > 0][:, 1].min()
+    glass = np.array([[x1, y1], [x0, y1], [x1, y0], [x0, y0]])  # the picture's top left, top right, bottom left, bottom right
+    glass = np.column_stack([glass, np.full(4, shell[:, 2].min() + 0.6)])
+    own = [col for bs, col in zip(loaded, PARTS["shell"][2] + PARTS["newback"][2]) for _ in bs] + [(0.02, 0.02, 0.02)]
+    v, f, c = joined([b for bs in loaded for b in bs] + [("screen", glass, np.array([[0, 1, 2], [1, 3, 2]]))], own)
+    black = np.vstack([np.tile(np.array(INK), (len(f) - 2, 1)), c[-2:]])
+    v = np.column_stack([-v[:, 0], v[:, 1] * math.sin(lean) + v[:, 2] * math.cos(lean), up(v, lean) - floor])  # stood up, the screen toward the eye, the floor at 0
+    led, (w, h) = lit_screen(), (STAND_SIZE[0] * 2, STAND_SIZE[1] * 2)
+    for name, (view, inked) in STANDING.items():
+        # the frame is set here, so that the screen's place in the picture is known
+        r = turned(*view)
+        eye = v @ r.T
+        centre, rx, ry = (eye.min(0) + eye.max(0)) / 2, np.ptp(eye[:, 0]) / 2, np.ptp(eye[:, 1]) / 2
+        page = picture(v, f, black if inked else c, STAND_SIZE, view=view, fit=(centre @ r, rx, ry))
+        scale = 0.92 * min(w / (2 * rx), h / (2 * ry))
+        p = np.column_stack([w / 2 + scale * (eye[:, 0] - centre[0]), h / 2 - scale * (eye[:, 1] - centre[1]), scale * eye[:, 2]])
+        tl, tr, bl = p[-4, :2], p[-3, :2], p[-2, :2]
+        if (tr - tl)[0] * (bl - tl)[1] - (tr - tl)[1] * (bl - tl)[0] > 0:  # the screen's lit side is toward the eye (from behind, its back shows through the opening under the flap: left dark)
+            shown = raster(p, f, w, h)[1] >= len(f) - 2  # where the screen is the nearest thing
+            back = np.linalg.inv(np.column_stack([(tr - tl) / led.width, (bl - tl) / led.height]))  # a place in the picture -> a place on the screen
+            lit = led.transform((w, h), Image.AFFINE, (back[0, 0], back[0, 1], -back[0] @ tl, back[1, 0], back[1, 1], -back[1] @ tl), Image.BICUBIC)
+            page.paste(lit.resize(STAND_SIZE, Image.LANCZOS), (0, 0), Image.fromarray((shown * 255).astype(np.uint8), "L").resize(STAND_SIZE, Image.LANCZOS))
+        page.save(os.path.join(OUT, name + ".png"))
+    return math.degrees(lean)
+
+
 def check():
     cube_v = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], dtype=np.float64)
     cube_f = np.array([[0, 1, 3], [0, 3, 2], [4, 6, 7], [4, 7, 5], [0, 4, 5], [0, 5, 1], [2, 3, 7], [2, 7, 6], [0, 2, 6], [0, 6, 4], [1, 5, 7], [1, 7, 3]])
@@ -487,12 +550,12 @@ if __name__ == "__main__":
     if "--check" in sys.argv:
         check()
         sys.exit(0)
-    steps = [a for a in sys.argv[1:] if a in ("sheet", "heroes", "turn", "web")] or ["sheet", "heroes", "turn", "web"]
+    steps = [a for a in sys.argv[1:] if a in ("sheet", "heroes", "turn", "web", "standing")] or ["sheet", "heroes", "turn", "web", "standing"]
     os.makedirs(OUT, exist_ok=True)
     if "turn" in steps:
         TURNING.update({name: scene(name) for name in TURNS})
     with multiprocessing.get_context("fork").Pool(max(1, (os.cpu_count() or 4) - 2)) as pool:
         for step in steps:
             began = time.time()
-            {"sheet": sheet, "heroes": heroes, "turn": turn, "web": web}[step](pool)
+            {"sheet": sheet, "heroes": heroes, "turn": turn, "web": web, "standing": standing}[step](pool)
             print("%s: %.0f s" % (step, time.time() - began), flush=True)

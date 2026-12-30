@@ -88,6 +88,19 @@ The turns are also films, which are smoother than the pictures above: [shell](..
 [deep back](../media/models/back.mp4), [shell and deep back](../media/models/together.mp4),
 [shell and newest back](../media/models/together-new.mp4).
 
+### Standing on its flap
+
+| | |
+|:-:|:-:|
+| ![The case drawn standing on a table, from the front: a black frame round the panel, which shows the first list, leaning back on a flap behind it](../media/models/standing.png) | ![The same from behind: the grey shell leaning on a yellow flap that folds out under the green strip and the red part with the emblem](../media/models/standing-back.png) |
+| From the front, in black like the real plastic, with the first list on the screen. | From behind, in the drawing's colours. The yellow flap is the stand. |
+
+*These two are drawn from the same files as everything else here. The case stands on its bottom edge and leans
+back on the end of the flap, with the flap at the angle its file has it, and that puts the screen 33 degrees back
+from upright. I haven't measured the lean on the real one. The screen is a still from the
+[simulated film](how-it-works.md#how-the-films-on-these-pages-are-made) of the first list, laid into the hollow
+in the shell's front. The wand, the controls and everything else that isn't printed are missing.*
+
 ## Opening the files
 
 - **On GitHub:** the two STL files open in GitHub's own 3D viewer when you click them:
@@ -176,6 +189,8 @@ nice -n 15 python3 media/make/render3d.py
 
 It takes about ten minutes on a laptop, and most of that is the turning ones. It needs Python with numpy and PIL,
 plus ffmpeg for the turning ones, and no 3D program. It reads mech/ and writes media/models/.
-`python3 media/make/render3d.py --check` tries the reader and the drawing on a cube first. Add a file to mech/ and
+`python3 media/make/render3d.py --check` tries the reader and the drawing on a cube first.
+`python3 media/make/render3d.py standing` makes only the two standing pictures, in a few seconds. It takes their
+screen from `media/screens/home.mp4`, so it needs ffmpeg too. Add a file to mech/ and
 it shows up in the sheets by itself. To give it a large picture of its own, name it in `PARTS` at the top of the
 script.

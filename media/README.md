@@ -8,7 +8,8 @@ Here's what's in each folder, and which of it is real.
 | [photos/](photos/) | the finished device, its screen in use, its inside and its build, 2026-12-25 to 12-29 | **real photos**, cropped (below) |
 | [filmed/](filmed/) | ten short silent films of the screen in use: the wand's light, Paint, Sand, Hubba's patterns, the compass, the knob (twice, once close enough to see it pop out) | **real footage** (below) |
 | [screens/](screens/) | films and stills of the screen: every app, with the wand at work | **simulations** (below) |
-| [models/](models/) | the case's printed parts drawn in 3D: pictures, turntables, and a page to turn them yourself | **drawn from the printable files** in [../mech/](../mech/) |
+| [models/](models/) | the case's printed parts drawn in 3D: pictures, turntables, the case standing on its flap, and a page to turn them yourself | **drawn from the printable files** in [../mech/](../mech/) (the standing one has a simulated screen laid in) |
+| `wiring-guide.jpg` | a piece of [the wiring page](../Beagle/wiring-guide.html)'s drawing, for its card on the main page | a picture of the page |
 | [apps/](apps/) | the older app pictures: a screenshot set into a photo of the device | a real screenshot in a real photo, put together |
 | [timelapse/](timelapse/) | the build as a two-minute film, and its poster | **real footage** of the workbench |
 | [make/](make/) | the scripts that make pictures: `render3d.py` draws the case, `real.py` cuts the photos and the filmed films from camera originals, [make/timelapse/](make/timelapse/) went through the bench camera's recordings for the build film. (The simulated films of the screen are made by [Beagle/sim/](../Beagle/sim/), beside the code they run.) | |
