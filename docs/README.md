@@ -21,7 +21,7 @@ If you're new here, start with [the tour](tour.md).
 | <img src="../media/device.jpg" width="96" alt="The Guyght Phone showing its list of apps"> | **[The user guide](user-guide.md)** | The controls, your first five minutes, power, and what to do when it misbehaves. |
 | <img src="../media/screens/help.png" width="96" alt="A help page on the panel, simulated"> | **[A page for every app](apps/)** | The same words the device shows under Help. The [tour](tour.md) has the pictures. |
 | <img src="../media/screens/tools.png" width="96" alt="The Tools list on the panel, simulated"> | **[Adding to it](developing.md)** | Tools, apps, what the controls send, and the files it talks through. |
-| <img src="../media/screens/paint.png" width="96" alt="Paint on the panel, simulated"> | **[Try it on a Linux computer](try-it.md)** | guyghtOS in a window, with the mouse as the wand. I've only run it on one tablet. |
+| <img src="../media/try-it-window.png" width="96" alt="guyghtOS in a window on a computer"> | **[Try it on your own computer](try-it.md)** | guyghtOS in a window with the mouse as the wand: in a browser with Docker, ready built for Linux, or from source. |
 
 ## Build one
 
