@@ -15,8 +15,8 @@ how high (Kevin: "we should try to get hover readings from the capacitive panel"
 it is started through `sudo -n`. It only reads: THE TOUCH ITSELF IS X's, from the kernel's driver, as on any PC (a
 press is the pointer's button), and what the reader says counts only while that button is up. A finger hovering over
 this window takes the screen's pointer along (XTEST), so X can say whether the window is in view there.
-Without the reader (no root without a password, another PC) a finger on the glass is the wand on the glass and that
-is all. A mouse hovers either way: moved with no button it is the wand held
+Without the reader (no root without a password, or another PC: it is only ever started where that tablet's touch chip
+is, main() below) a finger on the glass is the wand on the glass and that is all. A mouse hovers either way: moved with no button it is the wand held
 25 mm over the glass, and its button is the touch. Its wheel is the drum, and keys typed at the window are the
 desktop's keys ("b N 1|0", "k 0xKEYSYM 1|0" to the input program's socket, as tools/desk.py's events: desk/deskd.py).
 THE PHONE'S OWN BUTTONS (Kevin, the same evening: "add the physical buttons on the guyght phone with keyboard keys
@@ -309,7 +309,12 @@ def main():
     probe = was = None  # the finger or the mouse as the probe: None (away), or the screen's pixel and whether it is on the glass
     lifted = None  # when the finger came off the glass, until LIFT_S later
     # The touch chip itself, for a finger OVER the glass (tablet_touch.py). It ends when this end of its pipe closes.
+    # ONLY WHERE THAT CHIP'S DEVICE IS (the tablet's Goodix, by the name the kernel gives it): on any other PC nothing
+    # is asked of sudo at all. Somebody who has just typed a password for `sudo apt install` in the same terminal has a
+    # sudo that asks for none for some minutes, and a program they never heard of would run as root there.
     try:
+        if not os.path.exists("/sys/bus/i2c/devices/i2c-GDIX1001:00"):
+            raise OSError("no such touch chip here")
         chip = subprocess.Popen(["sudo", "-n", sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tablet_touch.py")], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL).stdout
         os.set_blocking(chip.fileno(), False)
     except OSError:

@@ -595,6 +595,7 @@ inline bool begin() {
   pads = (volatile uint32_t *)map(0xF4000, 0x1000);
   gpio[0] = (volatile uint32_t *)map(0x600000, 0x1000), gpio[1] = (volatile uint32_t *)map(0x601000, 0x1000);
   if (shared == MAP_FAILED || pads == MAP_FAILED || gpio[0] == MAP_FAILED || gpio[1] == MAP_FAILED) return perror("mmap of /dev/mem"), false;
+  click_coil(false, 0), click_coil(false, 1); // a coil that a hubba which died left in (a hold: click.h; killed, it lets nothing go) is out before anything else: the rest of this start takes seconds and can fail. A register written, no load switched on
   // (at the board's start the PRUs' driver may still be on its way in: hubba.service loads it)
   for (const uint64_t t0 = now_us(); pru_number(0) < 0 || pru_number(1) < 0; usleep(10000))
     if (now_us() - t0 > 10000000) return fprintf(stderr, "The kernel shows no PRUs: is the pru_rproc module loaded (sudo modprobe pru_rproc)?\n"), false;

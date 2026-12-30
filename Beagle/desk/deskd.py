@@ -42,7 +42,7 @@ from Xlib import X, XK, display, error
 from Xlib.ext import xtest
 
 from battery import LOW, Battery, low
-from probe import DEAF_S, DRUM_PUSH, MOVED_G, Probe, auto_top, ball_map_at, button, chord, click_lines, click_relays, drum_push, glide, half_turn, kept_levers, levers, light_in, moved_from, off_after_sleep, off_now, on_top, rolled, sleep_now, socket_says, spent, uses, yes_no, zero_hold
+from probe import ab_key, auto_top, ball_map_at, button, chord, click_lines, click_relays, DEAF_S, DRUM_PUSH, drum_push, glide, half_turn, kept_levers, levers, light_in, mac_icons, moved_from, MOVED_G, off_after_sleep, off_now, on_top, Probe, rolled, sleep_now, socket_says, spent, uses, zero_hold
 from buttons import any_held, held_long, read_controls
 
 RUN = os.environ.get("HUBBA_RUN", "/run/hubba")
@@ -458,6 +458,8 @@ def home(all_the_way=False):
             focus = d.get_input_focus().focus  # (with no app in front the keys are the window manager's own unnamed window: not that one)
             if not isinstance(focus, int) and focus.id != root.id and focus.id not in icons and focus.id not in (keys_win.id, tab_win.id) and focus.get_wm_name():
                 focus.kill_client()
+        if not LIGHT and all_the_way and mac["folder"]:
+            open_folder(None)  # (the Mac skin's folder too: "main" is back to the first desktop)
     except error.XError:
         pass
 
@@ -629,7 +631,7 @@ def from_computer(text):
                     pass  # (the ball's press where the app that has the screen takes the ball as keys)
                 else:
                     press("b", int(w[1]), w[2] == "1")
-            elif w[0] == "k" and (key := (w[1], w[2] == "1", False) if apps and wants(apps[-1][0], OWN_AB) else yes_no(w[1], w[2] == "1")):  # (A and B come as OK's key and Back's, a tap: probe.py)
+            elif w[0] == "k" and (key := ab_key(w[1], w[2] == "1", bool(apps) and wants(apps[-1][0], OWN_AB))):  # (A and B come as OK's key and Back's, a tap; held, as F1 and F2, where the window in front asks; let go the way each went down: probe.py)
                 name, down, tap = key
                 sym = int(name, 16) if name.startswith("0x") else XK.string_to_keysym(name)
                 if not home_control("k", name, down) and (code := d.keysym_to_keycode(sym)):
@@ -796,7 +798,10 @@ def look_at_settings():  # as soon as the file changes, no restart: the probe's,
     if way["top"] != TOP:  # (the tilt's lie, as before)
         s["tilt_turn"] = turned["tilt_turn"]
     way["case"] = s.get("controls_top", "none")
+    tops = {k: v for k, v in kept.items() if k.startswith("top_")}
     kept.clear(), kept.update(s)
+    if not LIGHT and icons and tops != {k: v for k, v in s.items() if k.startswith("top_")}:
+        open_folder(mac["folder"])  # (Settings' "Top menu" changed on the Mac skin: the icons as it now says, where until 2026-12-30 they followed only at the next folder opened)
     probe.set(s)
     tell_clicks()  # (Settings' Clicks: a relay changed is said at once, and its click played on it)
     glow_on = s.get("glow_on", "on") != "off"
@@ -1115,7 +1120,7 @@ icons = {}  # window id -> [window, name, picture, chosen]
 def draw_icon(win, name, picture, chosen):
     ICON_W = icon_grid["w"]
     put_picture(win, picture, (ICON_W - picture[0]) // 2, 0, BACKGROUND)
-    label = LABEL.get(name, name).lower()
+    label = (name[1:] or "back").lower() if name.startswith("/") else LABEL.get(name, name).lower()  # ("/Games": a folder; "/": the way back out of one)
     face, wide = (small, FONT_W) if FONT_W * len(label) <= ICON_W - 8 else (tiny, width(tiny, "n"))  # (a column is 45 wide: seven of the larger letters leave room between two names)
     label = (label if wide * len(label) <= ICON_W else SHORT.get(name, label))[: ICON_W // wide]
     gc.change(font=face, foreground=BACKGROUND if chosen else 0xFFFFFF, background=0xFFFFFF if chosen else BACKGROUND)
@@ -1129,8 +1134,12 @@ def make_icons():
     # keyboard's tab; with more apps, more rows, closer.
     # Kevin, 2026-12-26: "the mac icons' text is cut off now": the sixteenth app made a sixth row, 22 apart, and an icon
     # with its name under it is 26. So over fifteen apps there are four columns (twenty in five rows, 27 apart).
-    # ponytail: over twenty apps the names are cut again. Folders, as the Light skin has, when there are that many.
-    apps_here = names()
+    # Kevin, 2026-12-29, with twenty-two: "the mac desktop has the icon text cut off again" (six rows, 21 apart). Over
+    # twenty apps the desktop is the Light skin's first list, its folders as icons, and a folder's apps stand in
+    # place of it with the way back first (probe.py, mac_icons; open_folder()): no view has more than twelve.
+    # ponytail: a folder of more than twenty apps would cut its names again.
+    inside, alone = shelves(names())
+    apps_here = mac_icons(names(), inside, alone, mac["folder"], [f for f, _ in FOLDERS])
     ICON_COLUMNS = 3 if len(apps_here) <= 15 else 4
     ICON_W = W // ICON_COLUMNS
     icon_grid.update(columns=ICON_COLUMNS, w=ICON_W)
@@ -1141,11 +1150,24 @@ def make_icons():
         win = window(i % ICON_COLUMNS * ICON_W, ICON_TOP + i // ICON_COLUMNS * pitch, ICON_W, high, BACKGROUND, X.ExposureMask | X.ButtonPressMask)
         win.map()
         win.configure(stack_mode=X.Below)
-        icons[win.id] = [win, name, read_xpm(HERE + "/apps/" + name + ".xpm"), False]
+        icons[win.id] = [win, name, read_xpm(HERE + ("/pixmap/back.xpm" if name == "/" else "/pixmap/folder.xpm" if name.startswith("/") else "/apps/" + name + ".xpm")), False]
+
+
+mac = {"folder": None}  # the Mac skin's desktop: the folder whose apps stand on it (None: the first desktop)
+
+
+def open_folder(folder):  # a folder's icons in place of the desktop's, or (None) the first desktop's again
+    mac["folder"] = folder
+    for icon in icons.values():
+        icon[0].destroy()
+    icons.clear()
+    make_icons()
 
 
 def icon_event(e, icon):
     if e.type == X.ButtonPress and e.detail == 1:
+        if icon[3] and icon[1].startswith("/"):  # a folder, or the way back: its icons take the desktop (these are gone)
+            return open_folder(icon[1][1:] or None)
         if icon[3]:  # a click on the chosen one starts it: a double click, or two taps of the probe however far apart
             start(icon[1])
             icon[3] = False
@@ -1576,6 +1598,7 @@ def main():
         home_win.map(), line_win.map()
     else:
         root.change_attributes(event_mask=X.SubstructureNotifyMask)  # the windows that take the whole screen, as they come and go (mac_event)
+        kept.update(read_settings())  # (which apps stand on the desktop itself is a setting, "Top menu": read before the icons are made, not at the first look after)
         make_icons()
     tab_win.map()
     warm_app("")  # (begun now: it is ready by the first tap)

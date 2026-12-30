@@ -200,7 +200,7 @@ struct Semi : App {
         if ( k < 0 || k >= int( names.size( ) ) || !open( examples + "/his/" + names[ size_t( k ) ] ) )
             return say( "could not open it" );
         banner = w.description, bannerUntil = last + 8;
-        say( "his: " + names[ size_t( k ) ].substr( 0, names[ size_t( k ) ].size( ) - 8 ) );
+        say( "SemiSim " + names[ size_t( k ) ].substr( 0, names[ size_t( k ) ].size( ) - 8 ) );  // (no colon: the note line holds 29 letters, and his longest name, "thermoelectric cooler", is 21)
     }
     bool open( const std::string& path ) {
         World got( 2 );
@@ -339,7 +339,7 @@ struct Semi : App {
                 list.rows.push_back( { k, LIST[ k ].name, "" } );
             std::vector<std::string> his = hisFiles( );
             for ( size_t k = 0; k < his.size( ); k++ )
-                list.rows.push_back( { HIS + int( k ), "his: " + his[ k ].substr( 0, his[ k ].size( ) - 8 ), "", CYAN } );
+                list.rows.push_back( { HIS + int( k ), "SemiSim: " + his[ k ].substr( 0, his[ k ].size( ) - 8 ), "", CYAN } );  // (Brandon Li's own examples, by his program's name: "his:" on the panel said nothing to anybody else)
         } else {
             list.title = screen == OPEN_S ? "Open" : "Delete (tap twice)";
             std::vector<std::string> names = files( );
@@ -401,7 +401,7 @@ struct Semi : App {
             if ( atOnce )
                 id >= HIS ? hisExample( id - HIS ) : example( id );
             else  // (reading it is a second or more on the board: first a picture that says so)
-                waiting = id, splashed = false, banner = std::string( "loading " ) + ( id >= HIS ? "his file" : LIST[ id ].name ) + "...", bannerUntil = 1e300;
+                waiting = id, splashed = false, banner = std::string( "loading " ) + ( id >= HIS ? "SemiSim's file" : LIST[ id ].name ) + "...", bannerUntil = 1e300;
         } else if ( where == OPEN_S || where == DELETE_S ) {
             std::vector<std::string> names = files( );
             if ( id == M_DELETE + 1000 )
@@ -1023,7 +1023,7 @@ struct Semi : App {
         } else {
             p.clear( );
             if ( where < MENU_S || where >= EDIT_S )  // the bar: the way back (a list has its own first row for that, though the bar is one there too)
-                p.text( ARROW.w + 4, 4, where == TEXT_S ? "< " + shownTitle : "< back", pressed == BAR_FIRST ? RING : INK );
+                p.text( ARROW.w + 4, 4, where == TEXT_S ? shownTitle : "Back", pressed == BAR_FIRST ? RING : INK );  // (beside the corner's own arrow: "< back" after it was two arrows side by side, and every other sheet says Back with a capital)
             if ( where == EDIT_S ) {
                 editor.draw( p );
             } else if ( where == TEXT_S ) {

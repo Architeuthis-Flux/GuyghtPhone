@@ -1,0 +1,37 @@
+# Hubba at every start of the board, as early as the board can do it: `sudo make service` puts
+# this in /etc/systemd/system (with the folder filled in) and switches it on; `sudo make
+# no-service` takes it away again.
+#
+# DefaultDependencies=no and no After=: Hubba is started with the very first things, about
+# four seconds into Linux, and not after the rest of the system (it was thirteen). All it
+# needs then is the root file system, read-only as it still is, and the PRUs' driver, which
+# is loaded here because the kernel would only get round to it at ten seconds. What comes
+# later Hubba picks up as it comes: the USB serial port (the gadget script makes it some
+# ten seconds on) and a writable disk. (The ADC's driver, ad7291, is loaded here too, for the
+# pot: moving it behind Hubba's start would save a little and has not been tried.)
+#
+# BeagleBoard's gadget script starts a login prompt on the USB serial port, which Hubba
+# needs for its menu and the tools: `make service` masks that prompt (`make no-service`
+# unmasks it).
+#
+# If the board ever fails to come up because of this: put its card in a computer and add
+#     systemd.mask=hubba.service
+# to the `append` line of the default entry in extlinux/extlinux.conf on the card's first
+# partition. The board then starts without Hubba.
+[Unit]
+Description=Hubba: the LED panel on the PocketBeagle 2's PRUs
+DefaultDependencies=no
+Conflicts=shutdown.target
+Before=shutdown.target
+
+[Service]
+WorkingDirectory=@DIR@
+ExecStartPre=-/sbin/modprobe -a pruss irq_pruss_intc pru_rproc ad7291
+ExecStart=@DIR@/hubba
+# always, not on-failure: whatever ends it, the panel is dark until it is back. (A stop by systemctl is still a stop.)
+Restart=always
+RestartSec=2
+TimeoutStopSec=5
+
+[Install]
+WantedBy=sysinit.target

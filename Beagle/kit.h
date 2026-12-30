@@ -143,12 +143,24 @@ struct Picture {
     void centred( const Rect& r, const std::string& s, uint32_t c, int k = 1 ) { text( r.x + ( r.w - wide( s, k ) ) / 2, r.y + ( r.h - 6 * k + k ) / 2, s, c, k ); }
     // The text as large as fits `most` pixels across (k from `k` down to 1), cut short with a dot if even small is too long. -> the k used
     int fitted( int x, int y, std::string s, uint32_t c, int most, int k = 2 ) {
+        s = shortened( s, most );  // (first: what is left of "Transformers (Other Passive Circuits)" is large again)
         while ( k > 1 && wide( s, k ) > most )
             k--;
-        if ( wide( s, k ) > most && most >= 8 )
-            s = s.substr( 0, size_t( most / 4 - 1 ) ) + ".";
         text( x, y + ( k == 1 ? 3 : 0 ), s, c, k );
         return k;
+    }
+    // A text too long for `most` pixels even small: words in brackets at its end go first ("Transformers (Other
+    // Passive Circuits)", the shelf a Falstad example came from: on the panel it was "Transformers (Other Passive
+    // Ci." with its bracket open, 2026-12-30), then it is cut and ends in two dots.
+    static std::string shortened( std::string s, int most ) {
+        if ( wide( s, 1 ) <= most )
+            return s;
+        size_t bracket = s.rfind( " (" );
+        if ( bracket != std::string::npos && bracket > 0 && s.back( ) == ')' )
+            s.erase( bracket );
+        if ( wide( s, 1 ) > most && most >= 12 )
+            s = s.substr( 0, size_t( most / 4 - 2 ) ) + "..";
+        return s;
     }
     void glyph( const Rect& cell, const char* const* g, uint32_t c, int k = 1 ) {  // a drawing of nine dots by nine ('#': a dot), in the middle of its cell
         int x = cell.x + ( cell.w - 9 * k ) / 2, y = cell.y + ( cell.h - 9 * k ) / 2;

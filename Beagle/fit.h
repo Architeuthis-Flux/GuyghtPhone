@@ -21,6 +21,7 @@ struct FitNow {
   bool dock_taught, in_holder; // (in_holder: taught, and what the sensors read now is the holder's field and nothing a fit explains)
   int docking, dock_most_at, dock_zeros; // (dock_zeros: zeros taken by itself with the probe at rest in its holder, since the start)
   int away_zeros; // (...and with the probe away, nothing showing: fit.cpp, dock_again_s)
+  int fast_zeros; bool moved; // (fit.cpp, "moved": zeros of each sensor taken within a second of the thing coming to rest; and its latch: moved, and none taken yet)
   // What all sixteen read alike beyond their zeros (fit.cpp, "the earth's field"): the earth's field as the thing is held
   // now, less as it was held at the start, mT, the fit's frame. Taken off every reading before the fit has it.
   float earth[3];
@@ -86,9 +87,19 @@ constexpr int FIT_W = 135, FIT_H = 160; // the picture the probe is placed on (d
 // The zeros keeping themselves (fit.cpp): "earth follow=SHARE" (what all sixteen read alike, the earth's field as the
 // thing is turned, taken off the readings while the tilt sensor says it turns: so much of it a round; 0: none),
 // "park=SECONDS" and "park still=MM" (a fitted magnet that hangs so still for so long is no probe in a hand, and a
-// zero is taken; 0: never. Still: twice the fit's own bar, and this many mm at the least), and the holder's
+// zero is taken; 0: never. Still: twice the fit's own bar, and this many mm at the least), "park over=MM" (not over the
+// glass with the magnet more than this far above the SENSORS, 50, where a hand's sway does not show in the fit; 0: at
+// any height), and the holder's
 // "dock rezero=", "dock again=", "dock away=", "dock nudge=MT" (a sensor by the holder reads this much another from
 // one zero by itself to the next: the probe has shifted in its holder, and its field there is measured anew; 0: never).
+// Moved (fit.cpp, "moved"): "moved" (the thing has been moved, or a relay's coil is held in or let go: a fresh zero of
+// each sensor is taken as soon as it rests with no probe in play), "moved g=G" and "moved dps=D" (the tilt sensor's force
+// or rate of turn another by this much is a move, 0.03 and 2; 0: not by that. With the probe in use the force is a
+// tap, and no move), "moved hand g=G" and "moved hand dps=D" (by this much it is no hand's tremor, and the rounds are
+// counted afresh: 0.2 and 20), "fast zero=SECONDS" (the rounds such a zero is the mean of, 0.5; 0: none of this, the
+// fit as it was, and the fast zeros since the last zero of them all given back), "fast away=MT" (no sensor reads this
+// much beyond its zero, 0.15; 0: never with the probe away), "fast bump=MT" (0.006), "fast steady=MT" (0.010),
+// "fast odd=N" (0), "fast heal=0|1" (0).
 // The probe's light: "glow NAME=VALUE", "glow NAME=+", "glow NAME=-" (a step), "glow defaults".
 void fit_say(const char *line);
 float fit_glow_boost(); // the light's lever "boost": how many times the screen's white the probe's light may be (1: no more than it)
@@ -102,6 +113,7 @@ bool fit_glow_changed(unsigned seen); // whether fit_glow would have something n
 void fit_track_list(FILE *to); // the tracking's levers, as fit_glow_list lists the light's (the Settings app's Tracking page)
 void fit_glow_list(FILE *to); // its levers, by the names Testolomew's menu has, a line each: "name=value # least most step" or "name=value # every word it can be" (the Settings app's Light page)
 int fit_report(char *to, size_t cap); // one line of text about fit_now()
+constexpr int FIT_REPORT_MOST = 360;  // ...which is never as long as this (hubba.cpp's line for it. check_tmag makes the longest there is: 328 letters)
 // A magnet is moving by the panel just now (fit.cpp, by the sixteen's readings changing): the probe on its way into
 // its holder or out of it, or in use. The holder is beside the trackball, whose lines are Hall switches: the probe's
 // magnet going by trips them, and those steps are not the ball's (Kevin, 2026-12-20: "the cursor shows up when

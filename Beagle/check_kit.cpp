@@ -173,6 +173,11 @@ int main( int argc, char** argv ) {
         snprintf( line, sizeof line, "the drum's mark: two on from 3 is 5, shown for half a second from the tick after (at 0.4 s, not at 0.6), shown again by the push, round from the first to the last; on a list the drum moves the mark a row: the first row (%d), back to the title's (the way back: %d), back again to \"v more\" (%d), which pages", first, title, more );
         check( came && still && went && again && round_ && first == 100 && title == BACK && more == MORE && paged && last == l.fit( ), line );
     }
+    {  // a text too long for its place
+        std::string whole = Picture::shortened( "Diodes", 131 ), shelf = Picture::shortened( "Transformers (Other Passive Circuits)", 131 ), cut = Picture::shortened( "A name that has no brackets and is far too long", 131 ), both = Picture::shortened( "A very long name indeed, with brackets (and these too)", 99 );
+        snprintf( line, sizeof line, "a text too long for its place loses the words in brackets at its end first, then is cut and ends in two dots: \"%s\", \"%s\" (%d dots across of 131), \"%s\" (%d of 99); one that fits is left alone", shelf.c_str( ), cut.c_str( ), Picture::wide( cut ), both.c_str( ), Picture::wide( both ) );
+        check( p.fitted( 0, 0, "Transformers (Other Passive Circuits)", 0xFFFFFF, 124 ) == 2 && p.fitted( 0, 0, "Differential Amplifiers (Transistors)", 0xFFFFFF, 124 ) == 1 && whole == "Diodes" && shelf == "Transformers" && cut.size( ) == 32 && cut.substr( 30 ) == ".." && Picture::wide( cut ) <= 131 && both.substr( both.size( ) - 2 ) == ".." && both.find( '(' ) == std::string::npos && Picture::wide( both ) <= 99, line );
+    }
     printf( failed ? "\n%d FAILED\n" : "\nkit: all of it passed.\n", failed );
     return failed != 0;
 }

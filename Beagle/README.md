@@ -730,7 +730,9 @@ lies (`TESTOLOMEW ?= ../../Testolomew` in the Makefile):
      minute is an image, not a probe, and a zero is taken. Still, since 2026-12-28: its
      place a second at a time has not been in two places two of the fit's own bars apart
      (a millimetre at the least). It was 4 mm either way, and a hand held a wand that still.
-     Levers "park=" (seconds; 0 never) and "park still=" (mm, the least).
+     Not over the glass with the magnet more than 50 mm above the sensors (2026-12-30; below).
+     Levers "park=" (seconds, 30; 0 never), "park still=" (mm, the least: 1) and "park over="
+     (mm above the sensors, 50; 0: at any height).
   6. **The earth's field** (2026-12-28). Turned in the hand, every sensor's share of the
      earth's field changes alike, by up to 0.08 mT: as much as the probe reads over the
      glass's middle. Nothing knew: on the sensors made of numbers a turn of 0.02 mT put the
@@ -764,6 +766,99 @@ lies (`TESTOLOMEW ?= ../../Testolomew` in the Makefile):
   1.7 mm on average and no zero mends it.
   `check_tmag` has all of it under "the zeros keeping themselves": each case with the
   pointer's error as it is now and as it was.
+
+  **Moved** (2026-12-29; `fit.cpp`, "moved". NOT TRIED ON THE PANEL: the sensors made of
+  numbers, and its bars held against the panel's recordings of 2026-12-28). When the tilt
+  sensor's force or rate of turn says the thing has been moved, or "fit moved" is said (a
+  relay's coil held in or let go), a fresh zero of each sensor is taken from the first
+  steady half second at rest with no probe in play: lying in its holder, or away by the
+  shape of what is read (a plane across the two rows is the bench; a bump is a magnet). It
+  is kept beside the earth's term, each sensor's own, and the locator's zeros are left
+  alone. Slid across a bench whose field slopes by 0.03 mT, the wand over the glass a
+  second later was 6.9 mm off and is 0.4. The status's fit line counts them ("3 fast") and
+  says "moved" while one is owed. `check_tmag`: "moved".
+  Held in a hand the tilt sensor never rests (his, 2026-12-28: 0.03 to 0.11 g from one look
+  to the next), so it is the sensors' own steadiness that says "at rest" (2026-12-30): the
+  tilt sensor only begins the count again for a move beyond a hand's own ("moved hand g=",
+  0.2; "moved hand dps=", 20). Carried and then held, the wand was 3.6 mm off and is 0.5.
+  And the park rule (5.) no longer takes a magnet over the glass when it is more than 50 mm
+  above the sensors ("park over="; 0: at any height, as it was): there the fit's own scatter
+  is more than a hand's sway, and a wand swaying by a millimetre and a half 60 mm up had a
+  zero taken under it within the minute. It is the magnet's height above the SENSORS that
+  is counted, not above the glass: the scatter goes by how far the magnet is from them. The
+  sensors made of numbers have the glass 10 mm up, so 50 is the 40 over the glass that was
+  tried there; his glass is at 15.9, and 50 is 34 over it.
+
+  After a review of all of that, the same night (2026-12-30; each has its line in
+  `check_tmag`, and each line fails with its rule taken out):
+  - **A tap is no move.** The wand tapped on the glass jolts the tilt chip: the panel's
+    recording of 2026-12-28, the thing flat on a desk, has the force 0.04 to 0.25 g off in 6
+    of 228 looks through a minute of use and in none of 202 after it. Each was a move, and
+    the next rest of the wand 100 mm over the glass was taken into a zero (0.02 mT of the
+    wand: 2.4 mm off through twelve taps where it had been 0.6). While a fit holds the probe
+    in use, and for a second after, the force sets no latch ("moved in use=1", as it
+    comes; 2: any jolt is a move, as before this; 0: nothing is, a turn neither). A turn
+    still does: the rate
+    beyond a hand's own ("moved hand dps="), or the earth's 3 degrees. What that gives up: a
+    slide under the wand with no turn in it is no move, and waits for the locator as it did
+    before (6.9 mm again where the first night's rule had 0.6).
+  - **The doubt is off** ("fast heal=0" as it comes; "fast heal=1" is the first night's). A
+    zero taken with the probe away was doubted until the probe had been in use, and while it
+    was, any steady change of a bench's shape was taken too: meant for a far probe going,
+    it took the wand coming just as readily. Slid, the zero taken rightly, the wand pausing
+    a second 100 mm up on its first way in: 3 mm off, and 2 mm for as long as it was in use
+    with breaks under half a minute. Off, that is 0.7. What it gives up: slid with the wand
+    hanging 100 mm over, the wand is in that zero until the older rules take it out (3.5 mm
+    where the doubt had 1.3).
+  - **In its holder**, the plane is laid through the sensors the holder reads under 0.05 mT
+    (0.03 until now). His holder as taught had exactly two of those in its own row, the
+    nearer at 0.0275: taught a tenth stronger, no zero was ever taken there.
+  - **"fast zero=0" is the fit of 2026-12-28 to the last digit** (twelve quarter hours of
+    made-up use, with a holder and without, round for round against the source of that
+    day), and gives back every fast zero taken since the last zero of them all: a wrong
+    one is undone by the lever. (What those zeros were taken with stays, or they would be
+    wrong by it.) It is back on at the next start: the settings do not keep it.
+  - **A step that was said** is not taken where a sensor's is beyond the bar ("fast away=",
+    0.15 mT; a coil's own is 0.1). Still not kept out: a wand that comes to hang where no
+    fit holds it in the two seconds after the saying, and reads under the bar (at the edge
+    of reach: 0.07 mT of it in the step, 10 mm off). No shape tells it, for a coil's field
+    is a bump too.
+  - **A zero by itself in the holder waits for the thing to rest**, ten seconds at the
+    most, counted from when it was first held off. Counted from when it fell due, a thing
+    picked up half a minute after its start had it begun in the middle of the carry (the
+    move itself makes it due), and the pointer was 8 mm off when the probe was taken up.
+  - **The tilt chip's rate of turn is counted from what it reads at rest** (the earth's
+    rule keeps that). Counted from nothing, a chip standing at 20 degrees a second, which
+    an MPU may by its sheet, was turning in every round, and no zero was ever taken.
+  - **The status's fit line** is whole: `hubba.cpp`'s line for it was 240 letters and is 360
+    (`fit.h`, FIT_REPORT_MOST; the longest there is is 328). Nobody reads that file by a
+    length. ", moved" is said beside a fitted magnet too.
+
+  **Still not kept out** (the sensors made of numbers, 2026-12-30; neither is in a line of
+  `check_tmag` that asks for it). The thing turned by five degrees while the wand is in
+  use, and the wand then resting 100 mm over the glass: a turn is a move, every half second
+  before it had the wand in use, so there is none to hold the next against, and the wand
+  is taken as a bench would be. Twelve such uses: 2.4 mm off on average where "fast zero=0"
+  has 1.3. Held in a hand, that is how the thing is used. "fit moved in use=0" keeps it
+  out (1.3: nothing of the tilt chip is a move while the wand is in use), and then a slide
+  with a turn in it under the wand is no move either (3.6 mm when the wand has gone, where
+  it is 0.7); "fit fast away=0" keeps it out too (1.3), and with it every fast zero
+  with the probe away. `check_tmag` has a line for each setting of "moved in use=", with
+  both figures in it, to be tried on the panel. And the wand come to hang where
+  no fit holds it as a relay is said, under the bar: 10 mm off at the edge of reach, no
+  pointer 60 mm over the glass (4.5 mm with "fast zero=0", the coil's own field).
+
+  The levers of all this, as they come ("fit ..." in the `say` file; said by hand they
+  last until Hubba stops): "moved g=0.03" and "moved dps=2" (the tilt chip's force and rate
+  of turn another by this much within half a second: a move; 0: not by that), "moved hand
+  g=0.2" and "moved hand dps=20" (beyond a hand's own: the count begins again; 0: at the
+  two before), "moved in use=1" (what of the tilt chip is a move while a fit holds the wand
+  in use, or did in the last second: 2, any jolt; 1, a turn, and the force alone is a tap;
+  0, nothing), "fast zero=0.5" (seconds a fast zero is the mean of; 0: none of this),
+  "fast away=0.15" (mT no sensor reads beyond its zero; 0: never with the probe away),
+  "fast bump=0.006" (mT off a plane, rms: more is a magnet), "fast steady=0.010" (mT
+  between a window's halves), "fast odd=0" (sensors left out of the shape), "fast heal=0",
+  "park over=50", and "fit moved" itself.
 - **The sensor positions are a copy**, eight lines in `fit.cpp`, from
   `magarray/MagArrayConfig.h` (the WigLEDmag's rows, the board by itself). That header pulls
   in the board's pins and sensor drivers and does not compile anywhere else.

@@ -51,6 +51,11 @@ the keys go to the panel. Ctrl-C in the terminal stops it and frees the port.
   neighbours. They start the same things: a click chooses one, a
   click on the chosen one starts it (a double click, or two taps of the probe however far
   apart).
+  **Over twenty apps (twenty-two on 2026-12-29, and the names were cut again) the desktop has the list's
+  folders:** Games, Apps and System as folder icons, then the apps that stand on the first list (Tools,
+  Settings, Help). Two taps on a folder put its apps in place of the desktop's icons, with a way back first.
+  No view has more than twelve icons, so every name is whole (`probe.py`, `mac_icons`; `deskd.py`,
+  `open_folder`). Checked on the Mac by its own check only: not yet seen on an X screen.
 - Only the left button is a click on the desktop's own things (the icons, the keyboard, the
   Light skin's list and line): the wheel is not.
 - Windows drag by their title bar; the box at its left closes one.
@@ -528,9 +533,11 @@ held to 4096 whatever the setting.
 unless I override it in the menu"; `../desk.h`: `knob_room()`). The brightness knob's whole
 turn is the setting's whole range, 1024 to 196608, and **whichever of the two was moved last
 has the say**: a turn of the knob takes it, a change of Brightness in Settings takes it back.
-At a start the setting has it, wherever the knob stands, and for eight seconds the knob is
-not listened to (its reading settles); the first turn after that goes to where the knob
-stands, so a knob near its top takes the panel near 800 % at a touch. With no knob wired
+**At a start the knob has it** (2026-12-30; Kevin: "on boot we should always take the
+brightness from the knob"): for eight seconds the knob is not listened to (its reading
+settles), and from then the brightness is where the knob stands, so a knob left at its top
+is 800 % from the start. The level the desktop hands over as it starts is not a change of
+the setting and does not take the say back. (Until that day the setting had it at a start.) With no knob wired
 (the reading is believed gone only after three seconds of it) the setting stands. Hubba
 writes what it shows and who has the say to `/run/hubba/level` ("LEVEL knob" or "LEVEL
 setting"), and Settings' Brightness row shows that, to the nearest step; Settings tells

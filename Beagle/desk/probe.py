@@ -99,6 +99,22 @@ def on_top(settings, app):
     return settings.get("top_" + app, "yes" if app in TOP else "no") == "yes"
 
 
+MOST_ICONS = 20  # what the Mac skin's desktop holds with every icon's name whole: four columns of five (deskd.py, make_icons)
+
+
+def mac_icons(found, inside, alone, folder, folders):
+    """The icons that stand on the Mac skin's desktop. found: the apps there are, in order. Up to MOST_ICONS, all of
+    them, as ever. More, and their rows come closer than an icon with its name is high (Kevin, 2026-12-26 and again
+    2026-12-29 with twenty-two: "the mac desktop has the icon text cut off again"): then the desktop is the Light
+    skin's first list (inside, alone: deskd.py's shelves(); folders: their names in order), a folder an icon named
+    "/Games", and in a folder the way back, "/", then its apps. -> the names, in order."""
+    if len(found) <= MOST_ICONS:
+        return list(found)
+    if inside.get(folder):
+        return ["/"] + list(inside[folder])
+    return [inside[f][0] if len(inside[f]) == 1 else "/" + f for f in folders if inside.get(f)] + list(alone)
+
+
 # The trackball's four lines are four Hall outputs, and which of them is which way is as the ball was soldered and
 # sits in the case: the `ball_map` setting, a letter for each line in ../toy_pins.h's order (the lines it calls up,
 # down, left, right): u, d, l or r for the way that line really is, - for a line that is no way's. Settings'
@@ -138,6 +154,20 @@ def yes_no(name, down, held={}):
         held[name] = both
         return None
     return None if held.pop(name, True) else (YES_NO[name], True, True)  # (let go without having gone down here: nothing)
+
+
+def ab_key(name, down, own, went={}, *held):
+    """A key line of Hubba's -> yes_no's answer, or the key itself, held, where the window in front asks for A and B so
+    (`own`: _HUBBA_OWN_AB). A KEY IS LET GO THE WAY IT WENT DOWN, whatever is in front by then (went: how each key that
+    is down went). Until 2026-12-29 the letting go went by the window in front at that moment: B down in Settings is
+    F2, and closes Settings; its letting go came with the list in front, was yes_no's, and was nothing. F2 stayed down
+    in the X server, whose own repeat of it turned Diagnostics' pages and any list's until another key went down
+    (Kevin: "it sometimes switches screens repeatedly until I press something")."""
+    if down:
+        went[name] = own
+    else:
+        own = went.pop(name, own)
+    return (name, down, False) if own else yes_no(name, down, *held)
 
 
 CHORD_S, CHORD_LEAST_S, CHORD_MOST_S = 0.25, 0.4, 2.5
@@ -787,6 +817,21 @@ def check():
     assert [yes_no(*k, ab) for k in (("F1", True), ("F2", True), ("F1", False), ("F2", False))] == [None] * 4 and not ab  # the two held together: neither
     assert yes_no("F2", False, ab) is None and yes_no("F1", True, ab) is None and yes_no("F1", False, ab) == ("Return", True, True)  # let go without a press: nothing; and the next press is itself again
     assert yes_no("Return", True, ab) == ("Return", True, False) and yes_no("F3", False, ab) == ("F3", False, False)  # the others as they come
+    # ...and a key is let go the way it went down, whatever is in front by then. B down in Settings (which asks for it held, as
+    # F2) closes Settings; its letting go, with the list in front, is still F2's, or F2 stays down in the X server
+    # the Mac skin's desktop: every app's icon while their names are whole (twenty), and past that the Light skin's folders
+    few, many = ["paint", "sand", "tools"], ["a%d" % n for n in range(21)]
+    assert mac_icons(few, {"Games": ["sand"], "Apps": ["paint"]}, ["tools"], None, ["Games", "Apps"]) == few and mac_icons(many[:20], {}, [], None, []) == many[:20]
+    shelf = {"Games": many[:7], "Apps": many[7:15], "System": many[15:20], "Empty": [], "One": ["a20"]}
+    top = mac_icons(many, shelf, ["tools", "settings"], None, ["Games", "Apps", "System", "Empty", "One"])
+    assert top == ["/Games", "/Apps", "/System", "a20", "tools", "settings"]  # (a folder with nothing in it is not there, one with a single app is that app: as the list has them)
+    assert mac_icons(many, shelf, ["tools"], "Apps", list(shelf)) == ["/"] + many[7:15] and mac_icons(many, shelf, [], "Gone", ["Games"]) == ["/Games"]  # in a folder: the way back, then its apps; a folder that is not there: the first desktop
+    assert all(len(mac_icons(many, shelf, ["tools", "settings"], f, list(shelf))) <= 12 for f in (None, "Games", "Apps", "System"))  # (twelve is three columns of four, 34 apart: an icon with its name is 26)
+    went = {}
+    assert ab_key("F2", True, True, went, ab) == ("F2", True, False) and ab_key("F2", False, False, went, ab) == ("F2", False, False) and not went and not ab
+    assert ab_key("F1", True, False, went, ab) is None and ab_key("F1", False, True, went, ab) == ("Return", True, True) and not went and not ab  # A down on the list: a tap as it is let go, though a window that asks is in front by then
+    assert ab_key("F2", False, True, went, ab) == ("F2", False, False) and ab_key("F2", False, False, went, ab) is None  # let go with no press seen: by what is in front
+    assert ab_key("a", True, False, went, ab) == ("a", True, False) and ab_key("a", False, True, went, ab) == ("a", False, False) and not went
     # A and B together, for the help: down within a quarter of a second of each other and let go after 0.4 to 2.5 s is one chord, said once at the first let go
     ch = {}
     assert [chord(*k, ch) for k in (("F1", True, 10.0), ("F2", True, 10.1), ("F2", False, 10.8), ("F1", False, 10.9))] == [False, False, True, False] and not ch

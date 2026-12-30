@@ -981,7 +981,7 @@ int main( int argc, char** argv ) {
             if ( k )
                 menuRow( a, M_EXAMPLES );
             tapRow( a, Semi::HIS + k );
-            bool ok = a.where == MAIN && ( ( a.w.N == 256 && a.zoom == 2 ) || ( a.w.N == 128 && a.zoom == 1 ) ) && a.note.rfind( "his: ", 0 ) == 0;
+            bool ok = a.where == MAIN && ( ( a.w.N == 256 && a.zoom == 2 ) || ( a.w.N == 128 && a.zoom == 1 ) ) && a.note.rfind( "SemiSim ", 0 ) == 0 && a.note.size( ) <= 29;
             opened += ok, fitted += a.w.N == 128, words += a.banner == a.w.description && a.banner.size( ) > 20;
             a.advance( 20 );
             int light_ = shoot( a, names[ size_t( k ) ] == "PN diode.semisim" ? "his-pn-diode" : names[ size_t( k ) ] == "DRAM cell.semisim" ? "his-dram-cell" : names[ size_t( k ) ] == "maze.semisim" ? "his-maze" : "his-last" );

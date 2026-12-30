@@ -61,6 +61,15 @@
 // otherwise still be clicking a second later). No stretch of a pattern is in for longer than MOST_MS, whatever is
 // asked: the coil is a 3 V one on the cells. (Clicks asked for one upon another can hold it in for longer.)
 //
+// "HOLD": A COIL IN, AND KEPT IN (Kevin, 2026-12-29: "an option in diagnostics where we can turn on and hold either
+// or both of the relays"; each relay has an LED nood wired to it, which is lit for as long as its relay is in):
+//   click hold main       that coil in until it is said otherwise ("soft", "both" likewise); "click hold off": out
+// The one thing here that is in for longer than MOST_MS, and so it lets go by itself: HOLD_MS after it was last
+// said. Whoever holds says it again while it means it (Diagnostics, twice a second for as long as it shows), so a
+// program that has gone cannot leave a 3 V coil on the cells, at some 120 mA, until they are flat. A click on the
+// other coil plays as ever; one on the held coil is not heard, and leaves it in. A held coil's field stands at the
+// sensors for as long as it is held: the wand's place may be off by it (the zero was taken without it).
+//
 // NOTHING OF THIS HAS MOVED A RELAY (2026-12-16): the patterns are guesses. A relay of this size takes some 10 ms to
 // pull in (a figure from another relay's sheet: this one's was not read), so a shorter stretch in may make no sound.
 #pragma once
@@ -70,7 +79,7 @@
 #include <cstring>
 
 namespace click {
-constexpr int STEPS = 6, MOST_MS = 60, GAP_MS = 250, KINDS = 10;
+constexpr int STEPS = 6, MOST_MS = 60, GAP_MS = 250, KINDS = 10, HOLD_MS = 3000;
 enum { PRESS, AB, STEP, TAP, ASK, A, B, DRUM, BALL, ROLL };
 static const char *const NAME[KINDS] = {"press", "ab", "step", "tap", "ask", "a", "b", "drum", "ball", "roll"};
 static uint8_t table[KINDS + 1][STEPS] = {{14}, {14, 40, 14}, {10}, {12}, {14, 30, 14, 30, 14}, {14, 40, 14}, {14, 40, 14}, {14, 40, 14}, {14}, {8}}; // (a, b and the drum's press: two pulses, as they had as `ab`; the ball's press one, as it had as `press`; the last row: numbers played as they are)
@@ -83,6 +92,9 @@ static uint8_t relays[KINDS + 1] = {3, 1, 1, 1, 1, 3, 3, 3, 3, 0, 1}; // each ki
 static std::atomic<int> want{-1};         // the kind asked for (its low byte) and the milliseconds more (above it), until the timer takes it
 static std::atomic<uint32_t> ms, started; // the timer's count of milliseconds; how many clicks have been begun (for `controls`, and the checks)
 static std::atomic<uint32_t> quiet_until; // no tap is taken before this: a click's own field at the sensors must not read as another
+static std::atomic<int> hold{0};          // the coils held in ("click hold"): bit 0 the first relay, bit 1 the soft one
+static std::atomic<uint32_t> hold_until;  // ...and until when, unless it is said again
+static std::atomic<uint32_t> hold_changes; // counts the times a coil was taken in or let go by a hold: a standing field has come or gone at the sensors (desk.h tells the fit: "moved")
 
 static void ask(int kind, int more = 0) { // more: every stretch in that many milliseconds longer (the roll's, by its speed)
   if (kind < 0 || kind > KINDS) return;
@@ -97,15 +109,12 @@ static int in_for(int relay, int written, int more = 0) {
 }
 static int in_ms(int kind, int more = 0) { return kind < 0 || kind > KINDS ? 0 : in_for(relays[kind], table[kind][0], more); } // a kind's first stretch, as it would be played now
 
-// The controls' timer, a thousand times a second: one register written a relay that plays (and one more when a new
-// click leaves out a relay the old one was holding in: that one is put out first).
-static void coils(bool in, int which) {
-  for (int c = 0; c < 2; c++)
-    if (which >> c & 1) hw::click_coil(in, c);
-}
-static void tick() {
+// The controls' timer, a thousand times a second: one register written a coil that changes. A coil is in while the
+// click being played has it in, or while it is held.
+static uint8_t wish; // the coils the click being played has in
+static void coils(bool in, int which) { wish = in ? wish | which : wish & ~which; }
+static void play() {
   static uint8_t playing[STEPS], step = STEPS, left, on;
-  ms++;
   if (const int asked = want.exchange(-1); asked >= 0) {
     const int kind = asked & 255, more = asked >> 8, relay = relays[kind];
     if (step < STEPS) coils(false, on & ~coils_of(relay));
@@ -125,6 +134,16 @@ static void tick() {
   left = ++step < STEPS ? playing[step] : 0;
   if (!left) step = STEPS;
   coils(step < STEPS && !(step & 1), on); // the even stretches are in, the odd ones out
+}
+static void tick() {
+  static uint8_t out; // the coils as the pins were last given them
+  ms++;
+  play();
+  if (hold && int32_t(ms - hold_until) >= 0) hold = 0, hold_changes++, quiet_until = ms + 120; // (nobody said it again: let go)
+  const uint8_t in = wish | hold;
+  for (int c = 0; c < 2; c++)
+    if ((in ^ out) >> c & 1) hw::click_coil(in >> c & 1, c);
+  out = in;
 }
 
 static void list(FILE *f) {
@@ -154,6 +173,15 @@ static void say(const char *text) {
       if (const int relay = word(RELAY, RELAYS); relay >= 0) relays[kind] = relay;
       else return;
     }
+    return;
+  }
+  if (!strncmp(text, "hold", 4) && (!text[4] || text[4] == ' ')) { // "hold main" (soft, both): those coils in, for HOLD_MS unless it is said again; "hold off", or "hold" alone: out
+    for (text += 4; *text == ' ';) text++;
+    int relay = *text ? word(RELAY, 4) : 0; // (the four that are coils: "softer" is a length, and a held coil has none)
+    if (relay < 0 || *text) return;
+    if (hw::panel_out) relay = 0; // a dark panel holds no coil: Diagnostics goes on saying it through a sleep (its window is still there), and a coil is 120 mA of the cells for as long as that lasts. Said again after the wake, it is held again
+    if (relay != hold) hold_changes++, quiet_until = ms + 120; // (a coil's field comes or goes: no tap is made of that)
+    hold_until = ms + HOLD_MS, hold = relay;
     return;
   }
   if (!strncmp(text, "short ", 6)) { // "short 4": what a kind on "softer" is in for, a stretch. Nothing is played
@@ -282,6 +310,24 @@ static bool check(bool (*coil)(int)) {
   say("long 999"), kept = kept && long_ms == MOST_MS;
   long_ms = long_was;
   memcpy(relays, were, sizeof were);
+  // "hold": a coil in and kept in, far longer than any click, until "hold off" or until HOLD_MS have gone by with
+  // nobody saying it again; a click on the other coil plays as ever, and one on the held coil leaves it in
+  soft_in = 0, say("hold main");
+  kept = kept && play(500) == 500 && soft_in == 0;
+  say("both 3 2 4"), kept = kept && play(100) == 100 && soft_in == 7;
+  say(" 5"), kept = kept && play(50) == 50 && coil(0);
+  say("hold both"), kept = kept && play(10) == 10 && coil(1);
+  say("hold off"), kept = kept && play(5) == 0 && !coil(1);
+  soft_in = 0, say("hold soft");
+  kept = kept && play(HOLD_MS + 50) == 0 && soft_in == HOLD_MS - 1 && !coil(1); // (nobody said it again: let go)
+  say("hold soft"), play(HOLD_MS - 10), say("hold soft"), play(100);
+  kept = kept && coil(1) && !coil(0); // (said again in time: still in)
+  say("hold softer"), say("hold main soft"), play(2), kept = kept && coil(1) && !coil(0); // (words that are no coil's: nothing changes)
+  say("hold"), kept = kept && play(2) == 0 && !coil(1); // ("hold" alone lets go)
+  const bool out_was = hw::panel_out; // a dark panel holds no coil, and one held as it goes dark is let go at the next saying; lit again, it holds
+  say("hold main"), play(2), hw::panel_out = true, say("hold main"), kept = kept && play(2) == 0 && !coil(0);
+  hw::panel_out = false, say("hold main"), kept = kept && play(2) == 2 && coil(0);
+  hw::panel_out = out_was, say("hold"), play(1);
   return kept && !coil(0) && !coil(1);
 }
 } // namespace click

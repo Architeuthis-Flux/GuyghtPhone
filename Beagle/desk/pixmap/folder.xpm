@@ -1,0 +1,22 @@
+/* XPM */
+static char *folder[] = {
+"16 16 3 1",
+". c None",
+"K c #101010",
+"Y c #FFD75E",
+"................",
+"................",
+"..KKKKK.........",
+".KYYYYYK........",
+".KYYYYYYKKKKKKK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KYYYYYYYYYYYYK.",
+".KKKKKKKKKKKKKK.",
+"................",
+"................"};

@@ -281,23 +281,23 @@ def table(light):  # the desktop's own settings (the Panel page's first rows and
             ("At start", "startup", ["none"] + apps, {"none": "Desktop"}, "none", False),
             ("Frames", "fps", FRAMES, {v: v + " /s" for v in FRAMES}, "60", False),
             ("Rotation", "top", ["left", "right"], {"left": "0 deg", "right": "180 deg"}, "left", True),  # (begun again: `session` hands the top to deskd.py and to Hubba once, at the start)
-            ("Auto rotate", "rotate_auto", ["off", "on"], {"off": "Off", "on": "On"}, "off", False),  # the top by the tilt sensor, live, no app ended (deskd.py: auto_turn); off: Rotation's
+            ("Auto rotate", "rotate_auto", ["off", "on"], {}, "off", False),  # the top by the tilt sensor, live, no app ended (deskd.py: auto_turn); off: Rotation's
             ("Dream after", "dream_after", ["0", "60", "120", "300", "600", "1800"], {"0": "never", "60": "1 min", "120": "2 min", "300": "5 min", "600": "10 min", "1800": "30 min"}, "300", False),
             ("Sleep after", "sleep_after", ["0", "60", "300", "600", "1800", "3600"], {"0": "never", "60": "1 min", "300": "5 min", "600": "10 min", "1800": "30 min", "3600": "1 h"}, "600", False),  # nobody at it this long, and it has not been moved: the panel goes out, the board stays up; a touch or picking it up brings it back (deskd.py: sleep)
-            ("Desk mode", "desk_mode", ["off", "on"], {"on": "On", "off": "Off"}, "off", False),  # on: with a computer on the USB socket it does not sleep (a charger cannot be seen; it never powers off with a computer there)
+            ("Desk mode", "desk_mode", ["off", "on"], {}, "off", False),  # on: with a computer on the USB socket it does not sleep (a charger cannot be seen; it never powers off with a computer there)
             ("Off after", "off_after", ["0", "900", "1800", "3600", "7200"], {"0": "never", "900": "15 min", "1800": "30 min", "3600": "1 h", "7200": "2 h"}, "3600", False),  # nobody at it this long: the board powers off (deskd.py; not with a computer on its USB socket). The key starts it again  # nobody at it this long: the dream (deskd.py)
             ("Dream", "dream", ["dream"] + [a for a in apps if a not in ("dream", "3body")], {"dream": "three bodies"}, "dream", False)]  # ...and what is dreamt: the quiet picture, or any app (which deskd.py ends when someone comes)
     return [r for r in rows if not (light and r[1] == "colour")]  # (the light skin is black)
 
 
 def magnets():  # the Magnets page's settings, likewise (probe.py and deskd.py have what each does)
-    return [("Magnet probe", "probe", ["on", "off"], {"on": "On", "off": "Off"}, "on", False),
+    return [("Magnet probe", "probe", ["on", "off"], {}, "on", False),
             ("Hold to click", "probe_dwell", DWELLS, {v: "%.2f s" % float(v) if float(v) else "off" for v in DWELLS}, "1.2", False),
             ("Probe flip", "probe_flip", ["none", "x", "y", "xy"], {}, "x", False),
             ("Sensitivity", "fit_sense", list(SENSE), {v: v + " of 5" for v in SENSE}, "4", False),
             ("Touch at", "probe_touch", TOUCHES, {v: v + " mm" for v in TOUCHES}, "12", False),
             ("Corners", "probe_corner", ["0", "2", "4", "6", "8"], {v: "+" + v + " mm" for v in ("0", "2", "4", "6", "8")}, "4", False),
-            ("Compass in fit", "fit_compass", ["off", "on"], {"on": "On", "off": "Off"}, "off", False)]  # (Kevin, 2026-12-28: "optionally use the compass in the magnetometer fit": the compass's word on the earth's field, once Iron calibrate has measured how the two lie; probe.py's kept_levers hands it over)
+            ("Compass in fit", "fit_compass", ["off", "on"], {}, "off", False)]  # (Kevin, 2026-12-28: "optionally use the compass in the magnetometer fit": the compass's word on the earth's field, once Iron calibrate has measured how the two lie; probe.py's kept_levers hands it over)
 
 
 def controls():  # the Controls page's settings: the trackball (deskd.py turns and scales its steps) and the tilt sensor (../tilt.h: how the chip lies)
@@ -310,7 +310,7 @@ def controls():  # the Controls page's settings: the trackball (deskd.py turns a
 def clicks():  # the Clicks page (a category of the first page): which of the clicker's two relays plays each kind of click (probe.py: CLICK_RELAYS; deskd.py says them to Hubba, and plays the kind changed)
     words = {"a": "A", "b": "B", "step": "Drum turn", "drum": "Drum click", "roll": "Ball roll", "ball": "Ball click", "tap": "Probe tap", "ask": "Apps"}  # (Kevin, 2026-12-26: "add separate options for A, B, drum click, ball movement, ball click". ask: whatever an app asks for)
     # "Softer" (Kevin, 2026-12-26: "let's make an even softer click for the ball by pulsing for a shorter duration and make it selectable in the menu"): the soft relay, each pulse cut to the last row's milliseconds. On every row: the ball's two are what he asked it for
-    return [(words[kind], "click_" + kind, list(CLICK_WORDS), {word: word.capitalize() for word in CLICK_WORDS}, relay, False) for kind, relay in CLICK_RELAYS.items()] + [
+    return [(words[kind], "click_" + kind, list(CLICK_WORDS), {}, relay, False) for kind, relay in CLICK_RELAYS.items()] + [
         ("Soft ms", "click_long", CLICK_LONGS, {v: v + " ms" for v in CLICK_LONGS}, CLICK_LONG, False),  # (2026-12-27, "widen the spread a bit between the 2 strengths": Soft's own length, beside Softer's; each step is heard)
         ("Softer ms", "click_short", CLICK_SHORTS, {v: v + " ms" for v in CLICK_SHORTS}, CLICK_SHORT, False),
         ("Fast roll +", "click_fast", CLICK_FASTS, {v: "+" + v + " ms" if v != "0" else "off" for v in CLICK_FASTS}, CLICK_FAST, False)]  # (2026-12-27, "a softer ball roll gets longer the faster its moving": the Ball roll's click, that much longer at the fastest roll)
@@ -955,7 +955,7 @@ def check():
             assert default in values and len(set(values)) == len(values), word
     assert [(r[0], r[1], r[4]) for r in clicks()] == [("A", "click_a", "both"), ("B", "click_b", "both"), ("Drum turn", "click_step", "main"), ("Drum click", "click_drum", "both"), ("Ball roll", "click_roll", "off"),
                                                       ("Ball click", "click_ball", "both"), ("Probe tap", "click_tap", "main"), ("Apps", "click_ask", "main"), ("Soft ms", "click_long", "12"), ("Softer ms", "click_short", "3"), ("Fast roll +", "click_fast", "6")]
-    assert all(r[2] == ["main", "soft", "softer", "both", "off"] and r[3]["softer"] == "Softer" for r in clicks()[:-3]) and clicks()[-2][2][0] == "1" and clicks()[-2][3]["4"] == "4 ms" and clicks()[-3][3]["12"] == "12 ms"
+    assert all(r[2] == ["main", "soft", "softer", "both", "off"] and r[3] == {} for r in clicks()[:-3]) and clicks()[-2][2][0] == "1" and clicks()[-2][3]["4"] == "4 ms" and clicks()[-3][3]["12"] == "12 ms"
     assert [r[1] for r in table(True)].count("colour") == 0 and [r[1] for r in table(False)].count("colour") == 1
     probe_row = next(r for r in magnets() if r[1] == "probe")  # the word probe.py reads, and a tap either way turns it over
     assert stepped(probe_row[2], "on", 1, probe_row[4]) == "off" and stepped(probe_row[2], "off", 1, probe_row[4]) == "on" and probe_row[4] == "on"
@@ -1058,12 +1058,12 @@ def check():
         toy = [r[0] for r in got["rows"]()]
         got["tap"](0, 1), got["rows"](), got["tap"](FIRST.index("Clicks"), 1)  # (a tap is on the rows as they were last asked for)
         assert toy[-2] == "Level" and toy.index("Tilt turn") < toy.index("Level")  # (the level's measuring, after the tilt sensor's setting and before the ball's set-up)
-        assert toy[0] == "< Back" and "Clicks" not in toy and toy[-1] in ("Ball set-up", "Roll the ball") and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "Both"), ("B", "Both"), ("Drum turn", "Main"), ("Drum click", "Both"), ("Ball roll", "Off"), ("Ball click", "Both"), ("Probe tap", "Main"), ("Apps", "Main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]
+        assert toy[0] == "< Back" and "Clicks" not in toy and toy[-1] in ("Ball set-up", "Roll the ball") and [r[:2] for r in got["rows"]()] == [("< Back", ""), ("A", "both"), ("B", "both"), ("Drum turn", "main"), ("Drum click", "both"), ("Ball roll", "off"), ("Ball click", "both"), ("Probe tap", "main"), ("Apps", "main"), ("Soft ms", "12 ms"), ("Softer ms", "3 ms"), ("Fast roll +", "+6 ms")]  # (every value word small, as "never" and "off" always were: Kevin's film of 2026-12-30 had "On", "off" and "Off" on one page)
         got["tap"](7, 1)
-        assert read()["click_tap"] == "soft" and got["rows"]()[7][:2] == ("Probe tap", "Soft")
+        assert read()["click_tap"] == "soft" and got["rows"]()[7][:2] == ("Probe tap", "soft")
         got["tap"](7, 1), got["tap"](10, -1), got["tap"](9, 1), got["tap"](11, -1)  # (the next word on is "softer"; its length a step down, Soft's a step up, by a millisecond since 2026-12-27; the fast roll's more a step down)
         assert read()["click_tap"] == "softer" and read()["click_short"] == "2" and read()["click_long"] == "13" and read()["click_fast"] == "5" and [r[:2] for r in got["rows"]()][7:] == [
-            ("Probe tap", "Softer"), ("Apps", "Main"), ("Soft ms", "13 ms"), ("Softer ms", "2 ms"), ("Fast roll +", "+5 ms")]
+            ("Probe tap", "softer"), ("Apps", "main"), ("Soft ms", "13 ms"), ("Softer ms", "2 ms"), ("Fast roll +", "+5 ms")]
         forget("click_short", "click_long", "click_fast", "click_tap"), got["tap"](0, 1)
         assert [r[0] for r in got["rows"]()] == FIRST and os.listdir(folder) == ["desk"]
         # Magnets: what is done comes first, the zero and the holder at the very top, and what is set after it (2026-12-27)

@@ -212,6 +212,20 @@ def drum_sign(step):
     return "-" if step > 0 else "+"
 
 
+def fitted(left, right, room, width):
+    """A row's word and its value as they fit in `room` pixels (`width`: a text's): too long, the longer of the
+    two loses its end, and a word that lost some ends in ".." (Kevin's film of 2026-12-30: in Files
+    "hubba-calibrate-res" and "hubba-calibrate-s" were two cut names with nothing to say so)."""
+    whole = left
+    while (left or right) and width(left) + width(right) + (6 if right else 0) > room:
+        left, right = (left[:-1], right) if width(left) >= width(right) else (left, right[:-1])
+    if left != whole:
+        while left and width(left + "..") + width(right) + (6 if right else 0) > room:
+            left = left[:-1]
+        left = left.rstrip() + ".." if left else left
+    return left, right
+
+
 def editor(W, H, known, under=0):
     """Where an editor's things are in a window W by H: {name: (x, y, w, h)}. From the top:
     "back", a row; "value", the room that is left, for the value; "slide", the slider's
@@ -446,7 +460,7 @@ def run(title, rows, tap, every=1.0, held=None):
             parts = [(*at["back"], "row", how("back"), "< Back", edit[1]), (*at["value"], "value", "", now_rows[edit[0]][1])]
             parts += [(*at[sign], "sign", how(sign), sign) for sign in "-+"]
             if "slide" in at:
-                parts += [(*at["slide"], "slide", how("slide"), *e[:2]), (*at["cancel"], "row", how("cancel"), "Cancel", "was " + edit[3])]
+                parts += [(*at["slide"], "slide", how("slide"), *e[:2]), (*at["cancel"], "row", how("cancel"), "Cancel (was %s)" % edit[3], "")]  # (all of it at the left: with no help under it this row is the window's last, and the keyboard's tab covers that row's right end, where "was 2 of 5" stood until 2026-12-30 and showed as "was 2 o")
             more = len(words) > n  # the help's first lines, the last of them saying so when there are more
             parts += [(0, at["help"][1] + i * ROW, W, ROW, "row", how("help") if more else "", line, "v more" if more and i == n - 1 else "") for i, line in enumerate(words[:n])]
             return parts
@@ -467,9 +481,7 @@ def run(title, rows, tap, every=1.0, held=None):
         ink = gcs["bg"] if pressed else hots[0] if how == "under" else gcs["fg"]  # its marks: the background's colour on the bar, the rainbow's first under the pointer
         marks = []  # the texts to draw: (gc, x, the line they stand on, the words)
         if kind == "row":  # a word at the left, a value at the right
-            left, right = shows[0], shows[1].encode("latin-1", "replace").decode("latin-1")
-            while (left or right) and width(left) + width(right) + (6 if right else 0) > w - 2 * EDGE:  # too long for the row: the longer of the two loses its end
-                left, right = (left[:-1], right) if width(left) >= width(right) else (left, right[:-1])
+            left, right = fitted(shows[0], shows[1].encode("latin-1", "replace").decode("latin-1"), w - 2 * EDGE, width)
             for at, words in ((x + EDGE, left), (x + w - EDGE - width(right), right)):
                 if how != "under":
                     marks.append((ink, at, y + ROW - 3, words))
@@ -687,6 +699,9 @@ def check():
     page_two = ["up", 8, 9, 10, "down"]
     assert stepped_to(page_two, None, 1) == (8, 0) and stepped_to(page_two, None, -1) == (10, 0) and stepped_to(page_two, 9, 1) == (10, 0) and stepped_to(page_two, 9, -1) == (8, 0)
     assert stepped_to(page_two, 10, 1) == (10, 1) and stepped_to(page_two, 8, -1) == (8, -1) and stepped_to([0, 1, 2], 2, 1) == (2, 0) and stepped_to([0, 1, 2], 0, -1) == (0, 0)
+    six = lambda text: 6 * len(text)  # (a face six pixels a letter)
+    assert fitted("Brightness", "100 %", 127, six) == ("Brightness", "100 %") and fitted("hubba-calibrate-result.txt", "589 B", 127, six) == ("hubba-calibra..", "589 B") and fitted("a" * 40, "", 60, six) == ("a" * 8 + "..", "") and fitted("", "", 5, six) == ("", "")
+    assert all(six(l) + six(r) + (6 if r else 0) <= room for room in (30, 60, 127) for l, r in [fitted("a long word here", "and a value", room, six)])
     assert stepped_to(["back", "-", "+", "slide", "cancel"], "+", 1) == ("cancel", 0) and stepped_to([], None, 1) == (None, 0) and stepped_to(page_two, 77, 1) == (8, 0)
     # OK and A: the buttons' mark first, else what the pointer is on; never the track, and nothing with neither
     assert middle([("up", 0, 0, 135, 16), (4, 0, 16, 135, 16), ("down", 0, 130, 135, 16)], 4) == (67, 24) and middle([(4, 0, 16, 135, 16)], 5) is None and middle([], None) is None

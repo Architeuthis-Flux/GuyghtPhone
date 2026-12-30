@@ -26,7 +26,7 @@ rsync -rc --delete $COMMON "$FROM/test/" "$TO/test/"
 rsync -c "$FROM/platformio.ini" "$TO/platformio.ini"
 rsync -rc --delete --delete-excluded $COMMON \
   --exclude=/HANDOFF.md --exclude=/pocketbeagle-2-main --exclude=/tablet_touch_data --exclude=/known-good --exclude=/data \
-  --exclude=/hubba --exclude='/hubba.*' --exclude='/check_model' --exclude='/check_fit' --exclude='/check_desk' --exclude='/check_tmag' --exclude='/check_pins' \
+  --exclude=/hubba --exclude='/hubba.before*' --exclude=/hubba.new --exclude=/hubba.o --exclude='/check_model' --exclude='/check_fit' --exclude='/check_desk' --exclude='/check_tmag' --exclude='/check_pins' \
   --exclude=/probeled --exclude=/magarray --exclude=/mspm0-firmware --exclude=/testolomew/build \
   --exclude=/sand/sand --exclude=/sand/check_sand --exclude=/semi/semi --exclude=/semi/check_semi --exclude=/circuit/circuit --exclude=/circuit/check_circuit --exclude=/circuit/check_kit \
   --exclude=/circuit/shots --exclude=/semi/shots --exclude=/circuit/his-page --exclude=/semi/his-page --exclude=/desk/mlvwm --exclude=/desk/boot.bin \

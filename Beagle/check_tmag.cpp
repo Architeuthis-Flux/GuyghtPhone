@@ -176,18 +176,27 @@ static FakeChip thread_chip;
 // round (tmag_round) a hundredth of a second after the last. Minutes of the locator's rules pass in a second.
 static float offset_of[tmag::N][3], noise_mt;
 static Vec3 earth_is, held_in[tmag::N]; // a field alike on all sixteen (the earth's, as the thing is held), and one that is not (the probe in its holder): the fit's frame, mT. None until zero_case, below
+static Vec3 around[tmag::N]; // ...and what stands around the thing (steel on the bench, a relay's coil held in): another at every sensor
 static std::mt19937 dice(1);
 static void readings(float raw[tmag::N][3], const float *at, const float *moment) {
   for (int n = 0; n < tmag::N; n++) {
     const Vec3 m = at ? magFitDipoleField(PLACE[n], {at[0], at[1], at[2]}, {moment[0], moment[1], moment[2]}) : Vec3{0, 0, 0};
-    const Vec3 b = {m.x + earth_is.x + held_in[n].x, m.y + earth_is.y + held_in[n].y, m.z + earth_is.z + held_in[n].z};
+    const Vec3 b = {m.x + earth_is.x + held_in[n].x + around[n].x, m.y + earth_is.y + held_in[n].y + around[n].y, m.z + earth_is.z + held_in[n].z + around[n].z};
     const float back[3] = {-b.x, b.y, -b.z};
     tmag::to_sensor(back, tmag::TURN[n], raw[n]);
     for (int a = 0; a < 3; a++) raw[n][a] += offset_of[n][a] + noise_mt * std::normal_distribution<float>()(dice);
   }
 }
+static float hand_g, hand_dps; // held in a hand (zero_case, "held"): the tilt sensor's force and rate of turn never rest, by so much either way at a few Hz...
+static Vec3 hand_earth;        // ...about the earth's field as the thing is then held, which wobbles by 0.003 mT with it
 static FitNow rounds(int count, const float *at = nullptr, const float *moment = nullptr) {
   for (int k = 0; k < count; k++) {
+    if (hand_g > 0 || hand_dps > 0) {
+      static int n;
+      const float t = n++ * 0.01f;
+      tilt_now.down[0] = hand_g * sinf(t * 19), tilt_now.down[1] = hand_g * sinf(t * 23 + 1), tilt_now.spin[0] = hand_dps * sinf(t * 17 + 2), tilt_now.spin[1] = hand_dps * sinf(t * 21);
+      earth_is = {hand_earth.x + 0.003f * sinf(t * 9 + 2), hand_earth.y + 0.003f * sinf(t * 13), hand_earth.z + 0.003f * sinf(t * 7 + 1)};
+    }
     float raw[tmag::N][3];
     readings(raw, at, moment);
     replay_us += 10000, tmag_round(raw, tmag::ALL, tmag::ALL);
@@ -223,6 +232,7 @@ static FitNow rounds_as_it_was(int count, const float *at = nullptr, const float
 static const float KEVINS_HOLDER[tmag::N][3] = {{-0.5251f, -0.3220f, 0.1522f}, {-0.2372f, 0.4688f, -0.0912f}, {0.0901f, 0.2633f, -0.0519f}, {0.0952f, 0.1251f, -0.0289f}, {0.0547f, 0.0519f, -0.0091f}, {0.0373f, 0.0223f, -0.0015f}, {0.0235f, 0.0137f, -0.0037f}, {0.0183f, 0.0084f, -0.0035f},
                                                  {-0.0128f, 0.0016f, -0.0006f}, {-0.0107f, -0.0016f, -0.0012f}, {-0.0112f, 0.0011f, 0.0019f}, {-0.0097f, 0.0036f, -0.0025f}, {-0.0073f, 0.0077f, -0.0039f}, {-0.0013f, 0.0017f, -0.0012f}, {0.0001f, 0.0009f, 0.0035f}, {0.0006f, 0.0029f, -0.0011f}}; // the holder of his case as he taught it that night (data/dock: the fit's frame, mT)
 static int zero_case(int which, bool follow) {
+  const float taught = which == 65 ? 0.8f : which == 66 ? 1.5f : 1; // his holder's field, as taught and as it lies there: so many times what it was that night (a millimetre of seat is a tenth of it)
   const float S = 18914, wand[3] = {S * 0.33f, S * 0.33f, S * 0.884f}; // his wand's magnet, as the calibration measured it, leaning as a pen is held
   const float middle[3] = {0, 0, 30}, side[3] = {40, 25, 25}, edge[3] = {0, 110, 45}; // 20 mm over the glass's middle; half way out; where the sensors see it and no fit holds it
   const auto off = [](const FitNow &f, const float *at) { return !f.tracking ? 255 : (int)fminf(249, 10 * sqrtf((f.x - at[0]) * (f.x - at[0]) + (f.y - at[1]) * (f.y - at[1]) + (f.z - at[2]) * (f.z - at[2]))); };
@@ -240,15 +250,15 @@ static int zero_case(int which, bool follow) {
     held_as(by), tilt_now.spin[0] = 60;
     rounds(30, at, wand), tilt_now.spin[0] = 0;
   };
-  const auto lies = [](bool there) {
-    for (int n = 0; n < tmag::N; n++) held_in[n] = there ? Vec3{KEVINS_HOLDER[n][0], KEVINS_HOLDER[n][1], KEVINS_HOLDER[n][2]} : Vec3{0, 0, 0};
+  const auto lies = [&](bool there) {
+    for (int n = 0; n < tmag::N; n++) held_in[n] = there ? Vec3{taught * KEVINS_HOLDER[n][0], taught * KEVINS_HOLDER[n][1], taught * KEVINS_HOLDER[n][2]} : Vec3{0, 0, 0};
   };
   const auto s = [](float seconds) { return (int)lroundf(seconds * 100); };
   noise_mt = 0.017f;
   for (int n = 0; n < tmag::N; n++)
     for (int a = 0; a < 3; a++) offset_of[n][a] = 0.05f * (float)((n * 7 + a * 3) % 11 - 5) / 5;
   char folder[] = "/tmp/hubba-zero-XXXXXX";
-  const bool kept = which == 3 || which == 5 || which == 8 || which == 12 || which == 13, holder = which == 5 || which == 8 || which == 11 || which == 12 || which == 13; // a zero kept from the start before (the sensors' own offsets); his holder taught
+  const bool kept = which == 3 || which == 5 || which == 8 || which == 12 || which == 13 || which == 24 || which == 25 || which == 56 || (which >= 65 && which <= 66) || (which >= 73 && which <= 74) || which == 88, holder = which == 5 || which == 8 || which == 11 || which == 12 || which == 13 || which == 24 || which == 25 || which == 56 || (which >= 65 && which <= 66) || (which >= 73 && which <= 74) || which == 88; // a zero kept from the start before (the sensors' own offsets); his holder taught
   setenv("HUBBA_DOCK", "", 1);
   if ((kept || holder) && mkdtemp(folder)) {
     const std::string file = std::string(folder) + "/dock";
@@ -263,19 +273,20 @@ static int zero_case(int which, bool follow) {
       fclose(z);
     }
     if (FILE *d = holder ? fopen(file.c_str(), "w") : nullptr) {
-      for (int n = 0; n < tmag::N; n++) fprintf(d, "%.4f %.4f %.4f\n", KEVINS_HOLDER[n][0], KEVINS_HOLDER[n][1], KEVINS_HOLDER[n][2]);
+      for (int n = 0; n < tmag::N; n++) fprintf(d, "%.4f %.4f %.4f\n", taught * KEVINS_HOLDER[n][0], taught * KEVINS_HOLDER[n][1], taught * KEVINS_HOLDER[n][2]);
       fclose(d);
     }
   }
   if (which == 3) held_as(0.05f); // (held another way than when the zero was kept)
-  if (which == 5) lies(true);
+  if (which == 5 || which == 24 || which == 25 || which == 56 || (which >= 65 && which <= 66) || (which >= 73 && which <= 74) || which == 88) lies(true);
   replay_us = 1;
   tmag_begin();
   tilt_now.there = true, tilt_now.has = 1, tilt_now.down[2] = 1; // (a tilt sensor that answers, the thing lying flat and still)
+  if (which == 77) tilt_now.spin[1] = 25; // (case 77: a chip whose rate of turn stands at 25 degrees a second with the thing at rest, its own offset)
   const float *first = which == 3 ? middle : nullptr; // (case 3: the wand is there as it starts)
   rounds(s(1.5f), first, wand);
   for (const char *lever : {"present=0.03", "smooth=0.12", "strength=18914"}) fit_say(lever);
-  if (!follow) fit_say("earth follow=0");
+  if (!follow && which < 20) fit_say("earth follow=0"), fit_say("fast zero=0"); // (as until 2026-12-28: neither the earth's field followed nor, since 2026-12-29, a fast zero at rest, which takes what all read alike too. From 20 on `follow` is each case's own: below)
   int out = 255;
   if (which == 0) rounds(s(3), middle, wand), turned(0.05f, middle), out = off_at(5, middle);                                  // turned under the wand: five seconds on
   if (which == 1) rounds(s(3), middle, wand), turned(0.02f, middle), out = off_at(2, middle);                                  // ...a tilt's worth: two seconds on
@@ -336,21 +347,340 @@ static int zero_case(int which, bool follow) {
     }
     out = f.present ? 255 : which == 9 ? (int)lroundf(10 * sum / counted) : (int)fminf(249, lroundf(most * 10000)); // (tenths of a mm; tenths of a microtesla)
   }
+  // ---- moved (fit.cpp: "moved"; Kevin, 2026-12-29: "the probe tracking is fine until I move the board and then it's way off") ----
+  if (which >= 20) {
+    const float far_up[3] = {0, 0, 110}, by_relay[3] = {-40, -25, 25}; // 100 mm over the glass's middle; over the glass by the relay (below)
+    const auto bench = [](float share) { // what the bench has of steel and magnets where the thing now lies: another at every sensor, a slope of 0.03 mT across the rows and 0.02 alike
+      for (int n = 0; n < tmag::N; n++) {
+        const float x = PLACE[n].x / 72, y = PLACE[n].y / 48;
+        around[n] = {share * (0.015f * x + 0.0084f), share * (0.010f * y - 0.006f), share * (-0.012f * x + 0.008f * y + 0.0171f)};
+      }
+    };
+    const auto slid = [&](const float *at) { // slid across the bench in a fifth of a second: no turn, the force another for as long, the bench's field another from then on
+      for (int k = 0; k < 20; k++) tilt_now.down[0] = 0.12f * sinf(k * 0.314f), tilt_now.down[1] = -0.05f * sinf(k * 0.628f), bench((k + 1) / 20.0f), rounds(1, at, wand);
+      tilt_now.down[0] = tilt_now.down[1] = 0;
+    };
+    const auto knocked = [&](const float *at) { tilt_now.down[0] = 0.1f, rounds(8, at, wand), tilt_now.down[0] = 0; }; // a knock on the bench: the force alone, and nothing is another after it
+    const auto hover = [&](float seconds, const float *at) { // a wand held there in a hand, its tremor 0.3 mm rms at 3 to 5 Hz, the bench knocked every ten seconds: the worst second's mean of how far off the pointer is, tenths of a mm (255: no pointer for a second)
+      int worst = 0, sum = 0, tracked = 0;
+      for (int k = 0; k < s(seconds); k++) {
+        const float t = k * 0.01f, here[3] = {at[0] + 0.42f * sinf(t * 19.5f), at[1] + 0.42f * sinf(t * 27.0f + 1), at[2] + 0.42f * sinf(t * 31.4f + 2)};
+        if (k % 1000 == 500) tilt_now.down[0] = 0.1f;
+        if (k % 1000 == 508) tilt_now.down[0] = 0;
+        const int now = off(rounds(1, here, wand), at);
+        if (now < 250) sum += now, tracked++;
+        if (k % 100 == 99) {
+          if (k >= 300) worst = std::max(worst, tracked ? (sum + tracked / 2) / tracked : 255);
+          sum = tracked = 0;
+        }
+      }
+      return worst;
+    };
+    if (!follow && (which <= 27 || which == 54 || which == 55)) fit_say("fast zero=0"); // (20 to 27, 54 and 55, not `follow`: no fast zero, the fit as it was until 2026-12-29)
+    rounds(s(3));
+    if (which == 20 || which == 21) slid(nullptr), rounds(s(which == 20 ? 1 : 3)), out = off_at(1.5f, middle); // slid with the wand away; the wand over the middle 1 s, 3 s after
+    if (which == 22 || which == 23) bench(1), turned(0.05f, nullptr), rounds(s(which == 22 ? 1 : 3)), out = off_at(1.5f, middle); // turned, and what stands around is another too
+    if ((which == 22 || which == 23) && !follow && (moved || moved_at)) out = 0; // ("fast zero=0" was said before anything moved: nothing is latched by that turn, and no time of moving is kept for the zeros by itself to wait on. 0: one was, which the line that asks for "as it was" will not take)
+    if (which == 24 || which == 25 || which == 65 || which == 66 || which == 74 || which == 88) { // carried for two seconds with the probe in its holder (where it shifts, as in case 13), set down, the probe taken up 1 s, 3 s after (65 and 66: 1 s after, the holder taught at 0.8 and 1.5 times his field. 74 and 88: 1 s after, the thing having lain there for 25 s and for 40 s since its start before it is carried: no zero by itself yet, and one falls due as it is taken up)
+      if (which == 74 || which == 88) rounds(s(which == 74 ? 25 : 40));
+      const int zeros_were = fit_now().dock_zeros;
+      for (int k = 0; k < 200; k++) {
+        const float t = k * 0.01f;
+        tilt_now.spin[0] = 40 * sinf(t * 5), tilt_now.spin[1] = 25 * sinf(t * 3.1f + 1), tilt_now.down[0] = 0.2f * sinf(t * 2), tilt_now.down[1] = 0.1f * sinf(t * 3);
+        held_as(0.06f * (k + 1) / 200), bench((k + 1) / 200.0f);
+        if (k == 100)
+          for (int n = 0; n < tmag::N; n++) held_in[n] = {taught * 1.05f * (KEVINS_HOLDER[n][0] + 0.03f * KEVINS_HOLDER[n][1]), taught * 1.05f * (KEVINS_HOLDER[n][1] - 0.03f * KEVINS_HOLDER[n][0]), taught * 1.05f * KEVINS_HOLDER[n][2]};
+        rounds(1);
+      }
+      tilt_now.spin[0] = tilt_now.spin[1] = 0, tilt_now.down[0] = tilt_now.down[1] = 0;
+      const bool in_carry = fit_now().dock_zeros != zeros_were;
+      rounds(s(which == 25 ? 3 : 1)), lies(false);
+      const float beside[3] = {magArray.position[0].x * 0.6f, magArray.position[0].y * 0.6f, 25};
+      const int first_off = off_at(1.5f, middle);
+      out = std::max(first_off, off_at(1.5f, beside));
+      if ((which == 74 || which == 88) && in_carry) out = 254; // (a zero by itself was begun while it was carried)
+    }
+    if (which == 26 || which == 27) { // a relay's coil held in behind the panel, said as it is: 0.1 mT at the two sensors by it, a third of that at the next two, and no tilt event
+      fit_say("moved");
+      for (int n = 0; n < tmag::N; n++) around[n] = magFitDipoleField(PLACE[n], {-40, -20, -8}, {0, 0, 2000});
+      rounds(s(which == 26 ? 1 : 3));
+      const int first_off = off_at(1.5f, middle);
+      out = std::max(first_off, off_at(1.5f, by_relay));
+    }
+    if (which == 53) { // the bench knocked with the wand held 100 mm over the glass, which then comes down to the middle: what a fast zero has of it (0: none was taken), else how far off the pointer is a second on
+      rounds(s(2), far_up, wand), knocked(far_up), rounds(s(1.5f), far_up, wand);
+      const int taken = fit_now().fast_zeros;
+      out = off_at(1.5f, middle);
+      if (taken) out = 254;
+    }
+    if (which == 28 || which == 29) { // slid with the wand held 100 mm over the glass (in the other hand), where no shape tells it from the bench. 28: then taken away, and back over the middle 2 s later; 29: then straight down to the middle
+      if (!follow) fit_say("fast heal=1"); // (not `follow`: the doubt, as it came until 2026-12-30)
+      rounds(s(2), far_up, wand), slid(far_up), rounds(s(1.5f), far_up, wand);
+      if (which == 28) rounds(s(2)), out = off_at(1.5f, middle);
+      else out = off_at(3, middle);
+    }
+    if ((which >= 30 && which <= 32) || (which >= 50 && which <= 52)) { // a wand hovering in a hand for a minute, 10, 20, 40 mm over the glass's middle (50 to 52: the same with "fast zero=0")
+      if (!follow) fit_say("park=0");
+      if (which >= 50) fit_say("fast zero=0");
+      const float here[3] = {0, 0, which % 10 == 0 ? 20.0f : which % 10 == 1 ? 30.0f : 50.0f};
+      rounds(s(1), here, wand), out = hover(60, here);
+      if (fit_now().fast_zeros) out = 254;
+    }
+    if (which == 33) { // a wand lying on the glass, half way out
+      const float flat[3] = {S, 0, 0}, lying[3] = {40, 25, 13};
+      rounds(s(1), lying, flat);
+      for (int k = 0; k < 4; k++) knocked(lying), rounds(s(5), lying, flat);
+      out = 0;
+      for (int k = 0; k < 50; k++) out = std::max(out, off(rounds(1, lying, flat), lying));
+    }
+    if (which == 35 || which == 36 || which == 86 || which == 97 || which == 98) { // slid with the wand in use half way out (35; 86: the same slide with a turn in it, 30 degrees a second; 97: that at "moved in use=0"; 98: at 0 and then said back to 1), or the wand there a third of a second after the slide, before any zero could be taken (36): it stays 3 s (not `follow`: how far off it is then), goes for a second and a half, and comes over the middle
+      if (which == 97 || which == 98) fit_say("moved in use=0");
+      if (which == 98) fit_say("moved in use=1");
+      if (which != 36) rounds(s(2), side, wand), tilt_now.spin[2] = which == 35 ? 0 : 30, slid(side), tilt_now.spin[2] = 0;
+      else slid(nullptr), rounds(30);
+      out = off_at(3, side);
+      if (follow) rounds(s(1.5f)), out = off_at(1.5f, middle);
+    }
+    if ((which >= 37 && which <= 40) || which == 81) { // the slide of case 20 with a lever off, or no tilt chip answering: as it was
+      if (which == 37) fit_say("fast zero=0");
+      if (which == 81) fit_say("fast steady=0.0001"); // (no half second is that steady)
+      if (which == 38) fit_say("moved g=0");
+      if (which == 39) tilt_now.there = false;
+      if (which == 40) fit_say("fast away=0");
+      slid(nullptr), rounds(s(1)), out = off_at(1.5f, middle);
+    }
+    if (which == 41) { // the relay of case 26 held in, and let go three seconds later (said each time): the wand over the glass a second after
+      fit_say("moved");
+      for (int n = 0; n < tmag::N; n++) around[n] = magFitDipoleField(PLACE[n], {-40, -20, -8}, {0, 0, 2000});
+      rounds(s(3)), fit_say("moved");
+      for (int n = 0; n < tmag::N; n++) around[n] = {0, 0, 0};
+      rounds(s(1));
+      const int first_off = off_at(1.5f, middle);
+      out = std::max(first_off, off_at(1.5f, by_relay));
+    }
+    if (which == 42) { // nothing moved and nothing said: the wand about the glass for twenty seconds, away for five. How many fast zeros (100 more if any sensor's own offset is not exactly nothing)
+      for (int k = 0; k < 2000; k++) {
+        const float t = k * 0.01f, about[3] = {60 * sinf(t * 0.7f), 38 * sinf(t * 1.1f + 1), 22 + 8 * sinf(t * 0.5f)};
+        rounds(1, about, wand);
+      }
+      out = rounds(s(5)).fast_zeros;
+      for (int n = 0; n < tmag::N; n++) out += fast_now[n].x != 0 || fast_now[n].y != 0 || fast_now[n].z != 0 ? 100 : 0;
+    }
+    if (which == 43) { // the relay held in and said while the wand is in use half way out: 3 s on (not `follow`), and after the wand has been away for a second and a half
+      rounds(s(2), side, wand), fit_say("moved");
+      for (int n = 0; n < tmag::N; n++) around[n] = magFitDipoleField(PLACE[n], {-40, -20, -8}, {0, 0, 2000});
+      out = off_at(3, side);
+      if (follow) rounds(s(1.5f)), out = off_at(1.5f, middle);
+    }
+    if (which >= 45 && which <= 48) { // the shape by itself: what his wand 40, 60, 80, 100 mm over the glass's middle leaves of a plane across the rows, half a second's mean of the readings in their noise, in 0.0001 mT
+      const float up[3] = {0, 0, which == 45 ? 50.0f : which == 46 ? 70.0f : which == 47 ? 90.0f : 110.0f};
+      Vec3 mean[tmag::N] = {}, plane[tmag::N];
+      for (int k = 0; k < 50; k++) {
+        float raw[tmag::N][3];
+        readings(raw, up, wand);
+        for (int n = 0; n < tmag::N; n++) {
+          const float less[3] = {raw[n][0] - offset_of[n][0], raw[n][1] - offset_of[n][1], raw[n][2] - offset_of[n][2]};
+          float back[3];
+          tmag::to_array(less, tmag::TURN[n], back);
+          mean[n] = {mean[n].x - back[0] / 50, mean[n].y + back[1] / 50, mean[n].z - back[2] / 50};
+        }
+      }
+      fast_plane(mean, tmag::ALL, plane);
+      float bump = 0;
+      for (int n = 0; n < tmag::N; n++) bump += (mean[n].x - plane[n].x) * (mean[n].x - plane[n].x) + (mean[n].y - plane[n].y) * (mean[n].y - plane[n].y) + (mean[n].z - plane[n].z) * (mean[n].z - plane[n].z);
+      out = (int)fminf(249, lroundf(10000 * sqrtf(bump / 48)));
+    }
+    // ---- held in a hand: the tilt sensor never rests (Kevin's: 0.03 to 0.11 g from one look to the next, 0.3 s apart, on 2026-12-28) ----
+    const auto picked_up = [&] { // taken up and carried for two seconds, as cases 24 and 25 are, to where the bench's field is the slope; then held
+      for (int k = 0; k < 200; k++) {
+        const float t = k * 0.01f;
+        tilt_now.spin[0] = 40 * sinf(t * 5), tilt_now.spin[1] = 25 * sinf(t * 3.1f + 1), tilt_now.down[0] = 0.2f * sinf(t * 2), tilt_now.down[1] = 0.1f * sinf(t * 3);
+        held_as(0.06f * (k + 1) / 200), bench((k + 1) / 200.0f);
+        rounds(1);
+      }
+      hand_earth = earth_is, hand_g = 0.05f, hand_dps = 5;
+    };
+    if (which == 54 || which == 55) picked_up(), rounds(s(which == 54 ? 1 : 3)), out = off_at(1.5f, middle); // picked up, carried, held: the wand over the glass 1 s, 3 s after the carry
+    if (which == 56) { // held in a hand for a hundred seconds with the probe in its holder: how many zeros by itself it has had there (on a bench: at 20 s and at 80)
+      const int before = fit_now().dock_zeros;
+      if (follow) picked_up();
+      out = rounds(s(100)).dock_zeros - before;
+    }
+    if (which >= 57 && which <= 59) { // a wand held in a hand over the glass's middle for a minute, swaying by a millimetre and a half (case 6's), 20, 40, 60 mm up, the park rule as it comes: then moved half way out. (No longer than a minute: 60 mm up the locator's own following of what it cannot fit takes the wand's field into its zeros in two, whatever is done here: three of twelve runs of the noise)
+      const float up = which == 57 ? 30.0f : which == 58 ? 50.0f : 70.0f;
+      if (!follow) fit_say("park over=0"); // (not `follow`: as until 2026-12-30)
+      FitNow f = fit_now();
+      const int zeros = magArray.baselineCount;
+      for (int k = 0; k < 6000; k++) {
+        const float t = k * 0.01f, here[3] = {1.5f * sinf(t * 0.9f), 1.5f * sinf(t * 0.6f + 1), up + sinf(t * 0.4f)};
+        f = rounds(1, here, wand);
+      }
+      const float there[3] = {0, 0, up};
+      out = (int)magArray.baselineCount != zeros ? 254 : off(f, there); // (254: a zero was taken under it)
+      if (out < 250) out = off_at(1.5f, side);
+    }
+    if (which >= 60 && which <= 62) { // nothing in a hand, and still for a minute and a half: a wand left lying beside the panel's end at the glass's level (60); one laid on a stand 30 mm over the glass's middle (61), and 60 mm (62). 0: nothing shows any more; 254: a magnet is still read
+      const float beside[3] = {125, 10, 8}, stand[3] = {0, 0, which == 61 ? 40.0f : 70.0f}, flat[3] = {S, 0, 0};
+      if (!follow) fit_say("park over=0");
+      out = rounds(s(90), which == 60 ? beside : stand, which == 60 ? flat : wand).present ? 254 : 0;
+    }
+    if (which == 63) { // held in a hand all the while, nothing carried anywhere: the wand comes to hang 100 mm over the glass in the other hand, the hand that holds the thing turns it by five degrees meanwhile (0.004 mT of the earth's field), and the wand comes down to the middle. 254 if a fast zero took any of the wand
+      hand_earth = earth_is, hand_g = 0.05f, hand_dps = 5;
+      rounds(s(3)), rounds(s(2), far_up, wand);
+      for (int k = 0; k < 50; k++) tilt_now.spin[2] = 10, hand_earth = {0.42f * 0.004f * (k + 1) / 50, -0.30f * 0.004f * (k + 1) / 50, 0.857f * 0.004f * (k + 1) / 50}, rounds(1, far_up, wand);
+      tilt_now.spin[2] = 0, rounds(s(3), far_up, wand);
+      const int taken = fit_now().fast_zeros;
+      out = taken ? 254 : off_at(1.5f, middle);
+    }
+    if (which == 64) { // a wand lying on the glass for 45 s, the park rule as it comes: how far off its pointer is then (it is under the rule's 12 mm, and was never parked)
+      const float flat[3] = {S, 0, 0}, lying[3] = {40, 25, 13};
+      out = off(rounds(s(45), lying, flat), lying);
+    }
+
+    // ---- 2026-12-30, after the review: what each rule alone keeps out, and each lever ----
+    const auto glide = [&](const float *from, const float *to, int n) { // the wand from here to there in so many rounds
+      for (int k = 0; k < n; k++) {
+        const float u = (k + 1.0f) / n, here[3] = {from[0] + u * (to[0] - from[0]), from[1] + u * (to[1] - from[1]), from[2] + u * (to[2] - from[2])};
+        rounds(1, here, wand);
+      }
+    };
+    const auto relay = [] { // the coil of cases 26 and 41, held in
+      for (int n = 0; n < tmag::N; n++) around[n] = magFitDipoleField(PLACE[n], {-40, -20, -8}, {0, 0, 2000});
+    };
+    const auto none_fast = [] { // every sensor's own fast zero is exactly nothing
+      for (int n = 0; n < tmag::N; n++)
+        if (fast_now[n].x != 0 || fast_now[n].y != 0 || fast_now[n].z != 0) return false;
+      return true;
+    };
+    if (which == 67 || which == 93 || which == 94) { // TAPPED: the thing lying still and nothing moved. The wand in use for 3 s with a tap in it (one look of the tilt chip 0.06 g off, the next time 0.25: the panel's recording of 2026-12-28 has them from 0.04 to 0.25; and with it a rate of turn of 5 degrees a second, which a tap may well give: that recording has no rates), then resting 100 mm over the glass for 2 s; twelve times. How far off it is in use, on average (a round with no pointer: 25 mm); 254 if a fast zero was taken. Not `follow`: "fast zero=0"
+      if (which != 67) fit_say("moved in use=2"); // (93: any jolt is a move with the wand in use, as until the tap's rule. Its figure whether a fast zero was taken or not; not `follow`: how many were. 94: and said back to 1: as 67)
+      if (which == 94) fit_say("moved in use=1");
+      if (!follow && which == 67) fit_say("fast zero=0");
+      int sum = 0, counted = 0;
+      for (int rep = 0; rep < 12; rep++) {
+        glide(far_up, middle, 30);
+        for (int k = 0; k < 300; k++) {
+          tilt_now.down[0] = k >= 150 && k < 154 ? (rep & 1 ? 0.25f : 0.06f) : 0, tilt_now.spin[0] = k >= 150 && k < 154 ? 5.0f : 0;
+          const int now = off(rounds(1, middle, wand), middle);
+          if (k >= 30) sum += std::min(now, 250), counted++;
+        }
+        glide(middle, far_up, 30), rounds(s(2), far_up, wand);
+      }
+      out = which == 93 ? (follow ? std::min(249, (sum + counted / 2) / counted) : std::min(249, fit_now().fast_zeros)) : fit_now().fast_zeros ? 254 : std::min(249, (sum + counted / 2) / counted);
+    }
+    if (which == 95 || which == 96) { // TURNED IN USE: held in a hand (as case 63). The wand in use for 3 s, and in the middle of that the thing turned by five degrees in half a second (10 degrees a second; the earth's field another by 0.004 mT alike, one way and the next time back), then the wand resting 100 mm over the glass for 2 s; twelve times. How far off it is in use, on average over the rounds that have a pointer. 95: as it comes, "moved in use=1" (not `follow`: "fast zero=0"); 96: "moved in use=0"
+      if (which == 96) fit_say("moved in use=0");
+      if (!follow) fit_say("fast zero=0");
+      hand_earth = earth_is, hand_g = 0.05f, hand_dps = 5;
+      rounds(s(3));
+      int sum = 0, counted = 0;
+      float by = 0;
+      for (int rep = 0; rep < 12; rep++) {
+        glide(far_up, middle, 30);
+        for (int k = 0; k < 300; k++) {
+          const bool turns = k >= 150 && k < 200;
+          tilt_now.spin[2] = turns ? 10.0f : 0;
+          if (turns) by += (rep & 1 ? -1 : 1) * 0.004f / 50, hand_earth = {0.42f * by, -0.30f * by, 0.857f * by};
+          const int now = off(rounds(1, middle, wand), middle);
+          if (k >= 30 && now < 250) sum += now, counted++;
+        }
+        glide(middle, far_up, 30), rounds(s(2), far_up, wand);
+      }
+      out = counted ? std::min(249, (sum + counted / 2) / counted) : 255;
+    }
+    if (which == 68) { // THE FIRST USE AFTER A MOVE: the slide of case 20, its zero taken; two seconds on the wand comes, pausing a second 100 mm over the glass on its way down to the middle. Not `follow`: "fast heal=1", the doubt, as it came until 2026-12-30
+      const float off_far[3] = {0, 0, 400};
+      if (!follow) fit_say("fast heal=1");
+      slid(nullptr), rounds(s(2));
+      glide(off_far, far_up, 40), rounds(s(1), far_up, wand), glide(far_up, middle, 30);
+      out = off_at(1.5f, middle);
+    }
+    if (which == 69 || which == 70) { // the relay held in and said while the wand comes to where no fit holds it, and stays a second and a half; then over the middle. 69: laid down beside the panel's end, 0.2 mT at the sensor by it, beyond the bar; 70: hanging at the edge of reach, 0.07 mT, under it. Not `follow`: "fast zero=0" (the coil's own field in the zeros' way, and nothing else)
+      const float flat[3] = {S, 0, 0}, beside[3] = {105, 10, 8};
+      if (!follow) fit_say("fast zero=0");
+      rounds(s(2)), fit_say("moved"), relay();
+      rounds(s(1.5f), which == 69 ? beside : edge, which == 69 ? flat : wand);
+      out = off_at(1.5f, middle);
+    }
+    if (which == 71) { // THE SHAPE ALONE: a knock, and then the wand comes to hang at the edge of reach, where no fit holds it. What is read is another than before the knock, steady, under the bar: a bump. Over the middle a second and a half on. Not `follow`: "fast bump=1", no shape asked
+      if (!follow) fit_say("fast bump=1");
+      knocked(nullptr), rounds(s(1.5f), edge, wand);
+      out = off_at(1.5f, middle);
+    }
+    if (which == 72) { // IN USE ALONE: no shape asked ("fast bump=1"); the thing turned on the spot with the wand away (a latch), and at once a wand on a stand 40 mm over the glass's middle, in use, steady, under the bar, and not there before the turn. The fast zeros taken under it in three seconds
+      const float here[3] = {0, 0, 50};
+      fit_say("fast bump=1");
+      turned(0, nullptr), out = rounds(s(3), here, wand).fast_zeros;
+    }
+    if (which == 73) { // NEVER STILL: in a hand that jolts it by 0.3 g three times a second, the probe in its holder, for a hundred and ten seconds: the zeros by itself it has had there (the first is due 20 s after its start and the next a minute on, each ten seconds late: 26 s and 97 s from here)
+      const int before = fit_now().dock_zeros;
+      for (int k = 0; k < 11000; k++) tilt_now.down[0] = k % 30 < 4 ? 0.3f : 0, rounds(1);
+      out = fit_now().dock_zeros - before;
+    }
+    if (which == 75) { // BESIDE THE PICTURE: the map says the glass's middle lies 300 pixels off the picture's edge, and a wand stands 50 mm over it, 60 above the sensors, for two minutes: 0, nothing shows any more (taken for no probe, as anything beside the thing is at any height); 254, a magnet is still read
+      const float stand[3] = {0, 0, 60};
+      fit_say("map=0 0.8 367 0.8 0 79.5");
+      out = rounds(s(120), stand, wand).present ? 254 : 0;
+    }
+    if (which == 92) { // ...and the same stand over the picture as it is, with "park over=0": 0, taken for no probe as it always was; 254, still read
+      const float stand[3] = {0, 0, 60};
+      fit_say("park over=0");
+      out = rounds(s(120), stand, wand).present ? 254 : 0;
+    }
+    if (which == 76) { // FROM THE SENSORS: the glass 26 mm over them ("plane=26 0 0"), a wand on a stand 60 mm above the sensors, 34 over that glass, for a minute and a half: 254, it is still read (not parked: over 50 from the sensors); 0, it was taken for no probe
+      const float stand[3] = {0, 0, 60};
+      fit_say("plane=26 0 0");
+      out = rounds(s(90), stand, wand).present ? 254 : 0;
+    }
+    if (which == 77) slid(nullptr), rounds(s(1)), out = off_at(1.5f, middle); // the slide of case 20 on a chip whose rate of turn stands at 25 degrees a second (above: from the start)
+    if (which >= 78 && which <= 80) { // "FAST ZERO=0" GIVES BACK. 78: "moved" said with nothing another but the wand, which has come to hang 100 mm over the glass: a fast zero of the wand, a wrong one. Down at the middle then. 79: the same, and "fast zero=0" said as it comes down (254 if any sensor's fast zero is then not exactly nothing). 80: the slide of case 20 and its fast zero, a right one; a zero of them all asked for; then "fast zero=0", and the wand over the middle (those zeros were taken with the fast zero off the readings: it stays)
+      if (which == 80) slid(nullptr), rounds(s(1)), fit_say("zero away"), rounds(s(2)), fit_say("fast zero=0"), rounds(s(1));
+      else {
+        rounds(s(2)), fit_say("moved"), rounds(s(1.5f), far_up, wand);
+        if (which == 79) fit_say("fast zero=0");
+        glide(far_up, middle, 30);
+      }
+      out = off_at(1.5f, middle);
+      if (which == 79 && !none_fast()) out = 254;
+    }
+    if (which == 82) fit_say("moved dps=0"), bench(1), turned(0.05f, nullptr), rounds(s(1)), out = off_at(1.5f, middle); // case 22 with the rate of turn setting no latch
+    if (which == 83 || which == 89) fit_say(which == 83 ? "moved hand g=0" : "moved hand dps=0"), picked_up(), rounds(s(1)), out = off_at(1.5f, middle); // case 54 with no bar of a hand's own for the force (83), for the rate of turn (89)
+    if (which == 91) { // NEVER STILL, the probe away and nothing showing: jolted by 0.3 g three times a second from here on. The zeros by itself it has had 34 s on (ten of these) and 42 s on (one of these): the first is due half a minute after its start, and comes ten seconds late
+      const int before = fit_now().away_zeros;
+      int early = 0;
+      for (int k = 0; k < 4200; k++) {
+        tilt_now.down[0] = k % 30 < 4 ? 0.3f : 0, rounds(1);
+        if (k == 3400) early = fit_now().away_zeros - before;
+      }
+      out = 10 * early + fit_now().away_zeros - before;
+    }
+    if (which == 84 || which == 85) { // the slide of case 20, and one sensor steps by 0.08 mT by itself with the jolt (S15 does on the panel, by 0.03 to 0.05: two recordings of 2026-12-28. At 0.05 it is a bump in seven of twelve runs of the noise, at 0.08 in all). 85: "fast odd=1"
+      if (which == 85) fit_say("fast odd=1");
+      slid(nullptr), around[14].x += 0.08f, rounds(s(1)), out = off_at(1.5f, middle);
+    }
+    if (which == 34) { // a wand hanging at the edge of reach through four knocks, then over the middle
+      rounds(s(1), edge, wand);
+      for (int k = 0; k < 4; k++) knocked(edge), rounds(s(5), edge, wand);
+      out = off_at(1.5f, middle);
+    }
+  }
   if ((kept || holder) && system((std::string("rm -rf ") + folder).c_str())) {}
   return out;
 }
+static int zero_run(int which, bool follow) {
+  fflush(stdout);
+  const pid_t child = fork();
+  if (!child) {
+    if (!freopen("/dev/null", "w", stderr)) {} // (the locator's and the start's own words)
+    _exit(zero_case(which, follow));
+  }
+  int status = 0;
+  return waitpid(child, &status, 0) == child && WIFEXITED(status) ? WEXITSTATUS(status) : 255;
+}
+static std::string zero_says(int tenths) { return tenths >= 250 ? std::string("NO POINTER") : std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " mm off"; }
 static void zero_checks() {
-  const auto run = [](int which, bool follow) {
-    fflush(stdout);
-    const pid_t child = fork();
-    if (!child) {
-      if (!freopen("/dev/null", "w", stderr)) {} // (the locator's and the start's own words)
-      _exit(zero_case(which, follow));
-    }
-    int status = 0;
-    return waitpid(child, &status, 0) == child && WIFEXITED(status) ? WEXITSTATUS(status) : 255;
-  };
-  const auto says = [](int tenths) { return tenths >= 250 ? std::string("NO POINTER") : std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " mm off"; };
+  const auto run = zero_run;
+  const auto says = zero_says;
   static const struct {
     const char *what;
     int most, worse; // tenths of a mm it may be off with the following (the mean of the last half second); and what it is off by AT THE LEAST without
@@ -380,6 +710,141 @@ static void zero_checks() {
   check(nudged <= 10 && nudged_was >= 15, line);
   snprintf(line, sizeof line, "the thing rocked in the hand for a minute with the wand going about the glass: the pointer is %s on average (not followed: %s), the earth's term never more than %.4f mT from where it belongs, and nothing shows when the wand goes", says(about).c_str(), says(about_was).c_str(), strayed / 10000.0f);
   check(about < 250 && about_was < 250 && about <= about_was + 3 && strayed <= 120, line);
+}
+
+// ---- moved: a fresh zero of each sensor within a second of the thing coming to rest (fit.cpp: "moved"; Kevin,
+// 2026-12-29: "the probe tracking is fine until I move the board and then it's way off") ----
+// zero_case's numbers from 20 on. The first four were run against the fit as it was that night before any of this was
+// written (6.9 and 6.6 mm off; 4.5 and 3.5; 5.6 and 4.2; 4.4 and 4.3), and say each time what "fast zero=0" makes of them.
+static void moved_checks() {
+  const auto run = zero_run;
+  const auto says = zero_says;
+  char line[1100];
+  static const struct {
+    const char *what;
+    int first, most, worse; // zero_case's number for 1 s (3 s is the next); tenths of a mm it may be off; and what it is off by at the least with no fast zero
+  } after[] = {{"slid across the bench with the wand away (no turn, the force another for a fifth of a second; the bench's field a slope of 0.03 mT across the rows and 0.02 alike)", 20, 15, 40},
+               {"turned (0.05 mT alike) onto a bench whose field is another too (that slope)", 22, 15, 25},
+               {"carried for two seconds with the probe in its holder (his, as taught; shifting in it by a twentieth of its field as it goes), set down on that bench", 24, 25, 30},
+               {"a relay's coil held in behind the panel and said (\"moved\"): 0.1 mT at the two sensors by it, no tilt event", 26, 20, 30}};
+  for (const auto &c : after) {
+    const int one = run(c.first, true), three = run(c.first + 1, true), one_was = run(c.first, false), three_was = run(c.first + 1, false);
+    snprintf(line, sizeof line, "%s: the wand over the glass 1 s after, %s; 3 s after, %s (\"fast zero=0\", as until 2026-12-29: %s; %s)", c.what, says(one).c_str(), says(three).c_str(), says(one_was).c_str(), says(three_was).c_str());
+    check(one <= c.most && three <= c.most && one_was >= c.worse && three_was >= c.worse, line);
+  }
+  const int weak = run(65, true), strong = run(66, true);
+  snprintf(line, sizeof line, "...and that carry with the holder taught at 0.8 and at 1.5 times his field (a millimetre of seat is a tenth of it): %s; %s. (The sensors the holder hardly reaches are those under 0.05 mT taught. At 0.03, as first written, his own holder had two of them in its row, the nearer at 0.0275, and taught a tenth stronger no zero was taken there at all: 4.0 mm off)",
+           says(weak).c_str(), says(strong).c_str());
+  check(weak <= 25 && strong <= 25, line);
+  const int gone = run(28, true), gone_healed = run(28, false), down = run(29, true), down_healed = run(29, false);
+  snprintf(line, sizeof line, "slid with the wand held 100 mm over the glass, which no shape tells from the bench: its field goes into that zero and stays there until the older rules take it out: taken away and back over the middle 2 s later, %s; straight down to the middle, 3 s on, %s (\"fast heal=1\", the doubt, as it came until 2026-12-30: %s; %s)",
+           says(gone).c_str(), says(down).c_str(), says(gone_healed).c_str(), says(down_healed).c_str());
+  check(gone < 250 && down < 250 && gone_healed <= 15 && down_healed + 5 <= down, line);
+  const int first = run(68, true), first_healed = run(68, false);
+  snprintf(line, sizeof line, "THE FIRST USE AFTER A MOVE: slid with the wand away and the zero taken; two seconds on the wand comes, pausing a second 100 mm over the glass on its way down: over the middle then, %s (\"fast heal=1\": %s. The doubt took the wand at its pause, with no move at all, and 2.9 s of use then ended the doubt with that zero in place: which is why the doubt is off as it comes)",
+           says(first).c_str(), says(first_healed).c_str());
+  check(first <= 15 && first_healed >= first + 10, line);
+  const int tapped = run(67, true), tapped_was = run(67, false);
+  snprintf(line, sizeof line, "TAPPED: the thing lying still and nothing moved, the wand in use twelve times for 3 s with a tap in each (one look of the tilt chip 0.06 or 0.25 g off, as the panel's recording of 2026-12-28 has them, and 5 degrees a second with it) and resting 100 mm over the glass between: no fast zero is taken, and in use it is %s on average, to the tenth what \"fast zero=0\" has (%s). (Until 2026-12-30 each tap was a latch and each rest a zero of the wand itself: 2.4 mm, and no pointer for a tenth of a second at each return)",
+           says(tapped).c_str(), says(tapped_was).c_str());
+  check(tapped == tapped_was && tapped <= 12, line);
+  const int h10 = run(30, false), h20 = run(31, false), h40 = run(32, false), p10 = run(30, true), p20 = run(31, true), p40 = run(32, true), lying = run(33, true), hung = run(34, true);
+  const int w10 = run(50, false), w20 = run(51, false), w40 = run(52, false), knock = run(53, true);
+  snprintf(line, sizeof line, "a wand hovering in a hand (a tremor of 0.3 mm rms) for a minute while the bench is knocked every ten seconds is not zeroed away and its pointer does not walk (\"park=0\"): 10 mm over the glass's middle its worst second is %s, 20 mm %s, 40 mm %s. (With the park rule as it comes, which takes so still a hover for an image after half a minute: %s, %s, %s)",
+           says(h10).c_str(), says(h20).c_str(), says(h40).c_str(), says(p10).c_str(), says(p20).c_str(), says(p40).c_str());
+  check(h10 < 250 && h20 < 250 && h40 < 250 && h10 == w10 && h20 == w20 && h40 == w40, "...no fast zero is taken in that minute, and every one of those is to the tenth what it is with \"fast zero=0\"");
+  check(h10 <= 15 && h20 <= 20 && h40 <= 50, line);
+  snprintf(line, sizeof line, "the bench knocked with the wand held 100 mm over the glass: its field was there before the knock, and none of it is taken; down over the middle, %s", says(knock).c_str());
+  check(knock <= 20, line);
+  snprintf(line, sizeof line, "a wand lying on the glass through four knocks keeps its pointer (%s at the worst); one hanging at the edge of reach through four is not taken into a zero: over the middle then, %s", says(lying).c_str(), says(hung).c_str());
+  check(lying <= 15 && hung <= 15, line);
+  const int came = run(71, true), came_unshaped = run(71, false), stand_used = run(72, true);
+  snprintf(line, sizeof line, "THE SHAPE ALONE: a knock, and then the wand comes to hang at the edge of reach, where no fit holds it: another than before the knock, steady, under the bar, and a bump, so not taken: over the middle then, %s (\"fast bump=1\", no shape asked: %s). IN USE ALONE: no shape asked, the thing turned on the spot, and at once a wand on a stand 40 mm over the glass, in use, steady and under the bar: %d fast zeros under it in three seconds",
+           says(came).c_str(), says(came_unshaped).c_str(), stand_used);
+  check(came <= 15 && came_unshaped >= 40 && stand_used == 0, line);
+  const int used = run(35, true), used_then = run(35, false), used_turned = run(86, true), soon = run(36, true), soon_then = run(36, false);
+  snprintf(line, sizeof line, "slid with the wand in use half way out, by the force alone: it is taken for a tap, which no look of the tilt chip tells it from, and nothing is latched (the tap's rule, 2026-12-30): 3 s on it is %s, and when the wand has gone for a second and a half the zero is as it was, over the middle then %s (0.6 mm before that rule: what the rule costs). The same slide with a turn in it, 30 degrees a second, is a move, and the zero is fresh when the wand has gone: %s. The wand there a third of a second after a slide, before the zero: %s while it stays, %s once it has been away",
+           says(used_then).c_str(), says(used).c_str(), says(used_turned).c_str(), says(soon_then).c_str(), says(soon).c_str());
+  check(used >= 40 && used_turned <= 20 && soon <= 20, line);
+  // "moved in use=": what of the tilt chip is a move while a fit holds the wand in use. A line a setting, with the trade in each.
+  const int taps_any = run(93, true), taps_any_zeros = run(93, false), taps_back = run(94, true), turned_back = run(98, true), turned_use = run(95, true), turned_use_off = run(95, false), turned_use_none = run(96, true), turned_none = run(97, true);
+  snprintf(line, sizeof line, "\"moved in use=2\", any jolt is a move with the wand in use, the force too (as it was until the tap's rule): the twelve taps with rests 100 mm over the glass, %s on average in use and %d fast zeros, the wand's own field at its rest (at 1, as it comes: %s and none)",
+           says(taps_any).c_str(), taps_any_zeros, says(tapped).c_str());
+  check(taps_any_zeros >= 1 && taps_any >= tapped + 10, line);
+  snprintf(line, sizeof line, "\"moved in use=1\", as it comes, a turn is a move with the wand in use and the force alone is a tap. Said after 2, the twelve taps: %s and no fast zero. Said after 0, the slide under the wand with a turn of 30 degrees a second in it is followed: %s when the wand has gone. What it costs: held in a hand and turned by five degrees in half a second in each of twelve uses, the wand resting 100 mm over the glass between, it is %s on average in use, the wand taken into a zero at its rest (\"fast zero=0\": %s)",
+           says(taps_back).c_str(), says(turned_back).c_str(), says(turned_use).c_str(), says(turned_use_off).c_str());
+  check(taps_back == tapped && turned_back <= 20 && turned_use < 250, line);
+  snprintf(line, sizeof line, "\"moved in use=0\", nothing of the tilt chip is a move with the wand in use, a turn neither (the earth's windows open as ever and set no latch): those twelve uses with a turn in each, %s on average in use, which is \"fast zero=0\"'s %s (at 1: %s). What it costs: that slide with a turn under the wand is no move, and %s when the wand has gone, the earth's rule having taken what all read alike of it and no more (at 1: %s)",
+           says(turned_use_none).c_str(), says(turned_use_off).c_str(), says(turned_use).c_str(), says(turned_none).c_str(), says(used_turned).c_str());
+  check(turned_use_none <= turned_use_off + 3 && turned_use >= turned_use_none + 5 && turned_none >= 25, line);
+  const int no_fast = run(37, true), no_force = run(38, true), no_chip = run(39, true), no_away = run(40, true), let_go = run(41, true), quiet = run(42, true), said_used = run(43, true), said_used_then = run(43, false);
+  snprintf(line, sizeof line, "each lever off is the fit as it was, that slide and the wand a second after: \"fast zero=0\" %s, \"moved g=0\" %s, \"fast away=0\" %s; and so is no tilt chip answering: %s", says(no_fast).c_str(), says(no_force).c_str(), says(no_away).c_str(), says(no_chip).c_str());
+  check(no_fast >= 40 && no_force >= 40 && no_away >= 40 && no_chip >= 40, line);
+  const int no_steady = run(81, true), no_rate = run(82, true), no_hand = run(83, true), no_hand_rate = run(89, true), odd = run(84, true), odd_out = run(85, true), offset = run(77, true);
+  snprintf(line, sizeof line, "...and the other levers: \"fast steady=0.0001\" (no half second is that steady), that slide: %s; \"moved dps=0\", turned onto that bench: %s; \"moved hand g=0\", carried and held: %s; \"moved hand dps=0\": %s. One sensor stepping 0.08 mT by itself with the slide (S15 does on the panel, by 0.03 to 0.05) is a bump, and nothing is taken: %s; \"fast odd=1\" leaves it out of the shape: %s",
+           says(no_steady).c_str(), says(no_rate).c_str(), says(no_hand).c_str(), says(no_hand_rate).c_str(), says(odd).c_str(), says(odd_out).c_str());
+  check(no_steady >= 40 && no_rate >= 25 && no_hand >= 25 && no_hand_rate >= 25 && odd >= 40 && odd_out <= 15, line);
+  snprintf(line, sizeof line, "a tilt chip whose rate of turn stands at 25 degrees a second with the thing at rest (an MPU's own offset: 20 by its sheet): that slide, the wand a second after, %s (the rate is counted from what the chip reads at rest, as the earth's rule keeps it. Counted from nothing, every round was a turn, and no zero was ever taken)", says(offset).c_str());
+  check(offset <= 20, line);
+  const int wrong = run(78, true), given_back = run(79, true), kept_right = run(80, true), carried_was = run(24, false);
+  snprintf(line, sizeof line, "\"FAST ZERO=0\" GIVES BACK, AND IS THE FIT AS IT WAS: a wrong fast zero (\"moved\" said with nothing another but the wand, come to hang 100 mm over the glass) leaves it %s at the middle; the lever said, %s, and every sensor's fast zero exactly nothing. A right one that a zero of them all was since taken over stays, for those zeros have it off their readings: the slide, a zero asked for, the lever, and the wand is %s. Carried in its holder with the lever said it is %s a second after, as the fit of 2026-12-28 has it (5.6 mm: the earth's rule too is as it was)",
+           says(wrong).c_str(), says(given_back).c_str(), says(kept_right).c_str(), says(carried_was).c_str());
+  check(wrong >= 20 && given_back <= 15 && kept_right <= 15 && carried_was >= 46, line);
+  snprintf(line, sizeof line, "nothing moved and nothing said, the wand about the glass for twenty seconds and away for five: no fast zero, and every sensor's own offset is exactly nothing (%d)", quiet);
+  check(quiet == 0, line);
+  snprintf(line, sizeof line, "the relay held in and let go three seconds later, said each time: the wand over the glass a second after, %s. Held in and said while the wand is in use: %s 3 s on, and %s after the wand has been away (a step no window measured, and no plane: it waits for the locator's own rule, as before)",
+           says(let_go).c_str(), says(said_used_then).c_str(), says(said_used).c_str());
+  check(let_go <= 20, line);
+  const int said_beside = run(69, true), said_beside_was = run(69, false), said_edge = run(70, true), said_edge_was = run(70, false);
+  snprintf(line, sizeof line, "the relay held in and said while the wand is laid down beside the panel's end, 0.2 mT at the sensor by it: beyond the bar, so no step is taken, and over the middle it is %s, as with \"fast zero=0\" (%s: the coil's field in the zeros' way). NOT KEPT OUT: the wand come to hang at the edge of reach as it is said reads 0.07 mT, under the bar, and is in the step: %s (\"fast zero=0\": %s). No shape tells it: a coil's field is a bump too",
+           says(said_beside).c_str(), says(said_beside_was).c_str(), says(said_edge).c_str(), says(said_edge_was).c_str());
+  check(said_beside < 250 && said_beside <= said_beside_was + 5, line);
+  const int held1 = run(54, true), held3 = run(55, true), held1_was = run(54, false), held3_was = run(55, false), held_zeros = run(56, true), bench_zeros = run(56, false), other_hand = run(63, true);
+  snprintf(line, sizeof line, "HELD IN A HAND, where the tilt sensor never rests (0.05 g and 5 degrees a second either way, the earth's field wobbling by 0.003 mT): taken up, carried to where the bench's field is that slope, and held: the wand over the glass 1 s after, %s; 3 s after, %s (\"fast zero=0\": %s; %s. And with the rounds counted afresh at every look of the tilt sensor beyond rest, as first written on 2026-12-29: 3.6 mm off; 3.4 mm off)",
+           says(held1).c_str(), says(held3).c_str(), says(held1_was).c_str(), says(held3_was).c_str());
+  check(held1 <= 20 && held3 <= 20 && held1_was >= 25 && held3_was >= 25, line);
+  snprintf(line, sizeof line, "...held so for a hundred seconds with the probe in its holder, it has its zeros by itself there all the same (%d; lying on a bench with the holder's field in the zeros from the start, %d), and held with the wand in the other hand 100 mm over the glass and nothing carried anywhere, none of the wand is taken: down over the middle, %s",
+           held_zeros, bench_zeros, says(other_hand).c_str());
+  check(held_zeros >= 2 && other_hand <= 20, line);
+  const int jolted = run(73, true), half = run(74, true), longer = run(88, true), jolted_away = run(91, true);
+  snprintf(line, sizeof line, "NEVER STILL: jolted by 0.3 g three times a second for a hundred and ten seconds with the probe in its holder, it has its zeros by itself there all the same, ten seconds late (%d). HALF A MINUTE AFTER ITS START with the probe in its holder (no zero by itself yet), carried for two seconds and set down, the probe taken up a second after: lain 25 s before the carry, %s; 40 s, %s. (The move makes that zero due, and it waits for the thing to rest. Counted from when it fell due it was begun in the middle of the carry, 8.2 mm off; with no wait at all, at the first jolt, 2.3.) And jolted so with the probe away and nothing showing, the zero by itself that is due half a minute after its start has not come 34 s on and has 42 s on (%d: 1 is so)",
+           jolted, says(half).c_str(), says(longer).c_str(), jolted_away);
+  check(jolted >= 2 && half <= 25 && longer <= 25 && jolted_away == 1, line);
+  const int s20 = run(57, true), s40 = run(58, true), s60 = run(59, true), s60_was = run(59, false), beside = run(60, true), beside_was = run(60, false), stand30 = run(61, true), stand60 = run(62, true), stand60_was = run(62, false), on_glass = run(64, true);
+  snprintf(line, sizeof line, "THE PARK RULE as it comes, a wand held in a hand over the glass's middle for a minute, swaying by a millimetre and a half, then moved half way out: 20 mm up %s, 40 mm %s, 60 mm %s (\"park over=0\", as until 2026-12-30: %s. A zero was taken under it there in seven of twelve runs of the sensors' noise, NO POINTER, so that figure is said and not asked: the stands of the next two lines are what tell whether the limit is there)",
+           says(s20).c_str(), says(s40).c_str(), says(s60).c_str(), says(s60_was).c_str());
+  check(s20 <= 15 && s40 <= 15 && s60 <= 15, line);
+  snprintf(line, sizeof line, "...and what does not sway is taken for no probe as before: a wand on a stand 30 mm over the glass's middle shows nothing after a minute and a half (%d); one lying on the glass keeps its pointer, %s; one left beside the panel's end is read as it was (%d, as with \"park over=0\": %d: no fit holds there, and the rule never had it). On a stand 60 mm up it is no longer taken (%d; \"park over=0\": %d)",
+           stand30, says(on_glass).c_str(), beside, beside_was, stand60, stand60_was);
+  check(stand30 == 0 && on_glass <= 15 && beside == beside_was && stand60 == 254, line);
+  const int by_map = run(75, true), from_sensors = run(76, true), any_height = run(92, true);
+  snprintf(line, sizeof line, "...BESIDE THE PICTURE a magnet is taken at any height, as before: with a map that puts the glass's middle 300 pixels off the picture's edge, a stand 50 mm up, 60 above the sensors, shows nothing after two minutes (%d). And the limit is counted FROM THE SENSORS: with the glass 26 mm over them, a wand on a stand 60 mm above the sensors, 34 over that glass, is not taken (%d). With \"park over=0\" the stand 50 mm up is taken over the picture too, as it always was (%d)", by_map, from_sensors, any_height);
+  check(by_map == 0 && from_sensors == 254 && any_height == 0, line);
+  const int b40 = run(45, true), b60 = run(46, true), b80 = run(47, true), b100 = run(48, true);
+  snprintf(line, sizeof line, "the shape: his wand over the glass's middle leaves %.4f mT rms of a plane across the rows at 40 mm, %.4f at 60, %.4f at 80, %.4f at 100, in half a second of the sensors' noise: a magnet at 40 and 60 by the bar of 0.006, the bench's from 100",
+           b40 / 10000.0f, b60 / 10000.0f, b80 / 10000.0f, b100 / 10000.0f);
+  check(b40 > 60 && b60 > 60 && b100 < 60, line);
+  { // the status line: the longest there is, in hubba.cpp's buffer (fit.h: FIT_REPORT_MOST)
+    FitNow f = {};
+    f.frames = f.zeroed = f.present = true, f.sensors = f.answering = 16, f.x = f.y = -123.4f, f.z = 123.4f, f.error_mm = 99.9f, f.strength = f.held = 18914, f.misfit = 1, f.fit_us = 9999, f.fit_us_most = 99999, f.rounds_per_s = 100;
+    f.dock_taught = true, f.dock_share = 1, f.dock_zeros = f.away_zeros = f.fast_zeros = 9999, f.moved = true, f.earth[0] = f.earth[1] = f.earth[2] = -0.123f, f.earth_follows = true;
+    const FitNow was = fit_now(); // (what is shown is put back after: the checks below read it)
+    const uint64_t said_was = compass_said_at;
+    compass_said_at = fit_clock_us() | 1;
+    {
+      std::lock_guard<std::mutex> held_lock(lock);
+      shown = f;
+    }
+    char words[FIT_REPORT_MOST];
+    const int len = fit_report(words, sizeof words);
+    {
+      std::lock_guard<std::mutex> held_lock(lock);
+      shown = was;
+    }
+    compass_said_at = said_was;
+    snprintf(line, sizeof line, "the status's fit line at its longest (no fit, the holder's share, four-digit counts, \"moved\", the earth's words with \"followed\" and \"compass\") is %d letters, whole in hubba.cpp's %d, its last bracket closed", len, FIT_REPORT_MOST);
+    check(len > 0 && len < FIT_REPORT_MOST && (int)strlen(words) == len && strstr(words, ", 9999 fast, moved)") && !strcmp(words + len - 23, " mT, followed, compass)"), line);
+  }
 }
 
 // ---- what the calibrations found of the tilt chip, handed over as levers (tilt.h's Now; fit.cpp's fit_say), and the
@@ -830,6 +1295,10 @@ static void locator_checks() {
 }
 
 int main() {
+  if (const char *only = getenv("CHECK_MOVED")) { // (this part alone; or, a number, that case of zero_case's in this process, its words and all)
+    if (atoi(only)) return printf("case %d: %d\n", atoi(only), zero_case(abs(atoi(only)), atoi(only) > 0)), 0;
+    return printf("moved (CHECK_MOVED: this part alone):\n"), moved_checks(), failed != 0;
+  }
   setenv("HUBBA_DOCK", "", 1); // no holder's file for any of this (fit.cpp: dock_file): run in the board's own folder the first parts took its `data/dock`, the holder Kevin had taught, into their zeros, and a made-up magnet at (20, -10, 30) was found at (-19, -77, 0.5) (2026-12-20)
   // the probe's light's sparkles (fit.cpp, "The sparkles"): what they are drawn as, how they lie on the picture, that they go
   printf("the sparkles:\n");
@@ -966,6 +1435,8 @@ int main() {
   else if (int status = 0; waitpid(child, &status, 0) != child || !WIFEXITED(status) || WEXITSTATUS(status)) failed++;
   printf("the zeros keeping themselves, on the check's own clock:\n");
   zero_checks();
+  printf("moved: a fresh zero within a second, on the check's own clock:\n");
+  moved_checks();
   printf("the tilt chip's calibrations as levers, and the compass's word on the earth's field:\n");
   compass_checks();
 

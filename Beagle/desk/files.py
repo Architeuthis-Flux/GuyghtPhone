@@ -18,9 +18,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def size(n):  # a file's size in a few characters
-    for unit in ("", " K", " M", " G"):
+    for unit in (" B", " K", " M", " G"):  # (bytes say so too: "589" beside "282 K" read as a count)
         if n < 1000:
-            return f"{n:.0f}{unit}" if n >= 10 or not unit else f"{n:.1f}{unit}"
+            return f"{n:.0f}{unit}" if n >= 10 or unit == " B" else f"{n:.1f}{unit}"
         n /= 1024
     return f"{n:.0f} T"
 
@@ -47,7 +47,7 @@ def main():
 
     def rows():
         shown[:] = listing(at[0])
-        return [("^ " + (os.path.basename(at[0]) or "/"), "up" if at[0] != "/" else "")] + [(n + "/" if d else n, s) for n, d, s in shown]
+        return [("^ " + (os.path.basename(at[0]) or "/"), "up" if at[0] != "/" else "")] + [(n + "/" if d else n, s) for n, d, s in shown] + [("(empty)", "")] * (not shown)  # (an empty folder says so: a tap on that row is on nothing)
 
     def tap(row, _):
         if row == 0:
@@ -74,9 +74,9 @@ def check():
         for name, n in (("b.txt", 5), ("A.txt", 2048), (".hidden", 1)):
             open(os.path.join(t, name), "w").write("x" * n)
         os.symlink(t + "/nothing", t + "/broken")
-        assert listing(t) == [("Apps", True, ""), ("zoo", True, ""), ("A.txt", False, "2.0 K"), ("b.txt", False, "5"), ("broken", False, "")], listing(t)
+        assert listing(t) == [("Apps", True, ""), ("zoo", True, ""), ("A.txt", False, "2.0 K"), ("b.txt", False, "5 B"), ("broken", False, "")], listing(t)
     assert listing("/no/such/folder") == []
-    assert (size(0), size(999), size(1024), size(15 * 1024), size(3 * 1024**3)) == ("0", "999", "1.0 K", "15 K", "3.0 G")
+    assert (size(0), size(999), size(1024), size(15 * 1024), size(3 * 1024**3)) == ("0 B", "999 B", "1.0 K", "15 K", "3.0 G")
     print("files.py: all of it passed")
 
 

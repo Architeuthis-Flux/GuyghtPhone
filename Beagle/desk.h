@@ -119,9 +119,13 @@ static double dimmed = -1, curved = 1; // the scale and the curve dim[] was made
 // the setting should follow the knob unless I override it in the menu". So the knob is the Brightness itself, over
 // all of Settings' list (KNOB_LEAST to KNOB_MOST, even to the eye along its travel), and of the two the one moved
 // last has the say: the knob once it is turned; the setting (the `desk` file's level when that changes, or "level N"
-// in the `say` file) from then until the knob is next turned. AT A START THE SETTING HAS IT: Hubba starting with
-// the knob at its top does not go to 800 % by itself (his supply sags; a whole white screen draws eight times what
-// 100 % does). With no pot found (main.cpp's test of the pin), or the menu's "pot sets" given to something other
+// in the `say` file) from then until the knob is next turned. AT A START THE KNOB HAS IT (Kevin, 2026-12-30: "on
+// boot we should always take the brightness from the knob"), from the moment its reading has come to rest
+// (KNOB_SETTLES_MS); what the desktop's `desk` file says when Hubba first reads it is the desktop starting, not a
+// setting changed, and does not take the say back. (Until then the setting had it at a start, so that Hubba starting
+// with the knob at its top did not go to 800 % by itself: his supply sags, and a whole white screen draws eight
+// times what 100 % does. The desktop keeps most of the screen dark; a knob left at its top is now 800 % from the start.)
+// With no pot found (main.cpp's test of the pin), or the menu's "pot sets" given to something other
 // than the pattern's own knob, the setting.
 // That test is one noisy reading against another (board/Arduino.h), and says "no pot" now and then with one there:
 // a pot is gone only when none has been found for KNOB_GONE_MS; until then it is where it last was.
@@ -149,6 +153,7 @@ static double knob_room() { // what the screen's white is to be: the knob's, if 
   if (const int given = setting_given; given != given_seen) given_seen = given, knob_says = false, rest = reading;
   if (reading < 0) return knob_says = false, rest = -1, budget.load(); // no pot: the setting. One found later rests where it is found
   if (ms < KNOB_SETTLES_MS) return knob_says = false, rest = reading, budget.load(); // (the start: above)
+  if (static bool begun; !begun) begun = true, knob_says = true; // (at a start the knob has it, whatever was given until now)
   if (!knob_says && rest < 0) rest = reading;
   if (!knob_says && reading != rest) knob_says = true;
   if (!knob_says) return budget.load();
@@ -435,7 +440,12 @@ static void enter() {
 static void leave() {
   on = false;
   if (booting) recursive_mutex_enter_blocking(&frame_lock), boot_end(), recursive_mutex_exit(&frame_lock);
-  if (pattern == px::USB_VIDEO) apply(menu::set(menu::item("pattern"), pattern_before_video, true));
+  if (pattern == px::USB_VIDEO) {
+    // The desktop's last picture out of the frame first: a pattern that does not draw the panel's last rows left
+    // the list's feet and the top of the keyboard's tab there until its menu was opened (Kevin's film, 2026-12-30).
+    recursive_mutex_enter_blocking(&frame_lock), memset(fb, 0, sizeof fb), recursive_mutex_exit(&frame_lock);
+    apply(menu::set(menu::item("pattern"), pattern_before_video, true));
+  }
 }
 
 // The magnet's place to the input program, fifty times a second while the sensors answer.
@@ -610,6 +620,7 @@ static void poll(uint64_t now) {
   at = now + 20000; // (fifty looks a second: a tap in the Settings app is answered in a fiftieth of one. Each look is a few names asked of a file system in memory)
   if (!made) made = true, mkdir(dir.c_str(), 01777), chmod(dir.c_str(), 01777); // (anyone's: the desktop does not run as root)
   key_tick();
+  if (static uint32_t holds; holds != click::hold_changes) holds = click::hold_changes, fit_say("moved"); // a relay held in or let go (click.h): a field that stands at the sensors, unlike from one to the next. The fit takes a new zero of each (fit.cpp: "moved")
   { // The screen's white as it is, for Settings' Brightness row, which the knob may have set: the file `level`, "<level> knob" or "<level> setting", written when it changes.
     static int told = -1;
     static bool told_knob;
@@ -631,7 +642,7 @@ static void poll(uint64_t now) {
       // not taken at all. The FILE's level is what is watched for a change, not the budget: "level N" in `say` sets the
       // budget before the desktop has written the file, which still has the level of before.)
       static int file_level = -1;
-      if (lvl >= 16 && lvl <= KNOB_MOST && lvl != file_level) file_level = lvl, budget = lvl, setting_given++;
+      if (lvl >= 16 && lvl <= KNOB_MOST && lvl != file_level) setting_given += file_level >= 0, file_level = lvl, budget = lvl; // (the first look at the file in this run is the desktop as it starts, or as it stood: the level without the knob, but no say taken from the knob)
       contrast = con >= 25 && con <= 400 ? con : 100; // (a file without one: as the picture is)
       fps = rate >= 5 && rate <= 120 ? rate : 60;
 #ifdef HUBBA_UPRIGHT

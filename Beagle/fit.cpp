@@ -239,11 +239,22 @@ std::atomic<int> log_rounds{0}; // "log N": the next N rounds of the TMAGs' read
 // rests), and a HAND held it that still: a wand held over a game for half a minute ("hold it over the glass to pull")
 // had a zero taken with all of its field in it. No pointer, then 2.4 mm off and lost again at the glass's middle,
 // until a zero was asked for (check_tmag, "held in a hand"). Kevin that night: "still the zeroing is wonky".
-// ponytail: 45 mm up and more the fit's own scatter is as large as a hand's sway, and a hand there is still taken for
-// an image after half a minute (as it always was). If that shows: no parking that high, or the tilt sensor (an image
-// stays put in the thing's own frame when the thing is moved; a hand does not).
+// NOT OVER THE GLASS ABOVE PARK_OVER_MM (2026-12-30). 45 mm up and more the fit's own scatter is as large as a hand's
+// sway, and a hand there was taken for an image (as it always was). That wand swaying a millimetre and a half for a
+// minute, on the sensors made of numbers, twelve runs of their noise: never parked 20, 30 or 40 mm over the glass's
+// middle; once at 45, four times at 50, eight at 60. So a magnet over the picture (PARK_EDGE_PX beyond its outline
+// too) and more than PARK_OVER_MM above the sensors is not parked at all; one beside the thing is, at any height, as
+// before. "park over=MM" (0: no such limit, as it was).
+// COUNTED FROM THE SENSORS, the magnet's own height as the tracker has it, not from the glass (as first written, that
+// night: 40 over the glass). The fit's scatter goes by how far the magnet is from the sensors, and those twelve runs
+// had the glass 10 mm over them: his is 15.9, where 40 over the glass was the model's 46, and that parked once in
+// twelve. 50 above the sensors is the model's 40 over its glass, and 34 over his.
+// ponytail: an image, or a magnet on a stand, that high over the glass is then never taken (it reads 0.1 mT at the
+// most there). If that shows: the tilt sensor (an image stays put in the thing's own frame when the thing is moved; a
+// hand does not), or which way the moment points (an image's is the wand's turned over).
 // "park=SECONDS" (0: never), "park still=MM" (the least).
-std::atomic<float> PARK_S{30}, PARK_STILL_MM{1.0f};
+std::atomic<float> PARK_S{30}, PARK_STILL_MM{1.0f}, PARK_OVER_MM{50};
+constexpr float PARK_EDGE_PX = 12;
 constexpr int PARK_WINDOW = 100; // rounds
 constexpr float PARK_BARS = 2.0f;
 constexpr float PARK_MM = 12.0f; // this far over the glass or more
@@ -847,7 +858,22 @@ constexpr uint64_t DOCK_NUDGE_US = 180000000; // ...the two no further apart tha
 constexpr float DOCK_NUDGE_SHARE = 0.6f;       // ...and this much of what all the sensors moved by (squared, summed) at the four by the holder
 constexpr float AWAY_CAME_MT = 0.015f;
 Vec3 earth_now; // what all sixteen read alike beyond their zeros, taken off every reading ("the earth's field", below: earth_round. The fit's thread's own)
+float spin_rest[3]; // the tilt chip's rate of turn at rest, each axis: its own offset, as earth_round keeps it (and fast_round reads it). With "earth follow=0" nobody keeps it: it stays as it last was, nothing from the start
 bool earth_follows; // ...and it is being followed this round (the thing has turned of late, or what was followed with no fit is being looked at under one)
+// "Moved" (below, after the earth's field: fast_round). What stands around the thing where it now lies, each sensor's own, taken
+// off its readings beside earth_now; the latch (the thing has been moved, and no fresh zero has been taken since) and when it last moved.
+Vec3 fast_now[tmag::N];
+Vec3 fast_zeroed[tmag::N]; // ...as it stood when the zeros in use were taken (the last zero of them all: dock_round). What "fast zero=0" puts fast_now back to: every fast zero since is undone, and those zeros are still right
+bool moved, dock_resting; // (dock_resting: the probe lies in its holder, as dock_round has it this round)
+uint64_t moved_at;
+int earth_told; // fast_round's word to earth_round, a fast zero having been taken: 1, its smoothing afresh and the turn's window shut; 2, and the next fit looks at what all read alike
+std::atomic<float> FAST_S{0.5f}, MOVED_G{0.03f}, MOVED_DPS{2.0f}, HAND_G{0.2f}, HAND_DPS{20.0f};
+std::atomic<int> MOVED_IN_USE{1}; // "moved in use=": what of the tilt chip sets the latch while a fit holds the probe in use, or did within FAST_TAP_US. 2: any jolt, the force or a turn (as until the tap's rule); 1: a turn, and a jolt of the force alone is a tap; 0: nothing (fast_round, "A TAP")
+uint64_t in_use_at; // when a fit last held the probe in use (0: never, or "fast zero=0"). fast_round's; earth_round reads it a round on
+constexpr uint64_t FAST_TAP_US = 1000000;
+void moved_now(uint64_t t) { // ("fast zero=0": nothing is latched, and every rule is as it was)
+  if (FAST_S > 0) moved = true, moved_at = t ? t : 1;
+}
 uint64_t zero_asked_at; // when a zero was last asked for ("zero", the trigger file; 0: none of late): dock_round looks at it when it is there
 int away_zeros; // zeros taken by itself with the probe away and kept, since the start
 uint64_t away_at; // when such a zero was begun (0: none of late; and none once anyone else has begun a zero: that one is theirs, and stays)
@@ -1036,6 +1062,8 @@ void dock_round(FitNow &now, bool fits, bool present) {
   };
   if (magArray.baselineReady() && magArray.baselineCount != zeros_seen) { // a new zero of them all: whatever it has of the holder's field (dock_share: a start's, all; one asked for, none), counted on from it
     zeros_seen = magArray.baselineCount;
+    if (!(moved_at && t - moved_at < 1000000)) moved = false; // (fresh, unless the thing moved while it was taken: fast_round)
+    for (int n = 0; n < tmag::N; n++) fast_zeroed[n] = fast_now[n]; // (these zeros are of readings with that much off them: fast_round, "fast zero=0")
     const bool proven_before = proven; // (the zeros this one takes the place of were known to be right)
     proven = false;
     if (!begun && zero_have) { // the start's: held against the zero that was kept (start_zero, above)
@@ -1064,7 +1092,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     if (zero_asked_at && zero_asked_at >= itself_at && zero_have && dock_taught) { // (a zero taken by itself since the asking is reckoned as one of those, below)
       itself_at = 0;
       Vec3 fresh[tmag::N];
-      for (int n = 0; n < tmag::N; n++) fresh[n] = {magArray.baselineOf(n).x + earth_now.x, magArray.baselineOf(n).y + earth_now.y, magArray.baselineOf(n).z + earth_now.z}; // (as the sensors read: what the kept zero is)
+      for (int n = 0; n < tmag::N; n++) fresh[n] = {magArray.baselineOf(n).x + earth_now.x + fast_now[n].x, magArray.baselineOf(n).y + earth_now.y + fast_now[n].y, magArray.baselineOf(n).z + earth_now.z + fast_now[n].z}; // (as the sensors read: what the kept zero is)
       const StartZero is = start_zero(fresh, zero_kept, dock_field, true);
       if ((dock_share = is.what == 1 ? 1.0f : 0.0f) > 0)
         for (int n = 0; n < tmag::N; n++)
@@ -1217,7 +1245,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     // the probe away: nothing has to notice the probe being taken up, which in the glass's middle no fit would (the
     // wrong zero is what keeps the fit from holding there). With no sign of one (a start with the probe in its
     // holder: the first zero has it all) it comes out at the first sign.
-    if ((fits || present) && dock_share > 0.02f) {
+    if ((fits || present || moved) && dock_share > 0.02f) { // (moved: carried, the probe may have shifted in its holder, and what the zeros have of it is the field of before. fast_round)
       float now_along = 0; // (this docking's field along the teaching's: about its square)
       for (int n = 0; n < tmag::N; n++) {
         magArray.shiftBaseline(n, {dock_now[n].x * dock_share, dock_now[n].y * dock_share, dock_now[n].z * dock_share}); // what this docking put in (dock_now), not the teaching's
@@ -1247,6 +1275,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     // taken. Where the locator still holds the field of before for present, the rule above takes it out at once, and
     // the zeros are the probe-away ones again with the sensors' drift taken in. Either way is right.
     static uint64_t rest_since; // since when it has lain there with nothing to say otherwise (0: it has not)
+    static uint64_t rest_held;  // since when such a zero has been due and not begun, the thing having just moved (0: none is held off)
     static bool rested;         // such a zero has been taken since the probe was last in use: the next one comes later
     const bool laid = lies; // its field is in the readings: the zeros are the probe-away ones
     const bool kept = !fits && !present && dock_share > 0.9f && fabsf(like) < 0.3f; // all of its field is in the zeros, and nothing shows
@@ -1271,9 +1300,19 @@ void dock_round(FitNow &now, bool fits, bool present) {
     const float rest_s = dock_rezero_s, wait_s = laid && !rested ? rest_s : dock_again_s.load(); // (the first after use; then again and again)
     resting = laid || kept;
     if (fits && !lies) rested = false; // (in use: a fit that is not of the probe lying in its holder)
-    if (!(laid || kept) || rest_s <= 0 || wait_s <= 0 || !magArray.baselineReady()) rest_since = 0;
+    // Not begun within a second of the thing moving (fast_round); ten seconds late at the most, for a thing that is never
+    // still. The ten seconds are counted from when it was first held off, not from when it fell due (as first written,
+    // 2026-12-30: "under wait_s + 10 s of lying there"). A move takes the holder's field out of the zeros (above), the
+    // first wait is then the short one, and a thing that had lain there half a minute since its start was all at once
+    // ten seconds overdue: picked up 25 s after the start and carried for two seconds, the zero was begun in the middle
+    // of the carry, this docking's field was measured from it, and the pointer was 8 mm off when the probe was taken
+    // up (40 s after the start: begun at the first jolt, 2.3 mm. check_tmag, "half a minute after its start").
+    if (!(laid || kept) || rest_s <= 0 || wait_s <= 0 || !magArray.baselineReady()) rest_since = rest_held = 0;
     else if (!rest_since) rest_since = t;
-    else if ((t - rest_since) / 1e6f >= wait_s) {
+    else if ((t - rest_since) / 1e6f < wait_s) rest_held = 0;
+    else if (moved_at && t - moved_at < 1000000 && (!rest_held || t - rest_held < 10000000)) rest_held = rest_held ? rest_held : t ? t : 1;
+    else {
+      rest_held = 0;
       for (int n = 0; n < tmag::N; n++) itself_from[n] = magArray.baselineOf(n);
       itself_share = dock_share, itself_at = t, itself_p = itself_low = itself_high = there / whole;
       itself_first = !rested;
@@ -1290,7 +1329,7 @@ void dock_round(FitNow &now, bool fits, bool present) {
     if (fits) away_rested = false;
     if (fits || present || resting || dock_share >= 0.1f || first_s <= 0 || wait_s <= 0 || (dock_step >= 1 && dock_step <= 4) || !magArray.baselineReady()) away_since = 0;
     else if (!away_since) away_since = t;
-    else if ((t - away_since) / 1e6f >= wait_s) {
+    else if ((t - away_since) / 1e6f >= wait_s && !(moved_at && t - moved_at < 1000000 && (t - away_since) / 1e6f < wait_s + 10)) {
       for (int n = 0; n < tmag::N; n++) away_from[n] = magArray.baselineOf(n);
       magArray.startBaseline(), dock_share = 0, dock_counting = false, away_since = 0, away_rested = true, away_zeros++;
       away_at = t ? t : 1, away_done = 0, away_came = false;
@@ -1320,12 +1359,12 @@ void dock_round(FitNow &now, bool fits, bool present) {
     float moved = 0;
     for (int n = 0; n < tmag::N; n++) {
       const Vec3 b = magArray.baselineOf(n), d = dock_taught ? dock_now[n] : Vec3{0, 0, 0};
-      zero[n] = {b.x - dock_share * d.x + earth_now.x, b.y - dock_share * d.y + earth_now.y, b.z - dock_share * d.z + earth_now.z}; // (as the sensors read with the thing held as it is now: the next start's zero is that, held some other way, and start_zero takes the difference off)
+      zero[n] = {b.x - dock_share * d.x + earth_now.x + fast_now[n].x, b.y - dock_share * d.y + earth_now.y + fast_now[n].y, b.z - dock_share * d.z + earth_now.z + fast_now[n].z}; // (as the sensors read with the thing held as it is now: the next start's zero is that, held some other way, and start_zero takes the difference off)
       moved += (zero[n].x - zero_kept[n].x) * (zero[n].x - zero_kept[n].x) + (zero[n].y - zero_kept[n].y) * (zero[n].y - zero_kept[n].y) + (zero[n].z - zero_kept[n].z) * (zero[n].z - zero_kept[n].z);
     }
     if (!zero_have || moved > 0.03f * 0.03f) zero_keep(zero), kept_at = t ? t : 1; // (a minute from one WRITING to the next. Until 2026-12-28 from one look to the next: a zero put right a few seconds after a look that found nothing to write waited out the minute, and a zero by itself with the probe away, which is not known to be right, came first)
   }
-  was_fitting = fits, was_present = present;
+  was_fitting = fits, was_present = present, dock_resting = resting;
   now.docking = dock_step, now.dock_left_s = dock_step == 1 || dock_step == 3 ? fmaxf(0.0f, DOCK_STEP_S[dock_step] - waited) * dock_pace : 0;
   now.dock_most_mt = dock_most_mt, now.dock_most_at = dock_most_at + 1, now.dock_taught = dock_taught, now.dock_share = dock_share, now.in_holder = in_holder, now.dock_zeros = dock_zeros, now.away_zeros = away_zeros;
   now.docked = dock_taught ? docked : -1;
@@ -1450,7 +1489,7 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
   // the readings are as they are read. (Followed then wherever the locator saw no magnet, a weak magnet far in front
   // of the panel, which all sixteen read nearly alike, went into it in the rounds the locator let go of it: check_tmag's
   // "57 mm in front" held it in 871 rounds of 1000 for 900.)
-  static float spin_rest[3], down_rest[3], turn[3], turn_ref[3];
+  static float down_rest[3], turn[3], turn_ref[3]; // (spin_rest: above, with earth_now)
   static float still_lo[3], still_hi[3], still_sum[3]; // the rates of turn of this second: their least, their most, their sum
   static int still_n;
   static uint64_t turned_at, looked_at;
@@ -1476,7 +1515,10 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
         for (int a = 0; a < 3; a++) spin_rest[a] = still_sum[a] / still_n;
       still_n = 0;
     }
-    if (has & 1 ? far > EARTH_TURN_DEG * EARTH_TURN_DEG : lean > EARTH_LEAN_G) turned_at = t ? t : 1, memcpy(turn_ref, turn, sizeof turn_ref);
+    if (has & 1 ? far > EARTH_TURN_DEG * EARTH_TURN_DEG : lean > EARTH_LEAN_G) {
+      turned_at = t ? t : 1, memcpy(turn_ref, turn, sizeof turn_ref);
+      if ((has & 1) && MOVED_DPS > 0 && !(MOVED_IN_USE == 0 && in_use_at && t - in_use_at < FAST_TAP_US)) moved_now(t); // (a turn too slow for fast_round's own look. Not by the force alone: `lean` stands for seconds after the thing has come to rest another way up. Nor, at "moved in use=0", with the probe in use: the window is open and the earth's term followed as ever, and no latch is set)
+    }
   } else tilt_begun = false;
   looked_at = t ? t : 1;
   // ...AND WHAT WAS FOLLOWED WITH NO FIT TO GO BY IS LOOKED AT UNDER THE NEXT FIT (`unsure`): the middle one of sixteen
@@ -1489,6 +1531,10 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
   // guessed with the probe's field among it), tilt sensor or none.
   static bool unsure, start_seen;
   if (!start_seen) start_seen = true, unsure = zero_start == 2;
+  if (const int told = earth_told; told) { // a fast zero of each sensor, taken at rest (fast_round): the readings have stepped, and what is left of a turn's window would follow only its own noise (with the probe in its holder, 0.005 mT of it)
+    earth_told = 0, begun = false, turned_at = 0;
+    if (told > 1) unsure = true; // (taken with the probe away: a far probe may be in it, and the first fit looks)
+  }
   const bool turning = chip && turned_at && t - turned_at < EARTH_TURN_US;
   static uint64_t fitted_since; // since when there has been a fit to go by (a round or two without one in between is no end of it)
   static Vec3 was_at;
@@ -1583,7 +1629,8 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
   if (fitted) {
     if (pace_mm > EARTH_SLOW_MM) return; // the probe is on its way somewhere: the fit is of readings an eighth of a second old where they are weak (the locator's smoothing), and what it leaves over of this round's is the way gone since, not the earth
     if (t - fitted_since < EARTH_FIT_SETTLES_US) return; // a probe just come: its first fits are still finding it, and what they leave over is not the earth (held: it was right before the probe came)
-  } else if (!lies) { // no fit says where a magnet is: followed only while every sensor reads alike. (With "no magnet" too: a probe put there is in the readings a round or two before the locator says so, and the middle one of sixteen would have its field)
+  } else if (!lies || (FAST_S > 0 && (held < 0.6f || held > 1.4f))) { // (...or `lies` is stale: it is dock_round's, smoothed over half a second, and this round's readings no longer hold the holder's field. Taken up within a turn's window, the wand's own field was followed for those rounds: check_tmag, "carried". Not with "fast zero=0", which is the fit as it was to the last digit: there `lies` is believed, as it was)
+    // no fit says where a magnet is: followed only while every sensor reads alike. (With "no magnet" too: a probe put there is in the readings a round or two before the locator says so, and the middle one of sixteen would have its field)
     bool all = true;
     for (int n = 0; n < tmag::N && all; n++)
       if (const float x = beyond[n].x - alike[0], y = beyond[n].y - alike[1], z = beyond[n].z - alike[2]; magArray.fresh[n]) all = x * x + y * y + z * z <= EARTH_ALIKE_MT * EARTH_ALIKE_MT;
@@ -1606,6 +1653,305 @@ void earth_round(bool lies) { // after the locator's round. lies: the probe is i
   for (int n = 0; n < tmag::N; n++) beyond[n] = {beyond[n].x - step[0], beyond[n].y - step[1], beyond[n].z - step[2]}; // (the next readings come with that much less)
 }
 
+// ---- moved: a fresh zero of each sensor within a second of the thing coming to rest ----
+// Kevin, 2026-12-29: "the probe tracking is fine until I move the board and then it's way off", "we don't need those
+// super long 20s waits on the rezero". Until then the part all sixteen share was followed while the thing TURNED
+// (above), and that was all: slid, or set down on a bench whose steel reads another at every sensor, nothing had a
+// fresh zero for 20 s (in the holder), 30 s (away) or the locator's hold (check_tmag, "moved": 4 to 7 mm off for as
+// long as the wand was then in use).
+// THE LATCH (`moved`): set when the tilt sensor's REST IS BROKEN (its force or rate of turn another by MOVED_G or
+// MOVED_DPS within one window, below, after a window within them) or REACHED (the first window within them again: set
+// down); by any move beyond a hand's own (HAND_G, HAND_DPS); by the earth's own windows (a slow turn, where the chip
+// has a rate of turn); and by "moved" said (fit_say: a relay's coil held in or let go). With no tilt chip answering
+// nothing sets it but the saying. It stays until a zero has been taken, or a window says there is none to take.
+// THE WINDOW: FAST_S of rounds, one after another, of each sensor's reading as it is read less fast_now. STEADY: its
+// two halves' means are FAST_STEADY_MT apart or less, rms over the 48 axes, and no axis by three times that. That is
+// what says the thing is at rest enough, the SENSORS' own word: a thing held in a hand never rests by the tilt sensor
+// (Kevin's on 2026-12-28, held: the force 0.03 to 0.11 g another from one look to the next, 0.3 s apart), and a
+// window that began again at every such look never came (check_tmag, "held": 3.6 mm off for as long as it was held).
+// Only a move beyond HAND_G or HAND_DPS within the window begins it again ("moved hand g=", "moved hand dps="; 0: at
+// MOVED_G, MOVED_DPS, as a thing on a bench). The window a rest was broken in is not used: the move began in it.
+// With the latch set, a steady window with no fit of the probe in use in it gives the zero:
+//   THE PROBE IN ITS HOLDER (dock_round says so, every round of it): as much of this docking's field as the readings
+//     hold is taken off them; at the sensors the holder hardly reaches (under FAST_HOLDER_MT taught) what is left is
+//     that sensor's own; at the ones by the holder, where a probe shifted in it and the bench cannot be told apart,
+//     the plane through the others. (And moved, the holder's field comes out of the zeros at once: dock_round.)
+//     (FAST_HOLDER_MT was 0.03 until 2026-12-30. The plane wants two such sensors in the holder's own row, and his
+//     holder as taught on 2026-12-27 has exactly two under that, the nearer one at 0.0275: taught a tenth stronger,
+//     which a millimetre of seat is, no zero was ever taken here. At 0.05 there are three, and it holds from 0.8 to
+//     1.5 times his field: check_tmag.)
+//   THE PROBE AWAY: no sensor reads FAST_AWAY_MT beyond its zero, and what they read is the bench's by its SHAPE: it
+//     leaves FAST_BUMP_MT or less, rms, of a plane across the two rows (each axis its own). His wand over the glass's
+//     middle leaves 0.019 at 40 mm, 0.010 at 60, 0.006 at 80, 0.004 at 100 (check_tmag, in the sensors' noise, which
+//     alone leaves 0.003): a magnet at 40 and 60, where nothing is taken; the bench's from 100, where 0.02 mT of it
+//     goes into the zero. ("fast odd=N" leaves the N sensors that fit the plane worst out of it: a relay or a screw by
+//     one sensor is then no magnet, and neither is a wand hanging beyond a corner. 0 as it comes.)
+//   Under FAST_AGAIN_MT rms in all, and FAST_ALIKE_MT in what they read alike, there is nothing to take, and the zeros
+//   stand. So they do when the readings do not differ, sensor from sensor, from the last steady window before the
+//   move (a knock on the bench, or a turn in the hand, with the probe held 100 mm up: its field was there before, and
+//   is not the move's).
+// The bars against the real sixteen (110 quiet half seconds of 2026-12-28, replayed): a window's halves 0.0064 apart
+// at the most (0.019 the worst axis), 0.0042 off a plane, 0.0044 in all, 0.0028 alike.
+// A TAP IS NO MOVE (2026-12-30). The wand tapped on the glass jolts the tilt chip, and so does a click's relay: the
+// panel's own recording of 2026-12-28, the thing lying flat on a desk, has the force 0.04 to 0.25 g off in 6 of 228
+// looks through a minute of the wand at the glass, and in none of the 202 after it. Each was a latch. With the wand
+// in use every window is a used one, so there is no steady window from before to hold the next against, and the
+// first steady half second after the wand lifted took what was there: the wand itself, resting 100 mm up, which no
+// shape tells from a bench (0.02 mT: back at the glass the pointer was gone for a tenth of a second and 3 mm off,
+// 2.4 mm on average through twelve taps where it had been 0.6; check_tmag, "tapped"). So while a fit holds the probe
+// in use, and for FAST_TAP_US after, the force sets no latch, whatever its size; nor does its coming to rest again.
+// A turn still does: the rate beyond a hand's own (HAND_DPS; at "moved hand dps=0", beyond MOVED_DPS), or the
+// earth's own windows (3 degrees).
+// "moved in use=N" says what of the tilt chip is a move while the probe is in use, so that it can be tried on the
+// panel without a build: 1, as above, and as it comes; 2, any jolt, the force too (as until this rule: the twelve
+// taps, 3.3 mm off where 1 has 0.7); 0, nothing, not a turn either, and the earth's windows open as ever but set no
+// latch (turned by five degrees under the wand in each of twelve uses, the wand resting 100 mm over the glass
+// between, 1 has it 2.4 mm off, the wand taken into a zero at its rest, and 0 has 1.3, which is "fast zero=0"'s; but
+// a slide with a turn in it under the wand is then no move, 3.6 mm where 1 has 0.7: the earth's rule takes what all
+// read alike of it, and the rest waits for the locator). A said "moved" is one at any setting. check_tmag has a line
+// for each.
+// ponytail: so a slide under a wand in use, with no turn in it, is no move any more, and what the bench reads another
+// waits for the locator as it did before 2026-12-29 (check_tmag: 6.9 mm off again where the first night's rule had
+// 0.6). A tap is one look of the chip and a slide is five: if that shows, tell them apart by how long the force is off.
+// IT HEALS ("fast heal=1"; OFF AS IT COMES since 2026-12-30): a zero taken with the probe away is DOUBTED until a fit
+// has held the probe in use for the earth's look, or the probe lies in its holder. While it is, a steady window of the
+// bench's shape that reads FAST_AGAIN_MT or more is taken too (the far probe has gone), and the first fit looks at
+// what all read alike (earth_round: `unsure`).
+// Off, because the doubt takes whatever comes as readily as what goes: the thing slid, its zero taken rightly, and the
+// wand on its first way in pausing a second 100 mm over the glass was taken into a second zero with no move at all;
+// 2.9 s of use then ended the doubt with that zero in place: 3 to 4 mm off at first and 2 mm for as long as it was in
+// use with breaks under half a minute (check_tmag, "the first use after a move": 0.5 mm with it off). What it gives
+// up: slid with the wand hanging 100 mm over, the wand is in that zero until the older rules take it out (3.5 mm off
+// where the heal had 1.3).
+// "MOVED" SAID: the step itself, the first steady window after the saying less the last one before it, whatever its
+// shape; within two seconds, else as any move. Not where a sensor's step is beyond the bar ("fast away=", 0.15 mT: a
+// coil's own is 0.1 at the sensors by it): more than a coil came, and it is left to the rules for any move.
+// ponytail: a wand that comes to hang where no fit holds it within those two seconds, and reads under the bar, is in
+// the step (check_tmag: at the edge of reach 0.07 mT of it, 10 mm off after). The shape cannot say: a coil's field is
+// a bump too. If that shows: the step only from the first whole window after the saying (a coil's is there in two
+// rounds, a wand's way in is not), at the cost of a saying lost to one sensor's misreading in that window.
+// ponytail: a bench or a relay that reads another by a BUMP is a magnet to the shape and waits for the locator, as
+// before; so does a said step with the wand in use. If that shows: "fast odd=", or the relay's field taught as the
+// holder's is.
+// ponytail: held in a hand and carried gently (no jolt of HAND_G, no turn of 3 degrees), nothing latches, and what
+// the new place reads another waits as before. If that shows: latch on a steady window that differs from the last.
+// "moved g=", "moved dps=" (0: that part of the tilt sensor sets no latch), "moved hand g=", "moved hand dps=",
+// "moved in use=0|1|2" (1 as it comes),
+// "fast zero=SECONDS" (0: none of this, the fit as it was on 2026-12-28 to the last digit, and every fast zero taken
+// since the last zero of them all given back), "fast away=MT" (0: never with the probe away), "fast bump=MT",
+// "fast steady=MT", "fast odd=N", "fast heal=0|1" (0 as it comes).
+std::atomic<float> FAST_AWAY_MT{0.15f}, FAST_BUMP_MT{0.006f}, FAST_STEADY_MT{0.010f};
+std::atomic<int> FAST_HEAL{0}, FAST_ODD{0};
+std::atomic<bool> ask_moved{false};
+constexpr float FAST_AGAIN_MT = 0.006f, FAST_ALIKE_MT = 0.004f, FAST_HOLDER_MT = 0.05f;
+constexpr uint64_t FAST_SAID_US = 2000000;
+int fast_zeros; // such zeros since the start
+bool fast_doubt;
+// Each axis of `v` as a plane across the sensors in `use`, at all sixteen.
+static void fast_plane(const Vec3 *v, uint16_t use, Vec3 *plane) {
+  double a[3][3] = {}, b[3][3] = {};
+  for (int n = 0; n < tmag::N; n++) {
+    if (!(use >> n & 1)) continue;
+    const double g[3] = {1, magArray.position[n].x / 70, magArray.position[n].y / 70}, of[3] = {v[n].x, v[n].y, v[n].z};
+    for (int i = 0; i < 3; i++)
+      for (int j = 0; j < 3; j++) a[i][j] += g[i] * g[j], b[i][j] += g[i] * of[j];
+  }
+  const double c[3][3] = {{a[1][1] * a[2][2] - a[1][2] * a[2][1], a[0][2] * a[2][1] - a[0][1] * a[2][2], a[0][1] * a[1][2] - a[0][2] * a[1][1]},
+                          {a[1][2] * a[2][0] - a[1][0] * a[2][2], a[0][0] * a[2][2] - a[0][2] * a[2][0], a[0][2] * a[1][0] - a[0][0] * a[1][2]},
+                          {a[1][0] * a[2][1] - a[1][1] * a[2][0], a[0][1] * a[2][0] - a[0][0] * a[2][1], a[0][0] * a[1][1] - a[0][1] * a[1][0]}};
+  const double det = a[0][0] * c[0][0] + a[0][1] * c[1][0] + a[0][2] * c[2][0];
+  for (int n = 0; n < tmag::N; n++) {
+    const double g[3] = {1, magArray.position[n].x / 70, magArray.position[n].y / 70};
+    float at[3] = {0, 0, 0};
+    for (int axis = 0; axis < 3 && fabs(det) > 1e-9; axis++)
+      for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 3; j++) at[axis] += (float)(g[i] * c[i][j] * b[j][axis] / det);
+    plane[n] = {at[0], at[1], at[2]};
+  }
+}
+void fast_round(bool in_use, Vec3 earth_was) { // after earth_round. in_use: a fit holds the probe somewhere other than in its holder; earth_was: earth_now as this round's readings had it taken off
+  static Vec3 sum[2][tmag::N], before[tmag::N]; // this window's readings less fast_now, its two halves; the last steady window's mean, less the earth's term as it then was (a turn that was followed is no change)
+  static int rounds;
+  static uint16_t who; // the sensors that answer, this window
+  static bool used, lain, lay, before_ok, tilt_begun; // in this window: a fit of the probe in use; it lay in its holder in every round, in any
+  static float lo[6], hi[6], last[6]; // the tilt sensor's force and rate of turn in this window, their least and most; and as they were a round ago (a new window begins from those: a step between two windows is a move too)
+  static bool fresh_window;
+  static bool quiet = true, rested = true; // the tilt sensor in this window so far: within MOVED_G and MOVED_DPS; and in the last whole window (a thing lying somewhere: so it starts)
+  static bool mid; // rest was broken within this window, a move's first: it is not one a zero is taken from, nor one that says there is nothing to take
+  static uint64_t said_at, used_since;
+  static bool tapped; // rest was last broken by a tap (below): its coming to rest again is no move either
+  static uint32_t zeros_seen;
+  const uint64_t t = fit_clock_us();
+  const float seconds = FAST_S;
+  const auto again = [&] { rounds = 0, used = lay = false, lain = true, fresh_window = quiet = true, mid = false; };
+  if (seconds <= 0) { // none of this: the fit as it was, and every fast zero since the zeros in use were taken given back (a wrong one is undone by the lever; what those zeros were taken with stays, or they would be wrong by it)
+    for (int n = 0; n < tmag::N; n++) fast_now[n] = fast_zeroed[n];
+    return void((moved = fast_doubt = before_ok = tapped = false, said_at = in_use_at = 0, ask_moved = false, again()));
+  }
+  if (in_use && !used_since) used_since = t ? t : 1;
+  if (!in_use) used_since = 0;
+  if (in_use) in_use_at = t ? t : 1;
+  if (used_since && t - used_since > EARTH_TURN_US + EARTH_FIT_SETTLES_US) fast_doubt = false; // (in use, and looked at: earth_round)
+  if (ask_moved.exchange(false)) moved_now(t), said_at = t ? t : 1, again(); // (`before` stays: the step is counted from it)
+  if (const bool chip = tilt_now.there && !(tilt_now.has & 8); chip) {
+    const float g = MOVED_G, dps = tilt_now.has & 1 ? MOVED_DPS.load() : 0.0f, hand_g = HAND_G, hand_dps = HAND_DPS;
+    bool stirred = false, went = false, swung = false; // beyond rest; beyond a hand's own tremor; and that by the rate of turn
+    for (int a = 0; a < 6; a++) {
+      const float v = a < 3 ? tilt_now.down[a].load() : tilt_now.spin[a - 3].load(), bar = a < 3 ? g : dps, far = fmaxf(bar, a < 3 ? hand_g : hand_dps);
+      if (!tilt_begun) lo[a] = hi[a] = last[a] = v;
+      if (fresh_window) lo[a] = hi[a] = last[a];
+      lo[a] = fminf(lo[a], v), hi[a] = fmaxf(hi[a], v), last[a] = v;
+      const bool turns = a >= 3 && fabsf(v - spin_rest[a - 3]) > fmaxf(far, 10 * bar); // (a rate that stands at ten times the bar beyond the chip's own at rest, which earth_round keeps: an MPU's may be 20 degrees a second by its sheet, and counted from nothing that was a turn in every round, a latch for ever and never a window)
+      const bool far_off = bar > 0 && (hi[a] - lo[a] > far || turns);
+      stirred = stirred || (bar > 0 && (hi[a] - lo[a] > bar || turns)), went = went || far_off, swung = swung || (a >= 3 && far_off);
+    }
+    tilt_begun = true, fresh_window = false;
+    const int sets = MOVED_IN_USE; // ("moved in use=": 1 as it comes)
+    const bool tap = sets < 2 && (sets == 0 || !swung) && in_use_at && t - in_use_at < FAST_TAP_US; // the force, and no turn beyond a hand's own, with the wand in use: a tap ("A TAP", above). No move. (At 0 a turn is none either; at 2 every jolt is one)
+    if (stirred && rested) { // rest is broken: a move begins (a slide, a knock, a hand taking it up), or the wand has tapped the glass
+      mid = true, tapped = tap;
+      if (!tap) moved_now(t);
+    } else if (stirred && !tap) tapped = false; // (what began as a tap goes on with the wand gone: its coming to rest is a move's)
+    if (stirred) quiet = rested = false;
+    if (went) { // well beyond a hand's tremor: this window is none (`before` stays: what the move changed is counted from it)
+      if (!tap) moved_now(t);
+      again();
+    }
+  } else tilt_begun = false;
+  if (!magArray.baselineReady() || (dock_step >= 1 && dock_step <= 4)) return void((before_ok = false, again())); // (a zero of them all is being taken, or the holder taught)
+  if (magArray.baselineCount != zeros_seen) zeros_seen = magArray.baselineCount, fast_doubt = false; // (a zero of them all: dock_round has taken the latch off)
+  uint16_t there = 0, fresh = 0;
+  for (int n = 0; n < tmag::N; n++) there |= magArray.sensor(n).ok << n, fresh |= magArray.fresh[n] << n;
+  if (there != who) who = there, before_ok = false, again();
+  if (fresh != who || __builtin_popcount(who) < 12) return; // (a round one of them missed is not counted)
+  const int W = std::min(200, std::max(20, (int)lroundf(seconds * 100)));
+  static int W_was;
+  if (W != W_was) W_was = W, again();
+  for (int n = 0; n < tmag::N; n++) {
+    Vec3 &to = sum[rounds < W / 2 ? 0 : 1][n];
+    if (rounds == 0 || rounds == W / 2) to = {0, 0, 0};
+    const Vec3 r = magArray.raw[n];
+    to = {to.x + r.x + earth_was.x, to.y + r.y + earth_was.y, to.z + r.z + earth_was.z};
+  }
+  used = used || in_use, lain = lain && dock_resting, lay = lay || dock_resting;
+  if (++rounds < W) return;
+  if (mid) return again(); // (...and `before` stays the last steady window from before the move)
+  if (tilt_begun && quiet && !rested) { // the tilt sensor has come to rest: set down (after a tap: nothing was moved)
+    rested = true;
+    if (!tapped) moved_now(t);
+    tapped = false;
+  }
+  // A window: is it steady?
+  Vec3 mean[tmag::N], beyond[tmag::N], plane[tmag::N];
+  float apart = 0, most = 0;
+  const float steady = FAST_STEADY_MT;
+  const int count = __builtin_popcount(who), half = W / 2;
+  for (int n = 0; n < tmag::N; n++) {
+    const Vec3 a = sum[0][n], b = sum[1][n], zero = magArray.baselineOf(n);
+    const float d[3] = {b.x / (W - half) - a.x / half, b.y / (W - half) - a.y / half, b.z / (W - half) - a.z / half};
+    mean[n] = {(a.x + b.x) / W - earth_now.x, (a.y + b.y) / W - earth_now.y, (a.z + b.z) / W - earth_now.z}; // (less the earth's term as it is now)
+    beyond[n] = {mean[n].x - zero.x, mean[n].y - zero.y, mean[n].z - zero.z}; // (what the next rounds will read beyond their zeros)
+    if (who >> n & 1) apart += d[0] * d[0] + d[1] * d[1] + d[2] * d[2], most = fmaxf(most, fmaxf(fabsf(d[0]), fmaxf(fabsf(d[1]), fabsf(d[2]))));
+  }
+  const bool good = !used && sqrtf(apart / (3 * count)) <= steady && most <= 3 * steady;
+  const auto size2 = [](Vec3 v) { return v.x * v.x + v.y * v.y + v.z * v.z; };
+  const auto worth = [&](const Vec3 *of, uint16_t at, bool unlike = false) { // there is something to take: FAST_AGAIN_MT rms in all, or FAST_ALIKE_MT alike. unlike: FAST_AGAIN_MT rms of what is NOT alike
+    float all = 0;
+    Vec3 alike = {0, 0, 0};
+    for (int n = 0; n < tmag::N; n++)
+      if (at >> n & 1) all += size2(of[n]), alike = {alike.x + of[n].x, alike.y + of[n].y, alike.z + of[n].z};
+    const int sensors = __builtin_popcount(at);
+    if (unlike) return sqrtf(fmaxf(0.0f, all - size2(alike) / sensors) / (3 * sensors)) >= FAST_AGAIN_MT;
+    return sqrtf(all / (3 * sensors)) >= FAST_AGAIN_MT || sqrtf(size2(alike)) / sensors >= FAST_ALIKE_MT;
+  };
+  Vec3 step[tmag::N] = {};
+  bool took = false;
+  int told = 1; // (earth_told)
+  const char *kind = "a step that was said";
+  const float away = FAST_AWAY_MT, bar = away > 0 ? away : 0.15f;
+  if (said_at && t - said_at > FAST_SAID_US) said_at = 0;
+  if (said_at && good && before_ok) { // said: the step itself, where no sensor's is beyond the bar (a coil's is 0.1 mT at the sensors by it; more came with something else, and is left to the rules below: the latch stays)
+    bool within = true;
+    for (int n = 0; n < tmag::N; n++) {
+      step[n] = {mean[n].x - before[n].x, mean[n].y - before[n].y, mean[n].z - before[n].z};
+      if (who >> n & 1) within = within && size2(step[n]) <= bar * bar;
+    }
+    said_at = 0;
+    if (within) took = worth(step, who), moved = false;
+  } else if (good && !said_at && (moved || fast_doubt)) {
+    if (lain && dock_taught) { // the probe in its holder
+      float held = 0, whole = 0;
+      for (int n = 0; n < tmag::N; n++)
+        if (who >> n & 1) held += beyond[n].x * dock_now[n].x + beyond[n].y * dock_now[n].y + beyond[n].z * dock_now[n].z, whole += size2(dock_now[n]); // (the field of this docking, as far as it is measured: dock_now)
+      held = whole > 0 ? held / whole : 0;
+      uint16_t far = 0;
+      int rows[2] = {0, 0};
+      bool within = true;
+      for (int n = 0; n < tmag::N; n++) {
+        beyond[n] = {beyond[n].x - held * dock_now[n].x, beyond[n].y - held * dock_now[n].y, beyond[n].z - held * dock_now[n].z};
+        if (!(who >> n & 1) || size2(dock_field[n]) >= FAST_HOLDER_MT * FAST_HOLDER_MT) continue;
+        far |= 1 << n, rows[magArray.position[n].y > 0]++, within = within && size2(beyond[n]) <= bar * bar;
+      }
+      if (rows[0] >= 2 && rows[1] >= 2 && rows[0] + rows[1] >= 6 && within) { // (else the holder's field is on too many of them to tell: left to the zeros by itself, as before)
+        fast_plane(beyond, far, plane);
+        if (worth(beyond, far))
+          for (int n = 0; n < tmag::N; n++) step[n] = far >> n & 1 ? beyond[n] : plane[n], took = true, kind = "the probe in its holder";
+        moved = fast_doubt = false;
+      }
+    } else if (!lay && away > 0 && dock_share < 0.1f) { // the probe away
+      uint16_t use = who;
+      float bump = 0;
+      bool within = true;
+      for (int n = 0; n < tmag::N; n++)
+        if (who >> n & 1) within = within && size2(beyond[n]) <= bar * bar;
+      for (int left = 0, odd = FAST_ODD; left <= odd; left++) { // the plane, less the sensors that fit it worst
+        fast_plane(beyond, use, plane);
+        int worst = -1;
+        float worst2 = -1;
+        bump = 0;
+        for (int n = 0; n < tmag::N; n++) {
+          if (!(use >> n & 1)) continue;
+          const float off2 = size2({beyond[n].x - plane[n].x, beyond[n].y - plane[n].y, beyond[n].z - plane[n].z});
+          bump += off2;
+          if (off2 > worst2) worst2 = off2, worst = n;
+        }
+        bump = sqrtf(bump / (3 * __builtin_popcount(use)));
+        if (left < odd) use &= ~(1 << worst);
+      }
+      Vec3 changed[tmag::N]; // since the last steady window before the move
+      for (int n = 0; n < tmag::N; n++) changed[n] = {mean[n].x - before[n].x, mean[n].y - before[n].y, mean[n].z - before[n].z};
+      if (within && bump <= FAST_BUMP_MT) {
+        // A knock, or a turn in the hand: what they read was there before it (a far probe, or the locator's to follow), and is
+        // left as it was. After a move it is what DIFFERS from sensor to sensor that says the surroundings are another: what
+        // all read alike is the earth's rule's, which takes a far probe's share of it when the thing turns (earth_round: `unsure`).
+        if (worth(beyond, who) && (!before_ok || worth(changed, who, moved))) {
+          for (int n = 0; n < tmag::N; n++) step[n] = beyond[n];
+          took = true, kind = "the probe away";
+          if (FAST_HEAL) fast_doubt = true, told = 2; // (a far probe may be in it)
+        }
+        moved = false;
+      }
+    }
+  }
+  if (took) {
+    for (int n = 0; n < tmag::N; n++)
+      if (who >> n & 1) fast_now[n] = {fast_now[n].x + step[n].x, fast_now[n].y + step[n].y, fast_now[n].z + step[n].z}, mean[n] = {mean[n].x - step[n].x, mean[n].y - step[n].y, mean[n].z - step[n].z};
+    fast_zeros++, earth_told = told;
+    if (!getenv("HUBBA_MODEL")) { // (the journal, as the start's zero says its own)
+      float most = 0;
+      int at = 0;
+      for (int n = 0; n < tmag::N; n++)
+        if (size2(step[n]) > most) most = size2(step[n]), at = n;
+      fprintf(stderr, "A fast zero (%s): %.3f mT at the most, at S%d; %d since the start.\n", kind, sqrtf(most), at + 1, fast_zeros);
+    }
+  }
+  if (!said_at) { // (said, and no steady window yet: the one before the saying stays)
+    if ((before_ok = good))
+      for (int n = 0; n < tmag::N; n++) before[n] = mean[n];
+  }
+  again();
+}
+
 constexpr float LEVEL_PER_MT = MAG_WEIGHT_REFERENCE_MT / MagArray::NOISE_MT; // a mT of these sensors in the locator's levels
 // A round of the sixteen: each part's own reading (mT, its own axes), who gave a new one, who answers. Into the fit's
 // frame, into the array the locator reads, through the locator; then what the rest of Hubba is told (fit.h: FitNow).
@@ -1618,7 +1964,7 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     if (!(fresh >> n & 1)) continue;
     float back[3];
     tmag::to_array(raw[n], tmag::TURN[n], back);
-    reading[n] = {-back[0] - earth_now.x, back[1] - earth_now.y, -back[2] - earth_now.z}; // (less the earth's field as the thing is held now: earth_round)
+    reading[n] = {-back[0] - earth_now.x - fast_now[n].x, back[1] - earth_now.y - fast_now[n].y, -back[2] - earth_now.z - fast_now[n].z}; // (less the earth's field as the thing is held now: earth_round; and what stands around this sensor where the thing lies: fast_round)
   }
   std::lock_guard<std::mutex> held_lock(levers_lock);
   if (const bool asked = ask_zero.exchange(false); asked || (!zero_trigger.empty() && !unlink(zero_trigger.c_str()))) magArray.startBaseline(), dock_share = 0, dock_counting = false, away_at = 0, zero_asked_at = ask_zero_away.exchange(false) ? 0 : fit_clock_us() | 1; // (asked for. Whether the probe is away or in its holder is found out when the zero is there: dock_round. The locator then looks at the new zero: with a magnet in it, it is taken again, three times at the most)
@@ -1655,7 +2001,7 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     static int moving;
     float off = 0;
     for (int n = 0; n < tmag::N; n++) {
-      const Vec3 r = magArray.raw[n];
+      const Vec3 r = {magArray.raw[n].x + fast_now[n].x, magArray.raw[n].y + fast_now[n].y, magArray.raw[n].z + fast_now[n].z}; // (a fast zero's step is no magnet moving)
       if (!begun) quick[n] = slow[n] = r;
       quick[n].x += 0.2f * (r.x - quick[n].x), quick[n].y += 0.2f * (r.y - quick[n].y), quick[n].z += 0.2f * (r.z - quick[n].z);
       slow[n].x += 0.02f * (r.x - slow[n].x), slow[n].y += 0.02f * (r.y - slow[n].y), slow[n].z += 0.02f * (r.z - slow[n].z);
@@ -1667,9 +2013,12 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
     if (moving >= 3) holder_busy_until = fit_clock_us() + 300000;
   }
   dock_round(now, now.valid, now.present);
+  const Vec3 earth_was = earth_now;
   earth_round(now.in_holder);
   now.earth[0] = earth_now.x, now.earth[1] = earth_now.y, now.earth[2] = earth_now.z, now.earth_follows = earth_follows;
   if (now.in_holder) now.present = now.valid = now.tracking = false; // lying in its holder it is no pointer, fitted or not (Kevin, 2026-12-20)
+  fast_round(now.valid, earth_was);
+  now.moved = moved, now.fast_zeros = fast_zeros;
   if (now.tracking) {
     // x, y, z: the probe's point (the calibration reads these: where the point is when it rests on a cross).
     // The pixel: of the cursor, which is under the point or where it aims, steadied and locked at rest.
@@ -1686,7 +2035,12 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
   // Parked (PARK_S, above): Hubba's own rule. Still: its place, a second at a time, has not been in two places two of the fit's bars apart.
   static float park_lo[3], park_hi[3], park_sum[3];
   static int park_rounds, park_windows;
-  if (now.tracking && now.valid && now.height_mm > PARK_MM) { // (by the fit's own place for the magnet, round by round: the tracker's point is locked while the probe rests, and a hand's sway is not in it)
+  bool high = false; // over the glass and more than PARK_OVER_MM above the sensors: no fit tells a hand from a still thing there
+  if (const float over = PARK_OVER_MM; over > 0 && now.tracking && track.position.z > over) {
+    const float px = MAP[0] * now.x + MAP[1] * now.y + MAP[2], py = MAP[3] * now.x + MAP[4] * now.y + MAP[5];
+    high = px > -PARK_EDGE_PX && px < FIT_W + PARK_EDGE_PX && py > -PARK_EDGE_PX && py < FIT_H + PARK_EDGE_PX;
+  }
+  if (now.tracking && now.valid && now.height_mm > PARK_MM && !high) { // (by the fit's own place for the magnet, round by round: the tracker's point is locked while the probe rests, and a hand's sway is not in it)
     park_sum[0] += fix.rawMagnet.x, park_sum[1] += fix.rawMagnet.y, park_sum[2] += fix.rawMagnet.z;
     if (++park_rounds == PARK_WINDOW) {
       const float still = fmaxf(PARK_STILL_MM, PARK_BARS * now.error_mm), park_s = PARK_S;
@@ -1699,7 +2053,7 @@ void tmag_round(const float raw[tmag::N][3], uint16_t fresh, uint16_t there) {
       else if (park_s > 0 && ++park_windows * PARK_WINDOW >= park_s * 100) magArray.startBaseline(), park_windows = 0;
       park_rounds = 0, park_sum[0] = park_sum[1] = park_sum[2] = 0;
     }
-  } else if (!now.tracking || now.height_mm <= PARK_MM) park_rounds = park_windows = 0, park_sum[0] = park_sum[1] = park_sum[2] = 0; // (a round whose fit was refused is not counted, and ends nothing)
+  } else if (!now.tracking || now.height_mm <= PARK_MM || high) park_rounds = park_windows = 0, park_sum[0] = park_sum[1] = park_sum[2] = 0; // (a round whose fit was refused is not counted, and ends nothing)
   // The glass, learned, while nobody has measured it (Hubba's own rule too: Testolomew's surface is its calibration's
   // or typed): a point that stays UNDER where the glass is believed to be for three seconds running is resting on the
   // glass, and the glass comes down to the shallowest it was. (2026-12-12: with the glass believed 6 mm too high every
@@ -1777,7 +2131,7 @@ void run_tmag(int core) {
       // probe was never away has nothing else to take a zero from: 2026-12-12, a calibration's rows.)
       const auto zero_row = [&] {
         fprintf(log, "Z %.3f", began / 1e6);
-        for (int n = 0; n < tmag::N; n++) fprintf(log, " %.4f %.4f %.4f", magArray.baselineOf(n).x + earth_now.x, magArray.baselineOf(n).y + earth_now.y, magArray.baselineOf(n).z + earth_now.z); // (all that is taken off a reading: its zero, and the earth's field as the thing is held)
+        for (int n = 0; n < tmag::N; n++) fprintf(log, " %.4f %.4f %.4f", magArray.baselineOf(n).x + earth_now.x + fast_now[n].x, magArray.baselineOf(n).y + earth_now.y + fast_now[n].y, magArray.baselineOf(n).z + earth_now.z + fast_now[n].z); // (all that is taken off a reading: its zero, the earth's field as the thing is held, and what stands around it)
         fputc('\n', log);
       };
       if (!log && (log = fopen((std::string(dir ? dir : "/run/hubba") + "/tmag.log").c_str(), "w"))) zero_row();
@@ -1861,8 +2215,21 @@ void fit_say(const char *line) {
   else if (sscanf(line, "dock away=%f", &v) == 1 && v >= 0) dock_away_s = v;   // (seconds of nothing showing before a zero by itself with the probe away; 0: none)
   else if (sscanf(line, "dock nudge=%f", &v) == 1 && v >= 0) dock_nudge_mt = v; // (mT a sensor by the holder reads another from one zero by itself to the next for the probe to have shifted in its holder; 0: never)
   else if (sscanf(line, "earth follow=%f", &v) == 1 && v >= 0 && v <= 1) EARTH_FOLLOW = v; // (the share of what all sensors read alike that leaves the readings a round; 0: none of it, as until 2026-12-28)
+  else if (!strcmp(line, "moved")) ask_moved = true;                                      // (the thing has been moved, or a relay's coil is held in or let go: fast_round)
+  else if (sscanf(line, "moved g=%f", &v) == 1 && v >= 0) MOVED_G = v;                    // (the tilt sensor's force another by this much within a window: moved; 0: its force says nothing)
+  else if (sscanf(line, "moved dps=%f", &v) == 1 && v >= 0) MOVED_DPS = v;                // (...its rate of turn, degrees a second; 0: nothing)
+  else if (sscanf(line, "moved hand g=%f", &v) == 1 && v >= 0) HAND_G = v;                // (the force another by this much within a window: no hand's tremor, and the window begins again; 0: at "moved g=")
+  else if (sscanf(line, "moved hand dps=%f", &v) == 1 && v >= 0) HAND_DPS = v;            // (...the rate of turn; 0: at "moved dps=")
+  else if (sscanf(line, "moved in use=%f", &v) == 1 && (v == 0 || v == 1 || v == 2)) MOVED_IN_USE = (int)v; // (what of the tilt chip is a move while a fit holds the probe in use: 2, any jolt; 1, a turn and not the force alone; 0, nothing)
+  else if (sscanf(line, "fast zero=%f", &v) == 1 && v >= 0) FAST_S = v;                   // (seconds of rounds a fast zero is taken from; 0: none, and nothing is latched)
+  else if (sscanf(line, "fast away=%f", &v) == 1 && v >= 0) FAST_AWAY_MT = v;             // (no sensor reads this much beyond its zero; 0: no fast zero with the probe away)
+  else if (sscanf(line, "fast bump=%f", &v) == 1 && v > 0) FAST_BUMP_MT = v;              // (what the readings leave of a plane across the rows, rms: more is a magnet)
+  else if (sscanf(line, "fast steady=%f", &v) == 1 && v > 0) FAST_STEADY_MT = v;          // (a window's two halves apart, rms: more is not at rest)
+  else if (sscanf(line, "fast heal=%f", &v) == 1 && (v == 0 || v == 1)) FAST_HEAL = (int)v; // (a fast zero with the probe away is doubted until the probe is seen; 0: taken for good)
+  else if (sscanf(line, "fast odd=%f", &v) == 1 && v >= 0 && v <= 3) FAST_ODD = (int)v;     // (so many sensors that fit the plane worst are left out of the shape)
   else if (sscanf(line, "park=%f", &v) == 1 && v >= 0) PARK_S = v;                         // (seconds a fitted magnet hangs perfectly still before it is taken for no probe and a zero is taken; 0: never)
   else if (sscanf(line, "park still=%f", &v) == 1 && v > 0) PARK_STILL_MM = v;             // (...and how still that is, mm)
+  else if (sscanf(line, "park over=%f", &v) == 1 && v >= 0) PARK_OVER_MM = v;              // (...and not at all over the glass with the magnet more than this far above the SENSORS, mm; 0: at any height, as until 2026-12-30)
   else if (!strcmp(line, "learn")) ask_learn = true;
   else if (sscanf(line, "present=%f", &v) == 1 && v > 0) set_present(v);
   else if (sscanf(line, "smooth=%f", &v) == 1 && v > 0 && v <= 1) SMOOTH = v;
@@ -1975,16 +2342,21 @@ int fit_report(char *to, size_t cap) {
   if (f.docking == 6) return n + snprintf(rest, room, "the holder: nothing felt there (%.3f mT at the most), nothing kept, %.0f rounds a second", f.dock_most_mt, f.rounds_per_s);
   int len;
   char holder[130] = ""; // (in brackets: the Diagnostics app drops those)
-  if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder, %d away)", f.dock_share * 100, f.dock_zeros, f.away_zeros);
-  else if (f.dock_zeros || f.away_zeros) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder, %d away)", f.dock_zeros, f.away_zeros);
-  if (f.in_holder) len = snprintf(rest, room, "the probe is in its holder (%d zeros by itself in the holder, %d away), %.0f rounds a second", f.dock_zeros, f.away_zeros, f.rounds_per_s);
+  char fast[40] = ""; // (", 3 fast": fast_round's zeros; ", moved": its latch is set and none has been taken yet. Beside a fitted magnet too, since the line has the room: FIT_REPORT_MOST)
+  if (f.fast_zeros || f.moved) snprintf(fast, sizeof fast, ", %d fast%s", f.fast_zeros, f.moved ? ", moved" : "");
+  if (f.dock_taught && f.dock_share > 0.02f) snprintf(holder, sizeof holder, " (the holder's field: %.0f%% of it in the zeros; %d zeros by itself in the holder, %d away%s)", f.dock_share * 100, f.dock_zeros, f.away_zeros, fast);
+  else if (f.dock_zeros || f.away_zeros || *fast) snprintf(holder, sizeof holder, " (%d zeros by itself in the holder, %d away%s)", f.dock_zeros, f.away_zeros, fast);
+  if (f.in_holder) len = snprintf(rest, room, "the probe is in its holder (%d zeros by itself in the holder, %d away%s), %.0f rounds a second", f.dock_zeros, f.away_zeros, fast, f.rounds_per_s);
   else if (!f.zeroed) len = snprintf(rest, room, "taking the zero (keep the magnet away)%s, %.0f rounds a second", holder, f.rounds_per_s);
   else if (!f.present) len = snprintf(rest, room, "no magnet%s, %.0f rounds a second", holder, f.rounds_per_s);
   else
     len = snprintf(rest, room, "%s x %.1f y %.1f z %.1f mm +-%.1f, strength %.0f (held %.0f), misfit %.0f%%, a fit %.0f us (most %.0f)%s, %.0f rounds a second",
                    f.valid ? "magnet at" : "no fit; last try", f.x, f.y, f.z, f.error_mm, f.strength, f.held, f.misfit * 100, f.fit_us, f.fit_us_most, holder, f.rounds_per_s);
-  // What all sensors read alike (earth_round), last on the line, in brackets, and whole or not at all: hubba.cpp's line
-  // is 240 characters, a fitted magnet's is 195 of them, and half a bracket would not be dropped by Diagnostics.
+  // What all sensors read alike (earth_round), last on the line, in brackets, and whole or not at all: half a bracket
+  // would not be dropped by Diagnostics. (hubba.cpp's line was 240 characters until 2026-12-30, and a fit with the
+  // holder's share beside it 242 before the earth's bracket: cut. It is FIT_REPORT_MOST now, fit.h, and the longest
+  // line there is is 328: check_tmag makes it. Nobody reads the status file by a length: desk/diag.py takes 8192
+  // bytes of the whole file, the others all of it.)
   char earth[60] = "";
   const uint64_t said = compass_said_at, clock = fit_clock_us(); // (", compass": its word moved this within the last second. earth_round, "compass fit=1")
   if (f.earth[0] != 0 || f.earth[1] != 0 || f.earth[2] != 0 || f.earth_follows)

@@ -179,14 +179,14 @@ int main() {
     const auto run_for = [&](int ms) { const uint64_t end = hw::now_us() + ms * 1000ull; until([&] { return hw::now_us() > end; }); };
     const auto knob_at = [](int percent) { return (int)(1024 * pow(192.0, (percent * 4095 / 100) / 4095.0) + 0.5); }; // what desk.h makes of the stand-in's reading
     const int most = (int)std::min(196608.0, 65535.0 * desk::gain_now()), half = knob_at(50), setting = level_was / 2;
-    potk.stand_in = 100; // a knob found at its top, as at a start: the setting stays
+    potk.stand_in = 100; // a knob found at its top, in the first seconds of a start: the setting still
     run_for(400);
     const bool early = millis() + 700 < desk::KNOB_SETTLES_MS; // (this check comes to here some three seconds into the run)
     potk.stand_in = 60; // ...and while Hubba's run is young, whatever its reading does is no turn (it is still coming to rest)
     run_for(400);
     const bool young_rests = early && desk::room_is == setting && !desk::knob_says;
     while (millis() <= desk::KNOB_SETTLES_MS + 300) until([] { return millis() > desk::KNOB_SETTLES_MS + 300; }); // (until() gives up after two seconds)
-    const bool found_rests = young_rests && millis() > desk::KNOB_SETTLES_MS + 300 && desk::room_is == setting && !desk::knob_says;
+    const bool start_knob = young_rests && millis() > desk::KNOB_SETTLES_MS + 300 && until([&] { return desk::knob_says && abs(desk::room_is - knob_at(60)) <= 1; }); // its reading at rest: at a start the knob has the say (Kevin, 2026-12-30)
     potk.stand_in = 50; // turned: the knob's
     const bool knob_half = until([&] { return abs(desk::room_is - half) <= 1 && desk::knob_says; });
     potk.stand_in = 100;
@@ -214,9 +214,9 @@ int main() {
       return level_file == std::to_string(setting) + " setting\n";
     });
     char knob_line[480];
-    snprintf(knob_line, sizeof knob_line, "the knob is the desktop's Brightness: found at its top it changes nothing, nor does its reading in the first eight seconds of the run; turned, it has the say from 1024 at its bottom to %d at its top (%d half way); the setting changed, in the `desk` file or by \"level N\", has it until the knob is next turned; \"no pot\" for a moment is the knob still, for good the setting; the file `level` says \"%s\"",
+    snprintf(knob_line, sizeof knob_line, "the knob is the desktop's Brightness: in the first eight seconds of the run its reading changes nothing, and from then, at a start, it has the say where it stands; turned, it has the say from 1024 at its bottom to %d at its top (%d half way); the setting changed, in the `desk` file or by \"level N\", has it until the knob is next turned; \"no pot\" for a moment is the knob still, for good the setting; the file `level` says \"%s\"",
              most, half, level_file.substr(0, level_file.find('\n')).c_str());
-    check(found_rests && knob_half && knob_top && knob_bottom && setting_takes && knob_again && said_takes && knob_third && blip_held && knob_gone && level == level_was &&
+    check(start_knob && knob_half && knob_top && knob_bottom && setting_takes && knob_again && said_takes && knob_third && blip_held && knob_gone && level == level_was &&
               level_file == std::to_string(setting) + " setting\n",
           knob_line);
   }

@@ -3,8 +3,9 @@
 
 Five pages, their names a row of tabs at the top: Sys (cores, memory, temperatures, disk,
 addresses), Panel (Hubba's status file), Magnets (the 16 TMAGs, the fit, the probe's pointer),
-Ctrl (the drum, the buttons, the trackball, the tilt sensor and the brightness knob: what each
-reads now and how often it has moved, for wiring them up) and About (the board, the kernel, the PRUs, the
+Ctrl (a row that holds either relay in, or both, for as long as this app shows: a tap on its
+name; then the drum, the buttons, the trackball, the tilt sensor and the brightness knob: what
+each reads now and how often it has moved, for wiring them up) and About (the board, the kernel, the PRUs, the
 services). A click on a tab, Left and Right, the wheel, or 1 to 5 change the page; q or
 Escape leaves. It needs python3-xlib only.
 
@@ -28,7 +29,10 @@ SKINS = {"mac": dict(bg=0xDDDDDD, fg=0x000000, dim=0x888888, trough=0xFFFFFF, ba
          "light": dict(bg=0x000000, fg=0xFFFFFF, dim=0xA0A0A0, trough=0x000000, bar=0xFFFFFF)}  # (a darker grey goes under on the LEDs)
 PAGES = ("Sys", "Panel", "Magnets", "Ctrl", "About")
 FW, TAB_H = 5, 11  # the 5x7 font's character width; the height of the tabs
-kept = {"cpu": [], "pointer": None, "status": (None, {}), "status_at": -1e9, "ran": -1e9, "out": {}}  # what was read last
+kept = {"cpu": [], "pointer": None, "status": (None, {}), "status_at": -1e9, "ran": -1e9, "out": {},  # what was read last
+        "hold": 0, "held_at": -1e9, "tapped_at": -1e9, "taps": []}  # the relays held in from the Ctrl page (1 the first, 2 the soft one) and when that was last said; what a tap switches, as it lies in the window: (top, bottom, left, right, which)
+HOLD_MOST_S = 600  # a hold lasts ten minutes from the last tap on its row, then lets go by itself: a coil is 120 mA of the cells, and this app left open on a desk (Desk mode never sleeps) would hold one for as long as it lay there
+HOLD_S, HOLD_SAY_S = 2.5, 0.4  # (Hubba lets a held coil go 3 s after it was last told to hold it, ../click.h: it is said again at every look at a page, but not more often than this)
 
 
 def read(path):  # a small file's text, None if it cannot be read
@@ -232,6 +236,43 @@ def page_magnets():
     return rows + ["written %s ago" % span(age(POINTER))] if age(POINTER) > 1 else rows
 
 
+def say(line):  # a line for Hubba (../desk.h: said), added to its `say` file as deskd.py's are
+    try:
+        with open(RUN + "/say", "a") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+
+
+def hold(flip=None, now=None):
+    """The Ctrl page's row that holds a relay in (Kevin, 2026-12-29: "an option in diagnostics where we can turn on
+    and hold either or both of the relays"; each relay's LED nood is lit for as long as its relay is in). flip: "main"
+    or "soft", a tap on its name. What is held is said to Hubba ("click hold main", soft, both, off: ../click.h) at
+    every look at a page while anything is (main()), and that is what keeps it: Hubba lets go by itself 3 s after the
+    last, so a coil is held only while this app shows. On every page, not Ctrl alone: Magnets then shows what a held
+    coil does at the sensors. Not said for HOLD_S (the window was hidden): it has been let go, and the row says so.
+    -> the row."""
+    now = time.monotonic() if now is None else now
+    if kept["hold"] and now - kept["held_at"] > HOLD_S:
+        kept["hold"] = 0
+    if kept["hold"] and not flip and now - kept["tapped_at"] > HOLD_MOST_S:  # held long enough with nobody at the row: let go, and said so
+        kept["hold"] = 0
+        say("click hold off")
+    if flip:
+        kept["hold"] ^= {"main": 1, "soft": 2}[flip]
+        kept["tapped_at"] = now
+    if flip or (kept["hold"] and now - kept["held_at"] >= HOLD_SAY_S):
+        kept["held_at"] = now
+        say("click hold " + ("off", "main", "soft", "both")[kept["hold"]])
+    return ("taps", "hold", [(name, bool(kept["hold"] & bit)) for name, bit in (("main", 1), ("soft", 2))])
+
+
+def let_go():  # the app is left: nothing is held any more
+    if kept["hold"]:
+        kept["hold"] = 0
+        say("click hold off")
+
+
 def knob(raws, says):
     """The Ctrl page's two rows for the brightness knob (Kevin, 2026-12-28: "make sure to show the brightness knob in
     diagnostics"): the pin's readings (several, their mean, as the cells': one alone wanders) and Hubba's `level`
@@ -252,7 +293,7 @@ def parse_controls(text):  # Hubba's table -> {name: (pins, what it reads, how o
 
 
 def page_controls():
-    """The controls in eleven rows, the brightness knob's two last (knob()): each as it reads now ("open" is nobody pressing, "DOWN" a press; the
+    """The row that holds a relay in (hold()), then the controls in eleven rows, the brightness knob's two last (knob()): each as it reads now ("open" is nobody pressing, "DOWN" a press; the
     drum's two legs that are joined, AB, AC, BC or - on its way between two; the ball's lines H or L)
     and how often it has moved since Hubba started. A control that
     is not wired reads as one nobody touches: turn it, press it, roll it, and watch its number."""
@@ -262,7 +303,7 @@ def page_controls():
     state = lambda name: {"open": "open", "closed": "DOWN"}.get(c.get(name, ("", "-", ""))[1], "=ball" if c.get(name, ("", "-", ""))[1].startswith("copies") else "-")  # (=ball: its line copies one of the ball's, ../toy.h)
     count = lambda name: c.get(name, ("", "", "-"))[2] or "-"
     hl = lambda name: "".join(w[:1].upper() for w in c.get(name, ("", "- -", ""))[1].split())
-    rows = ["drum %s  %s clicks" % (hl("drum"), count("drum")),
+    rows = [hold(), "drum %s  %s clicks" % (hl("drum"), count("drum")),
             "OK %s  Back %s" % (state("OK"), state("Back")),
             "Next %s  (%s presses)" % (state("Next"), count("(those three)")),
             "A %s %s  B %s %s" % (state("A"), count("A"), state("B"), count("B")),
@@ -292,6 +333,7 @@ def tabs(W):  # (x, width) of each page's name along the top: as wide as the nam
 
 def layout(rows, W, H, page, skin):  # rows -> bands down the window, (top, bottom, what is drawn in it): ("t", colour, x, baseline, text), ("r", colour, x, y, w, h)
     c, mac = SKINS[skin], skin == "mac"
+    kept["taps"] = []
     ops = [("r", 0xBBBBBB, 0, 0, W, TAB_H), ("r", c["fg"], 0, TAB_H - 1, W, 1)] if mac else []
     for i, (x, w) in enumerate(tabs(W)):
         if i == page:  # mac: a box open to the page below. light: a line under the name
@@ -324,6 +366,10 @@ def layout(rows, W, H, page, skin):  # rows -> bands down the window, (top, bott
                     tall = 1 + round(lv * (ch - 4))
                     fills.append(("r", RAINBOW[5 - min(5, int(lv * 6))], x + 1, top + ch - 2 - tall, cw - 3, tall))
             ops = sorted(edges) + sorted(insides) + sorted(fills)  # (those of a colour together: one request each when drawn)
+        elif it[0] == "taps":  # ("taps", label, [(which, on), ...]): things a tap switches, side by side after their label, each hot while it is on
+            at = [1 + FW * (len(it[1]) + 1 + 9 * n) for n in range(len(it[2]))]  # ("main:off" and a space: nine letters each)
+            ops = [("t", c["fg"], 1, y + 6, it[1])] + [("t", RAINBOW[0] if on else c["fg"], x, y + 6, "%s:%s" % (which, "ON " if on else "off")) for x, (which, on) in zip(at, it[2])]
+            kept["taps"] += [(y, y + lh, 0 if n == 0 else at[n] - 3, W if n == len(at) - 1 else at[n + 1] - 3, which) for n, (which, on) in enumerate(it[2])]  # (the whole row's width between them: the label is the first one's)
         else:
             ops = [("t", RAINBOW[0] if it[0] == "hot" else c["fg"], 1, y + 6, it[1])]
         bands.append((y, y + (3 * lh if it[0] == "grid" else lh), ops))
@@ -334,7 +380,7 @@ def layout(rows, W, H, page, skin):  # rows -> bands down the window, (top, bott
 def main():
     from Xlib import X, XK, Xutil, display
     skin = os.environ.get("DESK_SKIN") if os.environ.get("DESK_SKIN") in SKINS else "mac"
-    W, H, x, y = 125, 112, 2, 22  # (mlvwm's frame is a few pixels each side: 125 fits the 135 screen)
+    W, H, x, y = 125, 124, 2, 22  # (mlvwm's frame is a few pixels each side: 125 fits the 135 screen. 124 high since 2026-12-30, 112 till then: the Ctrl page's hold row had filled 112 to the last line, and one wrapped row put the knob's line off its foot; 124 ends over the keyboard's tab)
     m = re.search(r"-geometry[ =](\d+)x(\d+)(?:\+(-?\d+)\+(-?\d+))?", " ".join(sys.argv[1:]))  # (offsets from the top left only)
     if m:
         W, H, x, y = (int(v) if v else was for v, was in zip(m.groups(), (W, H, x, y)))
@@ -373,6 +419,9 @@ def main():
                 page = (page + (1 if e.detail == 5 else -1)) % len(PAGES)
             elif e.type == X.ButtonPress and e.detail == 1 and e.event_y < TAB_H:
                 page = next((i for i, (tx, tw) in enumerate(tabs(W)) if tx <= e.event_x < tx + tw), page)
+            elif e.type == X.ButtonPress and e.detail == 1 and (which := next((k for top, bottom, left, right, k in kept["taps"] if top <= e.event_y < bottom and left <= e.event_x < right), None)):
+                hold(which)  # a relay's name on the Ctrl page: held, or let go
+                rows = None
             elif e.type == X.ConfigureNotify and (e.width, e.height) != (W, H):  # (a move tells too: only a new size is work)
                 W, H, shown, drawn = max(1, e.width), max(1, e.height), None, None  # (the new pixmap has nothing in it yet)
                 pix.free()
@@ -389,6 +438,7 @@ def main():
         if mapped and seen:
             if rows is None or page != was or now >= due:  # the page's numbers anew: Magnets ten times a second, the others twice
                 rows, due = make[page](), now + (0.1 if page == 2 else 0.5)
+                hold()  # (a relay held from the Ctrl page stays held on every page: said again here)
             if shown != (rows, W, H, page):  # laid out only when the rows or the window are not the ones shown
                 shown, bands = (rows, W, H, page), layout(rows, W, H, page, skin)
                 for i, (top, bottom, ops) in enumerate(bands):  # and of that, only the bands that came out different are drawn again, in the pixmap
@@ -474,7 +524,8 @@ def check():
             STATUS, TMAG, POINTER, CONTROLS, KNOB, RUN = [os.path.join(there, n) for n in ("status", "tmag", "pointer", "controls", "knob")] + [there]
             kept.update(status_at=-1e9, pointer=None)
             pages = [make() for make in (page_sys, page_panel, page_magnets, page_controls, page_about)]
-            assert (pages[3] == ["drum AB  1234 clicks", "OK open  Back DOWN", "Next open  (7 presses)", "A open 2  B DOWN 0", "ball ^12 v3 <0 >4444", "ball HHLH  push open 5",
+            pages_full = pages if there == tmp else pages_full
+            assert (pages[3] == [("taps", "hold", [("main", False), ("soft", False)]), "drum AB  1234 clicks", "OK open  Back DOWN", "Next open  (7 presses)", "A open 2  B DOWN 0", "ball ^12 v3 <0 >4444", "ball HHLH  push open 5",
                                  "tilt MPU-6050 at 0x68", "down +0.02 -0.01 -0.99", "shakes 3", ("bar", "knob", 1000 / 4095, "1000", None), "level 4096 by Settings"]) == (there == tmp) and (pages[3][0] == "no controls table") == (there != tmp)
             assert (("hot", "TROUBLE made up") in pages[1]) == (there == tmp) and (pages[1][0] == "Hubba is not running") == (there != tmp)
             assert ("pixel 67,80 touching" in pages[2]) == (there == tmp) and ("no probe" in pages[2]) == (there != tmp)
@@ -490,6 +541,33 @@ def check():
                     for op in ops:  # inside its band, which is what lets a band be drawn again alone, and inside the window
                         box = (op[2], op[3] - 6, op[2] + FW * len(op[4]), op[3] + 1) if op[0] == "t" else (op[2], op[3], op[2] + max(0, op[4]), op[3] + max(0, op[5]))
                         assert W < 100 or (box[0] >= 0 and box[1] >= top and box[2] <= W and box[3] <= min(bottom, H)), (PAGES[page], skin, W, H, top, bottom, op)
+    # the row that holds a relay in: a tap flips its own, what is held is said again at a look (not more often than
+    # HOLD_SAY_S), and not looked at for HOLD_S it has been let go; leaving says so once; the names lie where a tap finds them
+    with tempfile.TemporaryDirectory() as tmp:
+        RUN, said = tmp, lambda: (read(os.path.join(tmp, "say")) or "").split("\n")[:-1]
+        kept.update(hold=0, held_at=-1e9)
+        off = ("taps", "hold", [("main", False), ("soft", False)])
+        assert hold(None, 5.0) == off and said() == []  # nothing held: nothing said
+        assert hold("main", 10.0) == ("taps", "hold", [("main", True), ("soft", False)]) and said() == ["click hold main"]
+        assert hold(None, 10.1)[2][0][1] and said() == ["click hold main"] and hold(None, 10.5)[2][0][1] and said()[1:] == ["click hold main"]  # a look a tenth of a second later (Magnets): not said again yet
+        assert hold("soft", 11.0)[2] == [("main", True), ("soft", True)] and hold("main", 11.5)[2] == [("main", False), ("soft", True)] and said()[2:] == ["click hold both", "click hold soft"]
+        assert hold(None, 11.5 + HOLD_S + 0.1) == off and len(said()) == 4  # hidden for longer than Hubba holds: let go there, and so here
+        let_go()
+        assert len(said()) == 4 and hold("soft", 20.0)[2][1][1] and (let_go(), said()[-2:], kept["hold"])[1:] == (["click hold soft", "click hold off"], 0)
+        kept.update(hold=0, held_at=-1e9, tapped_at=-1e9)  # ten minutes from the last tap on the row, looked at all the while: held to the end of them, then let go and said so, once
+        hold("main", 100.0), kept.update(held_at=100.0 + HOLD_MOST_S - 0.3)
+        assert hold(None, 100.0 + HOLD_MOST_S - 0.1)[2][0][1] and hold("soft", 100.0 + HOLD_MOST_S)[2] == [("main", True), ("soft", True)]  # (a tap on the row begins the ten minutes again)
+        kept.update(held_at=100.0 + 2 * HOLD_MOST_S - 0.3)
+        assert hold(None, 100.0 + 2 * HOLD_MOST_S - 0.1)[2][0][1] and said()[-1] == "click hold both"
+        kept.update(held_at=100.0 + 2 * HOLD_MOST_S + 0.2)
+        count = len(said())
+        assert hold(None, 100.0 + 2 * HOLD_MOST_S + 0.5) == off and said()[-1] == "click hold off" and hold(None, 100.0 + 2 * HOLD_MOST_S + 1) == off and len(said()) == count + 1
+        for W, H, skin in ((135, 146, "light"), (125, 124, "mac")):  # the windows as the two skins make them: every row of the page is in them, the knob's last line too
+            bands = layout(pages_full[3], W, H, 3, skin)
+            assert len(bands) == len(pages_full[3]) + 2 and all(bottom <= H for _, bottom, _ in bands), (skin, len(bands), bands[-2][:2])
+            assert [k for *_, k in kept["taps"]] == ["main", "soft"] and kept["taps"][0][:3] == (TAB_H + 2, bands[1][1], 0) and kept["taps"][0][3] == kept["taps"][1][2] and kept["taps"][1][3] == W
+        assert (layout(["drum"], 135, 146, 3, "light"), kept["taps"])[1] == []
+        kept.update(hold=0, held_at=-1e9)
     print("diag.py: the readers and the layout pass their checks")
 
 
@@ -501,3 +579,5 @@ if __name__ == "__main__":
         main()
     except ConnectionClosedError:  # cut off: how the desk's Light skin closes an app (deskd.py), and the X server stopping. The end, not an error
         pass
+    finally:
+        let_go()  # (however it ends. Killed outright, Hubba lets go by itself: ../click.h)
