@@ -47,7 +47,7 @@ def toy_part(name, part):
     if name == "drum push": return "the drum's own push, through 1 k"
     return f"{name} button, through 1 k" if len(name) == 1 else "the motion sensor's " + part.split("'s ")[1]
 OTHERS = ([("the drum, A", "ctrl", PIN[14], "drum A"), ("the drum, B", "ctrl", PIN[15], "drum B"),
-           ("the drum, C: its middle leg, held low while Hubba runs", "ctrl", DRUM_C, "drum C"), ("OK button", "ctrl", PIN[16], "OK"),
+           ("the drum's C leg, held low", "ctrl", DRUM_C, "drum C"), ("OK button", "ctrl", PIN[16], "OK"),
            ("Next button", "ctrl", PIN[18], "Next"),
            ("the knob's wiper (analog 0)", "clk", PIN[26], "knob"), ("the cell tap (analog 1)", "clk", PIN[27], "cell tap"),
            ("the panel's supply switch", "ctrl", POWER, "switch"), ("the clicker", "ctrl", CLICK, "click"), ("the soft clicker", "ctrl", CLICK_SOFT, "soft clk")]
@@ -132,8 +132,9 @@ def board(bx, by, drawing, mirror=False):
             if names:  # inside the board, beside the header
                 y = by + TOP + (row - 1) * PITCH + 4
                 spans = '<tspan class="dim"> · </tspan>'.join(f'<tspan class="{group}">{name}</tspan>' for name, group in names)
-                if (header == "P2") != mirror: out.append(f'<text class="lbl in" x="{x0 + COL + 16}" y="{y}">{spans}</text>')  # the header at the left
-                else: out.append(f'<text class="lbl in" x="{x0 - 16}" y="{y}" text-anchor="end">{spans}</text>')
+                fit = ' textLength="93" lengthAdjust="spacingAndGlyphs"' if len(" · ".join(name for name, _ in names)) > 14 else ""  # half the room between the headers: "click · drum btn" and "S11 · ball btn" met in the middle and printed over each other
+                if (header == "P2") != mirror: out.append(f'<text class="lbl in" x="{x0 + COL + 16}" y="{y}"{fit}>{spans}</text>')  # the header at the left
+                else: out.append(f'<text class="lbl in" x="{x0 - 16}" y="{y}" text-anchor="end"{fit}>{spans}</text>')
     return out
 
 def ribbon_wire(colour, d):
