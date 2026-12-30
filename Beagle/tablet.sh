@@ -28,11 +28,12 @@ cd "$here" || exit 1
 [ -x ./hubba ] && [ -x desk/mlvwm ] || { echo "Not built yet: make hubba desk (in $here)" >&2; exit 1; }
 # A FIRST START ON THIS PC (no settings file yet) gets the one device's look in place of the desktop's own defaults:
 # the Light skin (a list of words; the default is the Mac one), its wand's light and tracking (sim/light.txt has them,
-# for the films), no power-off timer, and A MADE-UP MAGNET OF 45000: at the wand's own strength the fit refuses a magnet
-# over the picture's top and bottom twelve rows (the tablet, 2026-12-21), and the viewer makes its magnet as strong as
-# this line says. A settings file that is there is never touched.
+# for the films), no power-off timer, NO CLICK BY HOLDING STILL (probe_dwell=0, as the device has it: the desktop's own
+# 1.2 s would click whatever a resting mouse is over), and A MADE-UP MAGNET OF 45000: at the wand's own strength the fit
+# refuses a magnet over the picture's top and bottom twelve rows (the tablet, 2026-12-21; the Mac's model, 2026-12-30),
+# and the viewer makes its magnet as strong as this line says. A settings file that is there is never touched.
 settings="${DESK_SETTINGS:-$HOME/.guyghtos}"
-[ -e "$settings" ] || { grep -v -e '^#' -e '^probe_strength=' sim/light.txt; printf 'skin=light\nprobe_strength=45000\noff_after=0\n'; } > "$settings"
+[ -e "$settings" ] || { grep -v -e '^#' -e '^probe_strength=' sim/light.txt; printf 'skin=light\nprobe_strength=45000\nprobe_dwell=0\noff_after=0\n'; } > "$settings"
 if pgrep -u "$(id -u)" -x hubba > /dev/null; then echo "It is running already." >&2; exit 0; fi
 # mlvwm ends at once (a crash while it draws its complaint) without Adobe's 12-pixel fonts, its built-in default, and the
 # menu bar's own is Adobe's Helvetica too: the packages xfonts-75dpi and xfonts-100dpi, which the board has and this PC

@@ -38,9 +38,10 @@ I've only ever run it on that one tablet, a Vulcan with an Atom processor and Li
 folder, from December 21 to 23. The code has changed since then. Nobody has run the steps below from a fresh
 download on another computer yet, and that includes me.
 
-What I checked on December 30 is that the code in the two repos of step 2 builds the program and passes its
-checks on a Mac, and that the made-up magnet is found at the middle and at every edge of the picture. The window
-manager, the desktop starting up and the window itself weren't part of that, because a Mac can't run them.
+What I checked on December 30 is that step 2's downloads work as written, that the code they bring builds the
+program and passes its checks on a Mac, and that the made-up magnet is found at the middle and at every edge of
+the picture. The window manager, the desktop starting up and the window itself weren't part of that, because a
+Mac can't run them.
 
 If a step fails for you, [open an issue](https://github.com/Architeuthis-Flux/GuyghtPhone/issues) and I'll fix
 this page.
@@ -49,15 +50,15 @@ this page.
 
 - A Linux computer with a desktop. I ran it under X11. On Wayland the window would go through XWayland, which I
   haven't tried.
-- Python 3.11 or newer if you want every app. The tablet's Mint had 3.8, where the desktop ran but the Tools app
-  didn't, so I built a newer Python for it.
+- Python 3.11 or newer. The files all compile on 3.9, but the Tools app needs 3.11, and the device runs 3.13.
+  The tablet's Mint had 3.8, which is too old for the Help and Tools apps, so I built a newer Python for it.
 - The packages in step 1. Their names are Debian's and Ubuntu's.
 
 ## 1. Packages
 
 ```sh
 sudo apt install git g++ make xvfb xfonts-base xfonts-75dpi xfonts-100dpi x11-utils x11-apps xterm xdotool \
-  python3-xlib libx11-dev libxext-dev libxpm-dev
+  python3-xlib python3-pil libx11-dev libxext-dev libxpm-dev
 ```
 
 This is the only step that uses `sudo`.
@@ -74,7 +75,7 @@ git -C Testolomew sparse-checkout set src
 
 The second repo is Testolomew, my firmware for tracking a probe over a breadboard. guyghtOS uses its
 magnet-locating code, so it has to sit beside GuyghtPhone, and it has to be the `v6-body` branch. The `sparse`
-lines leave out the films, the photos and the board files, which keeps the download small.
+lines leave out the films, the photos and the board files, which keeps the two downloads to about 40 MB.
 
 ## 3. Build
 
@@ -96,9 +97,9 @@ Circuit and Semi, which are the three apps written in C++.
 Two windows open. Closing the big one stops everything.
 
 The first start writes a settings file, `~/.guyghtos`, with my device's look, which is the list of words, the
-wand's light as I have it set, and a made-up magnet that's stronger than the real one. It has to be stronger because at the
-real wand's strength the program refuses a magnet over the top and bottom rows of the picture, and you couldn't
-reach the top line. If you already have that file, it's left alone.
+wand's light as I have it set, no click from holding still, and a made-up magnet that's stronger than the real
+one. It has to be stronger because at the real wand's strength the program refuses a magnet over the top and
+bottom rows of the picture, and you couldn't reach the top line. If you already have that file, it's left alone.
 
 From there, [the tour](tour.md) has things to try in each app and [the user guide](user-guide.md) has what the
 controls do.
@@ -113,8 +114,9 @@ reach its pins, and as root on a PC it would open the PC's own memory the same w
 
 `tablet_touch.py` reads the tablet's touch chip directly, so that a finger held over the glass counts as the wand
 in the air. `tablet_gain.py` changes that chip's stored settings. Both are written for one chip (a Goodix GT9271)
-in one tablet. The window only starts the reader on a computer that has that chip, and nothing starts
-`tablet_gain.py` by itself. Leave both alone on anything else.
+in one tablet. The window only tries to start the reader on a computer whose touch screen is a Goodix one, the reader stops
+at once unless the chip says it's a GT9271, and nothing starts `tablet_gain.py` by itself. Leave both alone on
+anything else.
 
 ## What it leaves on your computer
 
