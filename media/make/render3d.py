@@ -14,7 +14,10 @@ What each step writes (mech/ itself is only read):
              family.png                       the four parts side by side
     turn     NAME.gif, NAME.mp4, NAME-poster.png   a turn about the upright axis for each name of TURNS (ffmpeg)
     web      web/NAME.bin, viewer.html        thinned meshes and the page that shows them (WebGL, no library;
-                                              the page is viewer.template.html with the list of parts put in)
+                                              the page is viewer.template.html with the list of parts put in).
+                                              Its first scene is the case standing, with web/screen.png on its
+                                              screen: viewer.html?show=standing&bare is that alone, which the
+                                              main page lays over standing.png to be turned
     standing standing.png, standing-back.png  the shell and the newest back stood on the back's flap, from the front with
                                               the first list on its screen (the simulated film media/screens/home.mp4;
                                               ffmpeg) and from behind
@@ -44,6 +47,7 @@ CACHE = os.environ.get("RENDER3D_CACHE") or os.path.join(tempfile.gettempdir(), 
 BG = (236, 234, 229)  # the pictures' ground: a warm light grey, at home on a white page and on a dark one
 CLAY = (0.80, 0.78, 0.74)  # one part alone
 VIEW = (-35.0, 32.0)  # the three-quarter view: turned about the upright axis, and looked down on, degrees
+STAND_FILL = 0.92  # how much of a frame that is set from outside its thing fills (picture(); the web page's standing scene goes by it too)
 UNITS = {"micron": 1e-3, "millimeter": 1.0, "centimeter": 10.0, "inch": 25.4, "foot": 304.8, "meter": 1000.0}
 
 SLATE, SAND, BRICK, BRICK2, SAGE, MUSTARD = (0.43, 0.48, 0.55), (0.82, 0.80, 0.75), (0.78, 0.50, 0.40), (0.68, 0.42, 0.36), (0.55, 0.66, 0.52), (0.80, 0.68, 0.38)
@@ -245,7 +249,7 @@ def picture(v, f, colour, size, view=VIEW, fit=None, shadow=True, ground=BG):
         eye[:, 0] -= (eye[:, 0].min() + eye[:, 0].max()) / 2
         eye[:, 1] -= (eye[:, 1].min() + eye[:, 1].max()) / 2
     else:
-        scale = 0.92 * min(w / (2 * radius[0]), h / (2 * radius[1]))
+        scale = STAND_FILL * min(w / (2 * radius[0]), h / (2 * radius[1]))
     p = np.column_stack([w / 2 + scale * eye[:, 0], h / 2 - scale * eye[:, 1], scale * eye[:, 2]])
     near, which = raster(p, f, w, h)
     hit = which >= 0
@@ -448,6 +452,22 @@ def web(_pool=None):
                 b"GPM1" + struct.pack("<II6f", len(v), len(f), *low, *span) + q + b"\0" * (-len(q) % 4) + f.astype("<u2" if len(v) < 65536 else "<u4").tobytes())
             parts[name].append({"file": stem + ".bin", "from": file, "colour": [round(x, 3) for x in col], "triangles": int(len(f))})
     data = {"parts": parts, "scenes": [{"name": n, "title": t, "parts": SCENES[n][0], "out": SCENES[n][2]} for n, t in WEB_SCENES]}
+    # The case standing on its flap, as standing.png has it, to turn about (the main page lays it over that picture:
+    # ?show=standing&bare). `stand`: the turn that stands the design up (stood(): a point p of the design is at
+    # stand @ p, less the floor). `frame`: standing.png's own frame, so that the page can begin as the same picture:
+    # its middle as the design has it, half its width and height in mm, the picture's size, and how much of it the
+    # case fills. `floor`: how high the table is under stand @ p. `screen`: the picture in the hollow and its corners
+    # in the design.
+    v, _, _, lean, floor, glass = stood()
+    view = STANDING[WEB_STANDS][0]
+    stand = np.array([[-1, 0, 0], [0, math.sin(lean), math.cos(lean)], [0, math.cos(lean), -math.sin(lean)]])
+    middle, rx, ry = stand_frame(v, view, whole_turn=True)
+    middle = (middle + [0, 0, floor]) @ stand  # as the design has it (stand is a turn: its inverse is itself turned over)
+    lit_screen().save(os.path.join(OUT, "web", "screen.png"), optimize=True)
+    data["scenes"].insert(0, {"name": "standing", "title": "Standing on its flap", "parts": ["shell", "newback"], "out": 0, "view": list(view),
+                              "ink": [round(x, 3) for x in INK], "ground": list(BG), "floor": round(float(floor), 3), "stand": [round(float(x), 6) for x in stand.ravel()],
+                              "frame": {"at": [round(float(x), 3) for x in middle], "rx": round(float(rx), 3), "ry": round(float(ry), 3), "size": list(STAND_SIZE), "fill": STAND_FILL},
+                              "screen": {"file": "screen.png", "corners": [[round(float(x), 3) for x in p] for p in glass]}})
     page = open(os.path.join(HERE, "viewer.template.html")).read()
     assert page.count("/*DATA*/{}") == 1
     open(os.path.join(OUT, "viewer.html"), "w").write(page.replace("/*DATA*/{}", json.dumps(data)))
@@ -456,6 +476,7 @@ def web(_pool=None):
 INK = (0.17, 0.17, 0.19)  # the plastic is black, and the standing picture from the front is the one drawn to look like the device
 # the picture: its view, and whether it is in the plastic's black (from behind it is in the parts' own colours, as the other pictures are)
 STANDING, STAND_SIZE = {"standing": ((52.0, 14.0), True), "standing-back": ((135.0, 16.0), False)}, (1200, 900)
+WEB_STANDS = "standing"  # the one of them that the web page begins as, and turns (web(), stand_frame())
 
 
 def lit_screen(film=os.path.join(REPO, "media", "screens", "home.mp4"), frames=120, edge=22):
@@ -468,11 +489,14 @@ def lit_screen(film=os.path.join(REPO, "media", "screens", "home.mp4"), frames=1
     return Image.fromarray(still[edge:h - edge, edge:w - edge])
 
 
-def standing(_pool=None):
+def stood():
     """The shell and the newest back standing on a table: on the shell's bottom edge, leaning back on the end of
     the flap, which is at the angle its file has it. Nothing is placed by eye here either: the lean is the one at
     which the shell's lowest point and the flap's are level. The screen is a picture laid into the hollow of the
-    shell's face (lit_screen()), hidden wherever the case is in front of it."""
+    shell's face (lit_screen()).
+    -> (the points stood up, the triangles, a colour for each, the lean in radians, how high the design's floor is,
+    the screen's four corners as the design has them: the picture's top left, top right, bottom left, bottom right).
+    The last four points and the last two triangles are the screen."""
     files = PARTS["shell"][1] + PARTS["newback"][1]
     loaded = [load(os.path.join(MECH, file)) for file in files]
     shell, flap = np.vstack([b[1] for b in loaded[0]]), np.vstack([b[1] for b in loaded[-1]])
@@ -492,16 +516,36 @@ def standing(_pool=None):
     glass = np.column_stack([glass, np.full(4, shell[:, 2].min() + 0.6)])
     own = [col for bs, col in zip(loaded, PARTS["shell"][2] + PARTS["newback"][2]) for _ in bs] + [(0.02, 0.02, 0.02)]
     v, f, c = joined([b for bs in loaded for b in bs] + [("screen", glass, np.array([[0, 1, 2], [1, 3, 2]]))], own)
-    black = np.vstack([np.tile(np.array(INK), (len(f) - 2, 1)), c[-2:]])
     v = np.column_stack([-v[:, 0], v[:, 1] * math.sin(lean) + v[:, 2] * math.cos(lean), up(v, lean) - floor])  # stood up, the screen toward the eye, the floor at 0
+    return v, f, c, lean, floor, glass
+
+
+def stand_frame(v, view, whole_turn=False):
+    """The frame a standing picture is set in -> (its middle in the world, half its width, half its height, mm).
+    whole_turn: a frame that holds the thing from every side at the view's height, turned about its own middle: the
+    web page begins as this picture and turns it, and nothing of it may leave the frame as it goes round."""
+    if not whole_turn:
+        r = turned(*view)
+        eye = v @ r.T
+        return ((eye.min(0) + eye.max(0)) / 2) @ r, np.ptp(eye[:, 0]) / 2, np.ptp(eye[:, 1]) / 2
+    middle = (v.min(0) + v.max(0)) / 2
+    far = [np.abs((v - middle) @ turned(az, view[1]).T).max(0) for az in range(0, 360, 3)]
+    return middle, max(e[0] for e in far), max(e[1] for e in far)
+
+
+def standing(_pool=None):
+    """standing.png and standing-back.png: stood(), with the screen's picture hidden wherever the case is in front of it."""
+    v, f, c, lean, _, _ = stood()
+    black = np.vstack([np.tile(np.array(INK), (len(f) - 2, 1)), c[-2:]])
     led, (w, h) = lit_screen(), (STAND_SIZE[0] * 2, STAND_SIZE[1] * 2)
     for name, (view, inked) in STANDING.items():
         # the frame is set here, so that the screen's place in the picture is known
         r = turned(*view)
         eye = v @ r.T
-        centre, rx, ry = (eye.min(0) + eye.max(0)) / 2, np.ptp(eye[:, 0]) / 2, np.ptp(eye[:, 1]) / 2
-        page = picture(v, f, black if inked else c, STAND_SIZE, view=view, fit=(centre @ r, rx, ry))
-        scale = 0.92 * min(w / (2 * rx), h / (2 * ry))
+        middle, rx, ry = stand_frame(v, view, whole_turn=name == WEB_STANDS)
+        centre = middle @ r.T
+        page = picture(v, f, black if inked else c, STAND_SIZE, view=view, fit=(middle, rx, ry))
+        scale = STAND_FILL * min(w / (2 * rx), h / (2 * ry))
         p = np.column_stack([w / 2 + scale * (eye[:, 0] - centre[0]), h / 2 - scale * (eye[:, 1] - centre[1]), scale * eye[:, 2]])
         tl, tr, bl = p[-4, :2], p[-3, :2], p[-2, :2]
         if (tr - tl)[0] * (bl - tl)[1] - (tr - tl)[1] * (bl - tl)[0] > 0:  # the screen's lit side is toward the eye (from behind, its back shows through the opening under the flap: left dark)

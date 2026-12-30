@@ -18,7 +18,8 @@ before you open a slicer.
 *Photos of the real plastic, which is black. [More of the real one](photos.md).*
 
 **Want to turn it yourself?** [The case in 3D](../media/models/viewer.html) is a page with every part to drag
-about and pull apart. It needs a web server under it, so it works on the website (GitHub's file view won't run it).
+about and pull apart. Its list starts with the case standing on its flap, which is the one you can turn on the
+main page. It needs a web server under it, so it works on the website (GitHub's file view won't run it).
 
 ## The parts
 
@@ -190,7 +191,7 @@ nice -n 15 python3 media/make/render3d.py
 It takes about ten minutes on a laptop, and most of that is the turning ones. It needs Python with numpy and PIL,
 plus ffmpeg for the turning ones, and no 3D program. It reads mech/ and writes media/models/.
 `python3 media/make/render3d.py --check` tries the reader and the drawing on a cube first.
-`python3 media/make/render3d.py standing` makes only the two standing pictures, in a few seconds. It takes their
-screen from `media/screens/home.mp4`, so it needs ffmpeg too. Add a file to mech/ and
+`python3 media/make/render3d.py standing` makes only the two standing pictures, in a few seconds, and `web` makes
+the 3D page and its files. Both take the screen from `media/screens/home.mp4`, so they need ffmpeg too. Add a file to mech/ and
 it shows up in the sheets by itself. To give it a large picture of its own, name it in `PARTS` at the top of the
 script.
