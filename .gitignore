@@ -3,7 +3,6 @@ __pycache__/
 *.o
 *.pyc
 .pio/
-src/*.pio.h
 media/timelapse/*-full*
 _site/
 *every-frame*

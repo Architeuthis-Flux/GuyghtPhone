@@ -20,7 +20,7 @@ FROM=${HUBBA:-$HOME/Documents/GitHub/Hubba}
 TO=$(cd "$(dirname "$0")/.." && pwd)
 [ -d "$FROM/Beagle" ] || { echo "no $FROM/Beagle"; exit 1; }
 COMMON="--exclude=.DS_Store --exclude=__pycache__ --exclude=*.o --exclude=*.obj --exclude=*.out --exclude=*.pyc --exclude=.remember"
-rsync -rc --delete $COMMON --exclude='*.pio.h' "$FROM/src/" "$TO/src/"
+rsync -rc --delete $COMMON "$FROM/src/" "$TO/src/"  # (panel.pio.h too, though pioasm makes it: Beagle's build includes it and has no pioasm)
 rsync -rc --delete $COMMON "$FROM/tools/" "$TO/tools/"
 rsync -rc --delete $COMMON "$FROM/test/" "$TO/test/"
 rsync -c "$FROM/platformio.ini" "$TO/platformio.ini"
