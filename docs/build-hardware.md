@@ -1,23 +1,23 @@
 # Build one: the hardware
 
-**Who this is for.** You have one of the panels, a soldering iron you trust, and you want the whole handheld:
-the computer, the wand, the controls, the clicks and a battery.
+**Who this is for.** You have one of the panels, a soldering iron you trust, and you want the whole handheld,
+with the computer, the wand, the controls, the clicks and a battery.
 
 **What you end up with.** A panel with a PocketBeagle 2, sixteen sensor boards, two relays, a power bank board
 and about two hundred hand-soldered wires on its back, in a printed case. Then
 [the software](build-software.md) makes it a Guyght Phone.
 
-**How long it takes.** It has only been built once, over seventeen days of December on one workbench, with the
-wiring diagram written afterwards. With the diagram in hand it should go quicker.
+**How long it takes.** I've only built it once, over seventeen days of December on one workbench, and the wiring
+diagram got written afterwards. With the diagram in hand it should go quicker.
 
-**The quick way, if you only want light out of the panel today:** the microcontroller build
-([rp2350-build.md](rp2350-build.md)). One RP2350 board, twenty wires, no Linux. The handheld below adds a
-computer, a pointer, controls and a battery.
+**The quick way, if you only want light out of the panel today,** is the microcontroller build
+([rp2350-build.md](rp2350-build.md)). That's one RP2350 board and twenty wires, with no Linux. The handheld below
+adds a computer, a pointer, controls and a battery.
 
 Everything here is the device as it stood on 2026-12-27, taken from the program's own pin tables and the wiring
-pages they generate. It is one hand-wired unit and there is no kit. Where something was never measured or never seen
-working, this page says so, and [open-questions.md](open-questions.md) collects those in one list. Read that
-list before you copy anything that carries current.
+pages they generate. It's one hand-wired unit and there's no kit. Where I never measured something or never saw
+it working I say so, and [open-questions.md](open-questions.md) collects those in one list. Read that list
+before you copy anything that carries current.
 
 <img src="../media/inside.jpg" width="420" alt="The inside of the case: a computer board, a battery wrapped in tape, and wires everywhere">
 
@@ -35,7 +35,8 @@ list before you copy anything that carries current.
 8. [The case](#8-the-case)
 9. [Before you power it](#9-before-you-power-it)
 
-**The drawings.** The pin tables in the code draw their own pages; open these beside this text:
+**The drawings.** The pin tables in the code draw their own pages, and it helps to have these open beside this
+text:
 
 | Page | What it shows |
 |---|---|
@@ -45,7 +46,7 @@ list before you copy anything that carries current.
 | [controls-wiring.html](../Beagle/controls-wiring.html) | drum, trackball, buttons, tilt sensor |
 | [usb-guide.html](../Beagle/usb-guide.html) | the case's USB-C socket and the charge cable |
 | [mosfet-switch.html](../Beagle/mosfet-switch.html) | the panel's supply switch |
-| [power-guide.html](../Beagle/power-guide.html) | section 4 only: the clicker relays' driver (the rest is a plan that was not built) |
+| [power-guide.html](../Beagle/power-guide.html) | section 4 only: the clicker relays' driver (the rest is a plan that wasn't built) |
 
 ## What you need
 
@@ -75,17 +76,21 @@ list before you copy anything that carries current.
 | 1 k x 5, two equal resistors | | control lines, cell voltage tap |
 | Slide switch | 1 | battery cutoff to the computer |
 
+The potentiometer is the push-in, push-out kind, which is a very unusual part. Push it and it pops out of the
+case so you can turn it, then push it again and it goes back in and hides. Here it sits on the top edge and sets
+the panel's brightness (I still need to write down its part number).
+
 ## 1. Get to know the panel
 
 - 50 MBI5353GFN LED drivers (48-channel PWM with frame memory), 74HC245 input buffers, 74HC138 row decoders,
   MBI5908 row switches. Five bands of 27 rows, one DATA line a band, ten chips (160 columns) a band.
 - Connector: FPC-26, 1 mm pitch. Odd tails are signals; 26 is CTRL; even tails 10 to 24 are ground. Tails 2, 4,
   6, 8 (CS, SPCK, MOSI, MISO) stay unconnected.
-- Supply: about 4.2 V. The first switch-on was done from a bench supply limited to 0.3 A, then 2 A. At 5 V the
-  input buffers want 3.5 V for a high, which 3.3 V logic does not give: run it near 4.2 V with 3.3 V signals,
-  no level shifter.
-- CTRL must be held low. High takes the blue out; floating drifts.
-- **Do not run a full bright picture.** What the panel draws at full white was never measured. One night at a
+- Supply: about 4.2 V. I did the first switch-on from a bench supply limited to 0.3 A, then 2 A. At 5 V the
+  input buffers want 3.5 V for a high, which 3.3 V logic doesn't give, so run it near 4.2 V with 3.3 V signals
+  and no level shifter.
+- CTRL has to be held low. High takes the blue out, and left floating it drifts.
+- **Don't run a full bright picture.** I never measured what the panel draws at full white. One night at a
   high level with the drivers' gain high, on a large supply, left a panel dark for good. On the battery a bright
   full picture sags the cells and the computer restarts. Everything built in keeps most pixels dark.
 - A powered panel with nothing driving its inputs draws a lot of current, and a computer driving an unpowered
@@ -97,7 +102,8 @@ list before you copy anything that carries current.
 
 *The panel's back early on: a ribbon from its connector to a breakout board.*
 
-All on the P2 header, 3.3 V, no level shifting. "Right n" on the wiring pages is the P2 breakout's pad n.
+It's all on the P2 header at 3.3 V, with no level shifting. "Right n" on the wiring pages is the P2 breakout's
+pad n.
 
 | Signal | Panel tail | Header pin | Driven by |
 |---|---|---|---|
@@ -114,8 +120,8 @@ All on the P2 header, 3.3 V, no level shifting. "Right n" on the wiring pages is
 | Ground | 10, 22 | P2.15, P2.21 | |
 
 PRU0 writes the five DATA lines and DCLK as one byte; PRU1 runs GCLK and the row address. Data goes out at
-19.2 Mbit/s, GCLK at 25 MHz. Series resistors of 100 to 220 ohm in the panel lines are a good idea; whether this
-unit has them was not recorded.
+19.2 Mbit/s, GCLK at 25 MHz. Series resistors of 100 to 220 ohm in the panel lines are a good idea. I didn't
+record whether this unit has them.
 
 Rules for the headers: 3.3 V only on signal pins; nothing on a pin while the board is off; every part takes its
 3.3 V from P1.14 or P2.23. No signal wire ever on P1.01, P1.03, P1.05, P1.07, P1.09, P1.11, P1.17, P1.18,
@@ -127,24 +133,25 @@ P1.24, P2.12, P2.13, P2.16, P2.26.
 
 *The sensors on their boards behind the panel, with the computer between them.*
 
-Sixteen TMAG5273 behind the panel, in two rows of eight, on boards with a 2.54 mm hole grid.
+These are what track the wand. There are sixteen TMAG5273 Hall sensors behind the panel, in two rows of eight,
+on boards with a 2.54 mm hole grid.
 
 - I2C by hand on plain GPIO at 50 kHz: **one clock for all sixteen, a data line each.** That way every sensor
   answers at its factory address (0x35, 0x22, 0x78, 0x44 for the A, B, C, D parts) and no address has to be
   programmed.
 - Clock P1.02, supply P1.14 (3.3 V; the part's limit is 3.6 V), ground P1.16. Each sensor: pin 1 SCL, 2 GND,
-  3 TEST to GND, 4 VCC, 5 INT to GND, 6 SDA. No pull-up resistors: the pads' own are used.
+  3 TEST to GND, 4 VCC, 5 INT to GND, 6 SDA. There are no pull-up resistors, since the pads' own are used.
 - Data lines, sensor 1 to 16: P1.04, P1.06, P1.10, P1.12, P1.13, P1.20, P1.23, P1.25, P1.26, P1.28, P1.30,
   P1.27, P1.31, P1.32, P1.33, P1.36.
 - Where each sits (mm from the panel's middle, seen from the back in mirror image) is the table `PLACE` in
   [tmag_pins.h](../Beagle/tmag_pins.h). Calibrate, in Settings, measures the rest.
 - The P1 breakout is fitted so that the wires land on the side marked "FPC-40P 1.0MM", which faces away from the
   PocketBeagle. The other way round the sensors' supply pad is P1.24, which is 5 V.
-- The wand is a magnet on a stick. There is no sensor in its holder: the sixteen feel it there, and Settings,
+- The wand is a magnet on a stick. There's no sensor in its holder. The sixteen feel it there, and Settings,
   Magnets, "Probe holder" teaches the panel what that looks like.
 
-This spends seventeen pins and a processor core on the pointer. The [roadmap](roadmap.md) has the plan that
-replaces it.
+All of this spends seventeen pins and a processor core on the pointer. The [roadmap](roadmap.md) has my plan
+for replacing it.
 
 ## 4. The controls
 
@@ -169,11 +176,12 @@ Every control is a switch to ground on a plain GPIO with the pad's own pull-up. 
   low by a pin; for A-B the program drives A low for five microseconds and looks at B. A quadrature decoder
   reads this part as one click for three detents.
 - **The trackball's four lines change level once a step** (Hall switches). Which line is which way depends on
-  how it sits in the case: Settings, Controls, "Ball set-up" learns it. Feed it 3.3 V only. Its four lights are
-  bridged to its own outputs. On this unit the "right" line flickers at some rests; the cause was not found.
-- **Never more than 3.3 V on P1.19 or P1.21.** Only analog inputs 0 and 1 are ever read; the other analog
+  how it sits in the case, and Settings, Controls, "Ball set-up" learns it. Feed it 3.3 V only. Its four lights
+  are bridged to its own outputs. On this unit the "right" line flickers at some rests, and I haven't found the
+  cause.
+- **Never more than 3.3 V on P1.19 or P1.21.** Only analog inputs 0 and 1 are ever read, and the other analog
   inputs share pins with the sensors, LAT and CTRL.
-- The trackball's switches feel the wand's magnet: its steps are not counted while the wand is moving near.
+- The trackball's switches feel the wand's magnet, so its steps aren't counted while the wand is moving near.
 
 ## 5. The clickers
 
@@ -181,12 +189,13 @@ Every control is a switch to ground on a plain GPIO with the pad's own pull-up. 
 
 *The two relays, with their drivers soldered on top.*
 
-Two 3 V relays, used only for the sound and the kick of the armature. The desktop picks which one plays each
-kind of click (Settings, Clicks). Each relay also has an LED nood wired to it, blue on the soft one and pink on
-the main one, which flashes when it clicks. How the noods are wired is not on a drawing yet.
+The haptics are two 3 V relays, and I'm only using them for the sound and the kick of the armature. The desktop
+picks which one plays each kind of click (Settings, Clicks). Each relay also has an LED nood wired to it, blue
+on the soft one and pink on the main one, which flashes when it clicks. How the noods are wired isn't on a
+drawing yet.
 
-Each relay has its own driver. **A header pin never drives a coil itself:** the coil wants about 120 mA, and
-the first coil wired straight to a pin held that pin low.
+Each relay has its own driver. **Never let a header pin drive a coil itself.** The coil wants about 120 mA, and
+the first coil I wired straight to a pin held that pin low.
 
 | Part | Value | Where |
 |---|---|---|
@@ -196,10 +205,10 @@ the first coil wired straight to a pin held that pin low.
 | R3 | 680 ohm | pin to base |
 | R4 | 10 k | pin to ground |
 
-Main clicker: P2.30. Soft clicker: P2.19, the same circuit with a larger Rs (4.7 ohm still pulls in down to
-3.0 V on the cells; 10 ohm is softer and stops under about 3.45 V). Those Rs figures come from a 25 ohm coil
-taken from the datasheet, not measured, and which value is on this unit was not written down. Mount the relays
-away from the sensors. No stretch of a click holds a coil longer than 60 ms.
+The main clicker is on P2.30. The soft clicker is on P2.19, the same circuit with a larger Rs (4.7 ohm still
+pulls in down to 3.0 V on the cells; 10 ohm is softer and stops under about 3.45 V). Those Rs figures come from
+a 25 ohm coil that I took from the datasheet and never measured, and I didn't write down which value is on this
+unit. Mount the relays away from the sensors. No stretch of a click holds a coil longer than 60 ms.
 
 ## 6. Power
 
@@ -213,15 +222,16 @@ bank board: cell on its B+ / B-, its USB-C fed from the case socket (charging)
 ```
 
 - **The computer runs from the cell itself**, on its battery pin P2.14. That pin comes on at 3.2 V, lets go at
-  2.9 V and refuses more than 4.6 V. The power bank board's 5 V output goes nowhere: its only job is charging.
+  2.9 V and refuses more than 4.6 V. The power bank board's 5 V output isn't wired to anything, and all that
+  board does is charge the cell.
 - **Battery cutoff switch:** a small slide switch in the lead to P2.14. With the cell connected the board is live
   even with every cable out, so this is the only way to take power off a board that answers nothing (apart from
-  an eight-second hold of the power button). It is on no drawing yet; a photo shows it beside the relays.
+  an eight-second hold of the power button). It isn't on any drawing yet. A photo shows it beside the relays.
 - **Panel supply switch:** an FDN340P P-MOSFET, source on cell +, drain on panel +. 100 k gate to source,
   2.2 uF gate to drain (a slow start), 10 k from the gate to an NPN's collector, emitter to ground, 1 k from
-  P2.33 to the base, 10 k base to ground. Measured at switch-on: the rail goes from 4.02 V to 3.92 V over 30 ms.
-  A relay in the same place pulled it to 2.4 V and restarted the computer. Panel minus goes straight to cell
-  minus, never through a header pin.
+  P2.33 to the base, 10 k base to ground. I measured it at switch-on, and the rail goes from 4.02 V to 3.92 V
+  over 30 ms. A relay in the same place pulled it to 2.4 V and restarted the computer. Panel minus goes straight
+  to cell minus and never through a header pin.
 - **Cell voltage tap:** two equal resistors from cell + to ground, the middle on P1.21. The software's scale is
   the setting `battery_times` (2.05 on this unit, set against a meter at two voltages).
 - **Power button:** P2.12 to ground. What it does is in the [user guide](user-guide.md).
@@ -237,26 +247,27 @@ bank board: cell on its B+ / B-, its USB-C fed from the case socket (charging)
 | D-, white | P1.09 |
 
 - The 12 k from the charge cable's CC wire to its red makes the bank board charge at its full rate.
-- **P1.05 needs the socket's 5 V or the port never attaches** to a computer. It powers nothing.
-- **Three 5 V that never meet:** the socket's VBUS, the bank's 5 V output, and the board's own USB-C 5 V
-  (P1.07). Any two joined is two supplies fighting; the bank's 5 V on P1.07 would charge the cell from itself.
+- **P1.05 needs the socket's 5 V or the port never attaches** to a computer. It doesn't power anything.
+- **There are three 5 V lines and they must never meet:** the socket's VBUS, the bank's 5 V output, and the
+  board's own USB-C 5 V (P1.07). Join any two and you have two supplies fighting, and the bank's 5 V on P1.07
+  would charge the cell from itself.
 - **Never 5 V on P1.09 or P1.11.** They go straight to the processor. The first board of this project died
-  while a cable's red wire was being moved near them.
+  while I was moving a cable's red wire near them.
 - The header port is wired by hand, so it runs at full speed (12 Mbit/s) only.
 
 ## 8. The case
 
 <img src="../media/models/family.png" width="480" alt="The case's printed parts drawn side by side: the shell, a flat cover and two backs">
 
-The printed parts are in [mech/](../mech/) as 3MF. They are the files as they came off the printer queue, with
-their working names; nothing there is a finished, documented assembly yet. [The case](case.md) shows what each
+The printed parts are in [mech/](../mech/) as 3MF. They're the files as they came off the printer queue, with
+their working names, and none of it is a finished, documented assembly yet. [The case](case.md) shows what each
 file is, drawn in 3D, so you can find the ones you want before you open a slicer.
 
 <img src="../media/back-and-case.jpg" width="360" alt="The panel's back with its wiring, and below it the empty case lying over the clutter of the bench">
 
 *The panel's back beside the open case.*
 
-Four more from the bench, in order. They are larger, with what is in each, in
+Here are four more from the bench, in order. They're bigger, with notes on what's in each, in
 [the real one](photos.md#inside-and-the-build).
 
 | | | | |
@@ -266,9 +277,9 @@ Four more from the bench, in order. They are larger, with what is in each, in
 
 ## 9. Before you power it
 
-1. Meter from cell + to ground with everything connected: not a short.
+1. Meter from cell + to ground with everything connected: it shouldn't read as a short.
 2. Board out, cutoff switch off: 3.3 V pins and signal pins read no voltage.
 3. Panel alone on a bench supply at 4.2 V, limited to 0.3 A, CTRL low: nothing lights, nothing gets warm.
 4. Then the board, with the panel's supply switch off, and let the software switch the panel on.
 
-Then: [the software](build-software.md).
+Then it's on to [the software](build-software.md).

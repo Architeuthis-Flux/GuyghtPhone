@@ -1,14 +1,35 @@
 # The real one, in photos and films
 
-Most pictures of the screen in these guides are simulations. Everything on this page is real: photos and films
-of the one Guyght Phone that exists, taken with a phone on the bench it was built on. The films are silent and
-six or seven seconds long.
+Most pictures of the screen in these guides are simulations. Everything on this page is real. These are photos
+and films of the one Guyght Phone that exists. Most were taken with a phone on the bench I built it on, and the
+ones on a white table I took with a proper camera on 2026-12-30. The films are silent and six or seven seconds
+long.
 
+- [On a white table](#on-a-white-table)
 - [The device](#the-device)
 - [In use](#in-use)
 - [On the screen](#on-the-screen)
 - [Inside, and the build](#inside-and-the-build)
 - [How these were made](#how-these-were-made)
+
+## On a white table
+
+<img src="../media/photos/studio-front.jpg" width="720" alt="The Guyght Phone lying on a white table: a black case round an LED panel that shows guyghtOS on its top line and the list Games, Apps, System, Tools, Settings, Help, with a round rainbow emblem under it; the brass wand stands in its slot at the left edge and a red cable leaves the top right corner">
+
+*The first list.*
+
+| | |
+|:-:|:-:|
+| <img src="../media/photos/studio-wand.jpg" width="330" alt="A hand holds the brass wand over the dark panel, and a wide curl of rainbow light with sparks in it lies where the tip has been"> | <img src="../media/photos/studio-close.jpg" width="330" alt="Very close on the LEDs: the wand's tip comes in from the left and a curved streak of blue-green light, a few LEDs wide, trails from it"> |
+| The wand's light on a dark screen. | The same light with the camera right up against the LEDs. |
+| <img src="../media/photos/studio-3body.jpg" width="330" alt="3 Body on the real panel: pale discs with thin coloured tails across a dark screen, a row of numbers along the bottom, and a hand holding the wand to one of the discs"> | <img src="../media/photos/studio-sand.jpg" width="330" alt="Sand on the real panel: rows of small marks down both edges and along the top, loose streaks of purple, blue and orange in the middle, and a hand holding the wand to them"> |
+| 3 Body. | Sand. |
+| <img src="../media/photos/studio-hubba.jpg" width="330" alt="The panel filled edge to edge with curling bands of green, blue, purple and red, and under them four rows of menu: PATTERN 1/66, save settings, pattern spirals, level 8192"> | <img src="../media/photos/studio-htop.jpg" width="330" alt="htop on the real panel under a top line that says htop: four processor bars, memory and swap, and a list of processes with a row of function keys along the bottom"> |
+| One of Hubba's patterns, with its menu under it. | htop in the Terminal. |
+
+<img src="../media/photos/studio-inside.jpg" width="720" alt="Inside the case from behind: a dense tangle of red, yellow, blue and white wires over green adapter boards, two blue relays in the middle, and the small black computer board with its heat sink at the bottom">
+
+*And the inside, from behind.*
 
 ## The device
 
@@ -27,7 +48,7 @@ six or seven seconds long.
 
 *The left edge, close. From the top: the wand in its holder, a ribbed wheel, something round lit pink, two star-shaped posts.*
 
-Going by its width in these, the back is the one with the stand: the three files of 2026-12-27 in [the case](case.md#the-back).
+Going by its width in these, the back is the one with the stand, which is the three files of 2026-12-27 in [the case](case.md#the-back).
 
 ## In use
 
@@ -44,8 +65,11 @@ Going by its width in these, the back is the one with the stand: the three files
 | ![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif) | |
 | **The knob.** A hand at the top edge, and the picture goes from dim to bright. | |
 
-In some frames the panel looks washed out or striped. That comes from the camera, which does not see LEDs the
+In some frames the panel looks washed out or striped. That comes from the camera, which doesn't see LEDs the
 way an eye does.
+
+The knob in the last film is the brightness knob, a potentiometer that you push in and push out. Push it and it
+pops out of the case so you can turn it, then push it again and it goes back in and hides.
 
 ## On the screen
 
@@ -98,13 +122,14 @@ The wiring in words and tables is in [the hardware guide](build-hardware.md). Th
 
 ## How these were made
 
-They were taken on a phone between 2026-12-25 and 2026-12-29. What is here is cut from them by
+The bench ones were taken on a phone between 2026-12-25 and 2026-12-29, and the white-table ones on a camera on
+2026-12-30. What's here is cut from them by
 [media/make/real.py](../media/make/real.py):
 
 - **Cropped** to the device and the hand that holds it.
-- **A few things on the bench blurred.** The soft patches beside the device in some photos are that.
+- **A few things on the bench blurred.** That's what the soft patches beside the device are in some photos.
 - **Metadata removed.** The location, the camera's data and the sound are all stripped.
 - **The films are short pieces of longer takes,** and every frame of each was looked at before it was put here.
 
-The originals are not in the repo. The phone films in HDR; the films here are the plain copies macOS makes of
+The originals aren't in the repo. The phone films in HDR, and the films here are the plain copies macOS makes of
 them, made smaller.

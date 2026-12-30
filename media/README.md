@@ -1,6 +1,6 @@
 # Pictures and films
 
-What is in each folder here, and which of it is real.
+Here's what's in each folder, and which of it is real.
 
 | Folder | What it is | Real or made? |
 |---|---|---|
@@ -20,36 +20,36 @@ originals:
 
 - **cropped** to the device and the hand that holds it;
 - **a few things on the bench blurred;**
-- **nothing but the picture kept:** not where it was taken, not the camera's notes, no sound
+- **everything except the picture taken out,** which means where it was taken, the camera's notes and the sound
   (`python3 media/make/real.py --check` looks at every file for that);
 - each film a few seconds out of a longer take, as `NAME.gif`, `NAME.mp4` and `NAME.png` like the simulated ones,
   and every frame of each looked at before it was put here.
 
-The originals are not in the repo and must not be: every one of them says where it was taken. Camera files put
-anywhere under `media/` stay out of the web pages too, which take only what git holds.
+The originals aren't in the repo and they have to stay out, because every one of them says where it was taken.
+Camera files put anywhere under `media/` stay out of the web pages too, since those only take what git holds.
 
 [docs/photos.md](../docs/photos.md) has all of them on one page.
 
 ## The films in screens/ are simulations
 
-They are not camera footage. Each film in `screens/` is made from the device's own code:
+None of these came out of a camera. Each film in `screens/` is made from the device's own code:
 
 1. the device's own tracking and light code is fed a made-up magnet moved along a path;
 2. the device's own desktop, on a screen nobody sees, is played the result and filmed;
 3. the picture is shown as LEDs, and the wand is drawn in where the magnet was.
 
-The gap between the drawn stick's tip and its light is how high the wand is held: tip on the light is a touch.
-They are not photographs, and the LEDs' real brightness and colour are not in them.
+The gap between the drawn stick's tip and its light is how high the wand is held, and when the tip is on the
+light that's a touch. They aren't photographs, so the LEDs' real brightness and colour aren't in them.
 
 Each film comes three ways: `NAME.gif` (what a page on GitHub plays), `NAME.mp4` (the same, smaller and
-sharper, for the web pages) and `NAME.png` (one frame of it). A few apps have a still only.
+sharper, for the web pages) and `NAME.png` (one frame of it). A few apps only have a still.
 
 The tools that make them are in [../Beagle/sim/](../Beagle/sim/), and
 [docs/how-it-works.md](../docs/how-it-works.md#how-the-films-on-these-pages-are-made) walks through it.
 
 ## Where they are used
 
-[The tour](../docs/tour.md) has every simulated film, with a filmed one or a photo beside it where there is one.
+[The tour](../docs/tour.md) has every simulated film, with a filmed one or a photo beside it where there's one.
 [The real one](../docs/photos.md) has everything from a camera. The photos are also in the
 [README](../README.md), the [user guide](../docs/user-guide.md), [how it works](../docs/how-it-works.md) and the
 build guides. The case's

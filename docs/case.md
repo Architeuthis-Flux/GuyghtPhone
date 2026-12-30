@@ -1,13 +1,13 @@
 # The case
 
-The Guyght Phone lives in a printed case: a shell that the LED panel lies in, and a back that closes it. Every
-file for it is in [mech/](../mech/). This page shows what they are, so you can find the ones you want before you
-open a slicer.
+The Guyght Phone lives in a printed case, which is a shell that the LED panel lies in and a back that closes it.
+Every file for it is in [mech/](../mech/). This page shows what each one is, so you can find the ones you want
+before you open a slicer.
 
 ![The shell with its deep back on, turning](../media/models/together.gif)
 
-*The shell (grey) with the deep back on it, seen from behind. Drawn from the files themselves by
-[media/make/render3d.py](../media/make/render3d.py); the colours are the drawing's, not the plastic's.
+*The shell (grey) with the deep back on it, seen from behind. It's drawn from the files themselves by
+[media/make/render3d.py](../media/make/render3d.py), and the colours are only the drawing's (the plastic is black).
 [The same as a film](../media/models/together.mp4).*
 
 | | | |
@@ -18,19 +18,19 @@ open a slicer.
 *Photos of the real plastic, which is black. [More of the real one](photos.md).*
 
 **Want to turn it yourself?** [The case in 3D](../media/models/viewer.html) is a page with every part to drag
-about and pull apart. It needs a web server under it, so it works on the website and not from GitHub's file view.
+about and pull apart. It needs a web server under it, so it works on the website (GitHub's file view won't run it).
 
 ## The parts
 
 ![Shell, flat cover, deep back and newest back, side by side](../media/models/family.png)
 
-There are two kinds of part, and more than one version of each.
+There are two kinds of part, and I drew more than one version of each.
 
 ### The shell
 
-A frame 190.4 x 211 mm and 26.1 mm thick. The panel is about 169 x 200 mm (135 x 160 LEDs, 1.25 mm apart), and it
-lies in the shell's front, the hollow side in the second picture below. The back of the shell is mostly one large
-opening, which is how you get at the electronics.
+It's a frame 190.4 x 211 mm and 26.1 mm thick. The panel is about 169 x 200 mm (135 x 160 LEDs, 1.25 mm apart), and
+it lies in the shell's front, which is the hollow side in the second picture below. The back of the shell is mostly
+one big opening, and that's how you get at the electronics.
 
 | From behind | From the front, where the screen goes |
 |---|---|
@@ -39,10 +39,10 @@ opening, which is how you get at the electronics.
 ![The shell, turning](../media/models/shell.gif)
 
 The newest whole shell is [`HubbaShell copy.3mf`](../mech/HubbaShell%20copy.3mf), saved on 2026-12-14. It has vent
-slots along two edges, which the two earlier ones (`Body3.3mf`, `Body17.3mf`) do not.
+slots along two edges, which the two earlier ones (`Body3.3mf`, `Body17.3mf`) don't have.
 
-**It is cut into pieces for printing.** Corner to corner the shell is 284 mm, more than many printers can do in
-one go, and every version of it was also saved as two or four pieces. These four make the newest shell:
+**It's cut into pieces for printing.** Corner to corner the shell is 284 mm, which is more than a lot of printers
+can do in one go, so I also saved every version of it as two or four pieces. These four make the newest shell:
 
 ![The newest shell as four pieces, moved a little apart](../media/models/pieces.png)
 
@@ -51,7 +51,7 @@ out so the cuts show.*
 
 ### The back
 
-Three backs have been drawn. All of them go over the same opening.
+I've drawn three backs, and they all go over the same opening.
 
 | | |
 |---|---|
@@ -61,16 +61,16 @@ Three backs have been drawn. All of them go over the same opening.
 
 ![The deep back, turning](../media/models/back.gif)
 
-**Which back is on the device?** In the photos of 2026-12-29 at the top of this page, the newest one, with the
+**Which back is on the device?** In the photos of 2026-12-29 at the top of this page it's the newest one, with the
 stand. Measured in the photo against the shell's 190 mm, the back is about 150 mm wide where the deep back is
-130, and it is three parts as the files of 2026-12-27 are: an emblem part about 75 mm tall, a strip under it, and
-a flap that folds out. Nobody took it off and compared it with the files. (On 2026-12-28 the deep back, the two
-halves of 2026-12-23, was the one fitted: Kevin, that day.)
+130, and it's three parts like the files of 2026-12-27: an emblem part about 75 mm tall, a strip under it, and
+a flap that folds out. I haven't taken it off and compared it with the files. (On 2026-12-28 the one I had fitted
+was the deep back, the two halves of 2026-12-23.)
 
 ## Put together
 
-Nothing here was placed by eye. All the files were saved out of one design and keep its coordinates, so drawing
-them where they are puts each part in its place.
+All the files were saved out of one design and keep its coordinates, so drawing them where they are puts each
+part in its place, and nothing here had to be placed by eye.
 
 | The shell with... | |
 |---|---|
@@ -80,11 +80,11 @@ them where they are puts each part in its place.
 
 ![The shell and the newest back, turning](../media/models/together-new.gif)
 
-And the deep back lifted 70 mm off the shell, to show how they meet:
+And here's the deep back lifted 70 mm off the shell, to show how they meet:
 
 ![The deep back lifted off the shell](../media/models/apart.png)
 
-Films of the turns, smoother than the pictures above: [shell](../media/models/shell.mp4),
+The turns are also films, which are smoother than the pictures above: [shell](../media/models/shell.mp4),
 [deep back](../media/models/back.mp4), [shell and deep back](../media/models/together.mp4),
 [shell and newest back](../media/models/together-new.mp4).
 
@@ -93,15 +93,15 @@ Films of the turns, smoother than the pictures above: [shell](../media/models/sh
 - **On GitHub:** the two STL files open in GitHub's own 3D viewer when you click them:
   [`hubbashell.stl`](../mech/hubbashell.stl) (3.2 MB, an early shell with a plain plate in its back) and
   [`hubbashell (~recovered).stl`](../mech/hubbashell%20%28~recovered%29.stl) (1.5 MB, the second shell). GitHub
-  does not draw 3MF files.
+  doesn't draw 3MF files.
 - **3MF:** any slicer opens them, and so does most 3D software. The files are in millimetres.
-- **Parts come where the design has them**, not flat on the bed: each one needs laying down in the slicer.
-- **The names are the design program's own.** `Body247` is only what it called that body, and `back (1) (1)` is
-  what saving a file a second time does to a name. The table below is the way in.
+- **Parts come in where the design has them**, so each one needs laying flat on the bed in the slicer.
+- **The names are the design program's own.** `Body247` is just what it called that body, and `back (1) (1)` is
+  what saving a file a second time does to a name. Use the table below to find the one you want.
 
 ## Every file
 
-Oldest first. The dates are when each was saved out of the design. "Sure" means the file itself shows it (its
+Oldest first. The dates are when I saved each one out of the design. "Sure" means the file itself shows it (its
 shape, its size, or points it shares with the whole it was cut from); "likely" rests on sizes and dates; a guess
 is marked as one. The pictures all look from the same place, so a piece sits in its picture where it sits in the
 shell. Two contact sheets have all of them at a glance: [one](../media/models/all-files.png),
@@ -140,16 +140,16 @@ shell. Two contact sheets have all of them at a glance: [one](../media/models/al
 | <img src="../media/models/thumbs/back-2-1-3mf.png" width="130" alt=""> | [`back (2) (1).3mf`](../mech/back%20%282%29%20%281%29.3mf) | 130.4 x 77.6 x 14.1 | 12-24 10:58 | The deep back cut in three: one end. | likely |
 | <img src="../media/models/thumbs/back-2-2-3mf.png" width="130" alt=""> | [`back (2) (2).3mf`](../mech/back%20%282%29%20%282%29.3mf) | 130.4 x 65.1 x 13 | 12-24 11:05 | The deep back cut in three: the other end. | likely |
 | <img src="../media/models/thumbs/back-2-3mf.png" width="130" alt=""> | [`back (2).3mf`](../mech/back%20%282%29.3mf) | 130.4 x 61.7 x 13.6 | 12-24 11:05 | The deep back cut in three: the middle, with the emblem. | likely |
-| <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: the stand**, a flap on a hinge barrel, drawn folded out at an angle. | sure (Kevin, 2026-12-28) |
+| <img src="../media/models/thumbs/back-1-1-2-3mf.png" width="130" alt=""> | [`back (1) (1) (2).3mf`](../mech/back%20%281%29%20%281%29%20%282%29.3mf) | 151 x 54.6 x 51.9 | 12-27 17:49 | **Newest back: the stand**, a flap on a hinge barrel, drawn folded out at an angle. | sure (I confirmed it, 2026-12-28) |
 | <img src="../media/models/thumbs/back-1-1-1-3-3mf.png" width="130" alt=""> | [`back (1) (1) (1) (3).3mf`](../mech/back%20%281%29%20%281%29%20%281%29%20%283%29.3mf) | 151 x 44 x 12.3 | 12-27 18:20 | **Newest back: a strip across the middle**, with two pegs. | guess at its job |
 | <img src="../media/models/thumbs/back-1-1-3mf.png" width="130" alt=""> | [`back (1) (1).3mf`](../mech/back%20%281%29%20%281%29.3mf) | 150.3 x 74.6 x 9 | 12-27 18:20 | **Newest back: the part with the emblem.** | sure it is the newest; by its width it is the one on the device in the photos of 2026-12-29 |
 
 ## Printing
 
-There is no slicer profile in the repo, so layer height, material, infill and supports are not recorded anywhere
-here. What is recorded is the printer: [`mech/flsun-sr-m503-2026-12-13.txt`](../mech/flsun-sr-m503-2026-12-13.txt)
+There's no slicer profile in the repo, so layer height, material, infill and supports aren't recorded anywhere
+here. The printer is, though. [`mech/flsun-sr-m503-2026-12-13.txt`](../mech/flsun-sr-m503-2026-12-13.txt)
 is the settings memory of the FLSun Super Racer (a delta printer running Marlin bugfix-2.0.x), read out on
-2026-12-13, the day the first shells were saved. It is there so the printer can be set up again, and it says:
+2026-12-13, the day the first shells were saved. It's there so the printer can be set up again, and it says:
 
 | | |
 |---|---|
@@ -164,9 +164,9 @@ is the settings memory of the FLSun Super Racer (a delta printer running Marlin 
 | Linear advance | K 0.00 |
 | Bed levelling | a 5 x 5 grid, from -0.201 to +0.179 mm |
 
-The working folder this repo is copied from also holds slices of the shell's later pieces in a resin printer's
-format (`.goo`), dated 2026-12-23; sliced files are left out of the repo. Which pieces were printed on which
-machine is not written down.
+My working folder (the one this repo is copied from) also holds slices of the shell's later pieces in a resin
+printer's format (`.goo`), dated 2026-12-23. Sliced files are left out of the repo. I didn't write down which
+pieces were printed on which machine.
 
 ## Making these pictures again
 
@@ -174,7 +174,8 @@ machine is not written down.
 nice -n 15 python3 media/make/render3d.py
 ```
 
-About ten minutes on a laptop, most of it the turning ones. It needs Python with numpy and PIL, and ffmpeg for the turning ones; no 3D
-program. It reads mech/ and writes media/models/. `python3 media/make/render3d.py --check` tries the reader and
-the drawing on a cube first. Add a file to mech/ and it appears in the sheets by itself; to give it a large
-picture of its own, name it in `PARTS` at the top of the script.
+It takes about ten minutes on a laptop, and most of that is the turning ones. It needs Python with numpy and PIL,
+plus ffmpeg for the turning ones, and no 3D program. It reads mech/ and writes media/models/.
+`python3 media/make/render3d.py --check` tries the reader and the drawing on a cube first. Add a file to mech/ and
+it shows up in the sheets by itself. To give it a large picture of its own, name it in `PARTS` at the top of the
+script.

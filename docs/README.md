@@ -1,9 +1,9 @@
 # The guides
 
-These are the guides for the Guyght Phone. They were written from the one unit that exists, and each page says
-what was tested and what wasn't.
+These are the guides for the Guyght Phone. Only one Guyght Phone exists, so I wrote all of this from that one
+unit, and each page says what I tested and what I didn't.
 
-New here? Take [the tour](tour.md) first.
+If you're new here, start with [the tour](tour.md).
 
 ## Look
 
@@ -37,8 +37,8 @@ The wiring drawings are made by scripts from the program's own pin tables and li
 [wiring-guide.html](../Beagle/wiring-guide.html) (everything on one page),
 [wiring.html](../Beagle/wiring.html), [tmag-wiring.html](../Beagle/tmag-wiring.html),
 [controls-wiring.html](../Beagle/controls-wiring.html), [usb-guide.html](../Beagle/usb-guide.html),
-[mosfet-switch.html](../Beagle/mosfet-switch.html). GitHub shows their source; open them from a checkout, or
-on the web copy of these guides.
+[mosfet-switch.html](../Beagle/mosfet-switch.html). GitHub only shows you their source, so open them from a
+checkout or on the web copy of these guides.
 
 ## The long references, beside the code
 
@@ -50,9 +50,9 @@ on the web copy of these guides.
 | [../Beagle/START-HERE.md](../Beagle/START-HERE.md) | the one page that ships in the device's home folder |
 | [../Beagle/sim/](../Beagle/sim/) | the simulated wand and the film maker |
 
-The first three were written while the device was being built and still describe some things as they used to
-be. If one disagrees with a guide on this page, the guide is newer.
+I wrote the first three while I was still building the thing, so they describe some stuff the way it used to be.
+If one of them disagrees with a guide on this page, the guide is the newer one.
 
-*The small pictures of the screen alone on this page are stills from simulations. [How they are
+*The small pictures of the screen alone on this page are stills from simulations. [How they're
 made](how-it-works.md#how-the-films-on-these-pages-are-made). Real photos and films of the screen are in
 [the real one](photos.md).*

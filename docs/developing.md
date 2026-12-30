@@ -6,19 +6,19 @@
 file.
 
 The device is a Linux computer with an X screen 135 pixels wide and 160 high. Anything that draws in an X
-window runs on it, and it is meant to be changed. This page is the map; [TOOLS.md](../Beagle/TOOLS.md) and
-[desk/README.md](../Beagle/desk/README.md) are the full references, and they are on the device too.
+window runs on it, and I built it to be changed. This page is the map. [TOOLS.md](../Beagle/TOOLS.md) and
+[desk/README.md](../Beagle/desk/README.md) are the full references, and they're on the device too.
 
 <img src="../media/screens/tools.png" width="300" alt="The Tools list on the panel: Back, a tool, Manage, How to add one">
 
-*Where a tool of yours shows up. (A still from a simulation of the screen, not a photo:
+*Where a tool of yours shows up. (This is a still from a simulation of the screen, so it isn't a photo. Here's
 [how those are made](how-it-works.md#how-the-films-on-these-pages-are-made).)*
 
 ## Three ways in, smallest first
 
 ### 1. A tool
 
-A folder in `~/tools` with a manifest. Modelled on the Light SDK on purpose.
+A tool is a folder in `~/tools` with a manifest. I modelled it on the Light SDK on purpose.
 
 ```sh
 cd ~/GuyghtPhone/Beagle
@@ -47,15 +47,15 @@ listapp.run("Mine", rows, tap)
 
 ### 3. Any X program
 
-Python with Xlib (as the games are), C++ with Xlib (Sand, Circuit, Semi), or anything else. To put it on the
-desktop:
+Python with Xlib (that's how the games are done), C++ with Xlib (Sand, Circuit, Semi), or anything else. To put it
+on the desktop:
 
 - `desk/apps/NAME`: an executable starter, usually two lines: `exec python3 "$DESK/NAME.py" "$@"`
-- `desk/apps/NAME.xpm`: a 16 x 16 picture. Without it the app is in no list.
+- `desk/apps/NAME.xpm`: a 16 x 16 picture. Without it the app won't be in any list.
 - `desk/help/NAME.md`: its help page (below).
 
-It is in the list at the desktop's next start, under Apps. Which folder it is in, and the order, are `FOLDERS`
-and `ORDER` in `desk/deskd.py`; Settings, Desktop, "Top menu" puts any app on the first list.
+It shows up in the list at the desktop's next start, under Apps. Which folder it's in, and the order, are
+`FOLDERS` and `ORDER` in `desk/deskd.py`. Settings, Desktop, "Top menu" puts any app on the first list.
 
 ## What the controls send
 
@@ -74,18 +74,19 @@ A window can ask for more by setting a property on itself (any value):
 | `_HUBBA_DRUM_KEYS` | the drum comes as the keys Up and Down, to the window in front wherever the pointer is |
 | `_HUBBA_DRUM_PUSH` | the drum's push comes as KP_Enter instead of as A |
 | `_HUBBA_OWN_AB` | A and B come as F1 and F2, down for as long as they are held (a paddle, a held action) |
-| `_HUBBA_BALL_KEYS` | the trackball comes as KP_Left, KP_Right, KP_Up, KP_Down and its press as KP_Begin; it does not move the pointer |
-| `_HUBBA_BOTH_HANDS` | the drum does not take the pointer from the wand (two players) |
+| `_HUBBA_BALL_KEYS` | the trackball comes as KP_Left, KP_Right, KP_Up, KP_Down and its press as KP_Begin; it doesn't move the pointer |
+| `_HUBBA_BOTH_HANDS` | the drum doesn't take the pointer from the wand (two players) |
 | `_HUBBA_NO_DWELL` | no hold-to-click over this window (a canvas) |
 | `_HUBBA_GLOW` | the wand's glow: 0 off, 1 dim |
 | `_HUBBA_NO_ARROW`, `_HUBBA_NO_CORNER` | the app has its own way out |
 
-What every control should do in every app is a table in TOOLS.md. The rule of the house: every button does
+TOOLS.md has a table of what every control should do in every app. The house rule is that every button does
 something on every screen.
 
 ## Files instead of an API
 
-Hubba publishes what it knows as small text files in `/run/hubba`, and takes commands as lines appended to one.
+Hubba publishes what it knows as small text files in `/run/hubba`, and takes commands as lines appended to one
+of them.
 
 | File | What |
 |---|---|
@@ -107,19 +108,19 @@ echo "panel off" >> /run/hubba/say              # the panel's supply off ("panel
 echo "reboot" >> /run/hubba/say
 ```
 
-Settings are `name=value` lines in `~/.guyghtos`; `desk/set NAME VALUE` writes one safely. A new row on a
+Settings are `name=value` lines in `~/.guyghtos`, and `desk/set NAME VALUE` writes one safely. A new row on a
 Settings page is one tuple in `desk/settings.py` (`table()`, `magnets()`, `controls()`, `clicks()`).
 
 ## Help pages
 
-One file an app, `desk/help/NAME.md`, in a small subset of Markdown: `# Name`, a sentence, then `## How it
+Each app gets one file, `desk/help/NAME.md`, in a small subset of Markdown: `# Name`, a sentence, then `## How it
 works`, `## Controls`, `## Tips`, `## Leaving` with paragraphs and `- ` bullets. No tables, links or
-formatting, ASCII only: the panel's pager shows nothing else. The same files become the pages in
+formatting, and ASCII only, because that's all the panel's pager shows. The same files become the pages in
 [docs/apps/](apps/) and on the web. `python3 desk/help.py --check` fails if an app has no page.
 
 ## Trying things without the device
 
-You do not need the device to write for it. Everything below runs on an ordinary computer or on a second,
+You don't need the device to write for it. Everything below runs on an ordinary computer or on a second,
 hidden screen.
 
 - `make check` in `Beagle/` builds Hubba against a model of the PRUs and runs every check on any computer.
@@ -131,15 +132,16 @@ hidden screen.
 - `python3 desk/fake_probe.py 30,62,40,0.5` is a pretend wand.
 - Every app answers `--check` with its own asserts; `make check-desk-apps` runs them all.
 - [Beagle/sim/](../Beagle/sim/) plays a made-up wand to the device's own fit and light and films the result.
-  The films in these pages are made with it: [how](how-it-works.md#how-the-films-on-these-pages-are-made).
+  The films in these pages are made with it ([how](how-it-works.md#how-the-films-on-these-pages-are-made)).
 
 ## Changing Hubba itself
 
-`cd ~/GuyghtPhone/Beagle && make hubba` takes eight to ten minutes on the board and the panel lags meanwhile.
-`sh first-run/build_board.sh NAME` is the safe way (it keeps the old program and only swaps a checked one in);
-`./cross.sh` from a Mac is the fast way. Restart Hubba with the wand in its holder or away.
+`cd ~/GuyghtPhone/Beagle && make hubba` takes eight to ten minutes on the board, and the panel lags while it
+runs. `sh first-run/build_board.sh NAME` is the safe way to do it (it keeps the old program and only swaps a
+checked one in), and if you're on a Mac `./cross.sh` is the fast way. Restart Hubba with the wand in its holder
+or away.
 
-Hubba's sources are split: [src/](../src/) is shared with the microcontroller build
-([rp2350-build.md](rp2350-build.md)); `Beagle/` holds what is the PocketBeagle's: the PRU link
-(`board/link.h`), the sensors (`tmag.h`, `fit.cpp`), the controls (`toy.h`), the clickers (`click.h`), the
+Hubba's sources are split in two. [src/](../src/) is shared with the microcontroller build
+([rp2350-build.md](rp2350-build.md)), and `Beagle/` holds the parts that are only the PocketBeagle's: the PRU
+link (`board/link.h`), the sensors (`tmag.h`, `fit.cpp`), the controls (`toy.h`), the clickers (`click.h`), the
 desktop's side (`desk.h`).
