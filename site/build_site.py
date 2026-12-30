@@ -312,8 +312,8 @@ def build(out):
         page(out, "app-%s.html" % stem, title, body, words(body))
         cards.append('<li><a href="app-%s.html">%s<span>%s<small>%s</small></span></a></li>' % (stem, thumb, html.escape(title), html.escape(words(body, 125))))
         made.append("app-%s.html" % stem)
-    body = ("<h1>Apps and games</h1>\n<p>A page for each. The same words are on the device: Help on the first list, or press A and B together "
-            "for half a second in any app.</p>\n<ul class=\"gp-apps cycle\">%s</ul>" % "".join(cards))
+    body = ("<h1>Apps and games</h1>\n<p>There's a page for each one. The same words are on the device, under Help on the first list, or press A and B "
+            "together for half a second in any app.</p>\n<ul class=\"gp-apps cycle\">%s</ul>" % "".join(cards))
     page(out, "apps.html", "Apps and games", body, "A page for every app and game on the Guyght Phone.")
     made.append("apps.html")
     # the wiring pages, as they are
