@@ -98,7 +98,9 @@ BUTTONS = [
 ]
 HOLD_S, BOTH_S = 0.7, 5.0  # a hold; A and B together for the first screen (../toy.h: BOTH_LOOKS)
 PAD = (372, 176)  # the buttons' window: Back OK Next over A, the drum's three, B
-CELLS = {"Back": (8, 8, 116, 76), "OK": (128, 8, 116, 76), "Next": (248, 8, 116, 76), "A": (8, 92, 68, 76), "Drum ^": (80, 92, 68, 76), "Drum push": (152, 92, 68, 76), "Drum v": (224, 92, 68, 76), "B": (296, 92, 68, 76)}
+# (the second row's are as wide as their words: until 2026-12-30 all five were 68, and "Drum push", 90 pixels of letters, ran on over "Drum v")
+CELLS = {"Back": (8, 8, 116, 76), "OK": (128, 8, 116, 76), "Next": (248, 8, 116, 76), "A": (8, 92, 46, 76), "Drum ^": (58, 92, 72, 76), "Drum push": (134, 92, 104, 76), "Drum v": (242, 92, 72, 76), "B": (318, 92, 46, 76)}
+LETTER, INSET = 10, 10  # the pad's font is 10x20, and a cell's words begin this far in from its left edge
 
 
 def pressed(down_since, name, down, now):
@@ -234,6 +236,9 @@ def check():
     assert pressed(held, "A", True, 11) == "k F1 1" and pressed(held, "A", True, 11.5) == "" and pressed(held, "B", True, 12) == "k F2 1" and held_on(held, 16.9) == "" and held_on(held, 17) == "main" and held_on(held, 18) == ""
     assert pressed(held, "A", False, 19) == "k F1 0" and pressed(held, "B", False, 19) == "k F2 0" and not held
     assert all(b[0] in CELLS and CELLS[b[0]][0] + CELLS[b[0]][2] <= PAD[0] and CELLS[b[0]][1] + CELLS[b[0]][3] <= PAD[1] for b in BUTTONS)
+    assert all(INSET + LETTER * max(len(b[0]), len(b[1])) <= CELLS[b[0]][2] for b in BUTTONS)  # a cell's two words end inside it
+    cells = sorted(CELLS.values(), key=lambda c: (c[1], c[0]))
+    assert all(a[1] != b[1] or a[0] + a[2] <= b[0] for a, b in zip(cells, cells[1:]))  # and no cell lies over the next
     assert finger("away", 800, 1280) is None and finger("", 800, 1280) is None and finger("a b c d", 800, 1280) is None
     dim = turned(bytes([32, 255, 0]) * (W * H), light=8).getpixel((0, 0))
     assert dim == (136, 255, 0) and turned(bytes([32]) * (W * H * 3)).getpixel((0, 0)) == (32, 32, 32)  # an eighth of full is the screen's white there: up to half; full stays full
@@ -279,8 +284,8 @@ def main():
             pad_gc.change(foreground=0xFFFFFF if name in held else 0x505050)
             pad.fill_rectangle(pad_gc, x, y, w, h)
             pad_gc.change(foreground=0x000000 if name in held else 0xFFFFFF, background=0xFFFFFF if name in held else 0x505050)
-            pad.image_text(pad_gc, x + 10, y + 32, name)
-            pad.image_text(pad_gc, x + 10, y + 60, key)
+            pad.image_text(pad_gc, x + INSET, y + 32, name)
+            pad.image_text(pad_gc, x + INSET, y + 60, key)
 
     def push(name, is_down):
         say(pressed(held, name, is_down, time.monotonic()))
