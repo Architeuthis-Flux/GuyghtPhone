@@ -187,6 +187,7 @@ def published(names=None):
     if names is None:
         names = subprocess.run(["git", "-C", REPO, "ls-files", "-z", "--", "media", "docs/pictures"], capture_output=True, text=True, check=True).stdout.split("\0")
     return [n for n in names if re.search(r"\.(jpg|jpeg|png|gif|webp|mp4|webm|bin)$", n, re.I) and "-full" not in n and "every-frame" not in n and "1080" not in n
+            and " copy" not in n  # (a working copy beside its picture, "device copy.jpg": in git since 2026-12-29 by the owner's own commit, on no page, not for the web)
             and os.path.exists(os.path.join(REPO, n))]  # (bin: the 3D viewer's meshes, media/models/web/NAME.bin, which it looks for under this flat name too)
 
 
@@ -273,7 +274,8 @@ def check():
     assert shot_of("no-such-app") is None and shot_of("glow") == ("media/screens/light.gif", True)  # (Glow shows the light alone: that film is its picture)
     assert as_video('<figure><img src="../../media/screens/light.gif" alt="Glow on the panel" /></figure>', "docs/apps/glow.md").count("<video") == 1
     assert published(["media/device.jpg", "media/no-such.jpg", "media/timelapse/x-1080p.mp4", "media/notes.txt"]) == ["media/device.jpg"]
-    assert published() and not [n for n in published() if "GuyghtphoneImages" in n or " copy" in n], "camera originals or stray copies are in git's list"
+    assert published() and not [n for n in published() if "GuyghtphoneImages" in n or " copy" in n], "camera originals or stray copies would go to the web"
+    assert published(["media/device.jpg", "media/device copy.jpg"]) == ["media/device.jpg"]
     print("build_site.py: all of it passed")
 
 
