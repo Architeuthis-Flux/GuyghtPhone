@@ -542,7 +542,7 @@ def standing(_pool=None):
         # the frame is set here, so that the screen's place in the picture is known
         r = turned(*view)
         eye = v @ r.T
-        middle, rx, ry = stand_frame(v, view, whole_turn=name == WEB_STANDS)
+        middle, rx, ry = stand_frame(v, view, whole_turn=True)  # (both of them: the pair is then to one scale, and the first is the frame the web page turns it in)
         centre = middle @ r.T
         page = picture(v, f, black if inked else c, STAND_SIZE, view=view, fit=(middle, rx, ry))
         scale = STAND_FILL * min(w / (2 * rx), h / (2 * ry))
