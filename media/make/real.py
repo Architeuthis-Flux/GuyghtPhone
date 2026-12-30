@@ -14,7 +14,7 @@ its still. EVERY frame of a film is looked at before it goes anywhere (media/mak
 
 Needs PIL, ffmpeg, and for the films a Mac (avconvert).
 """
-import io, json, os, shutil, subprocess, sys, tempfile
+import io, json, math, os, shutil, subprocess, sys, tempfile
 from PIL import Image, ImageCms, ImageDraw, ImageFilter, ImageOps
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -29,7 +29,7 @@ PHOTOS = {
     "side-wand": ("IMG_5501.jpg", (0.22, 0.05, 0.80, 0.90), []),
     "stand": ("IMG_5521.jpg", (0.0, 0.0, 0.86, 0.80), [[(0.71, 0.0), (0.87, 0.0), (0.87, 0.21), (0.71, 0.21)], [(0.59, 0.32), (0.88, 0.32), (0.88, 0.42), (0.59, 0.42)]]),
     "back": ("IMG_5510.jpg", (0.20, 0.13, 0.735, 0.90), []),
-    "inside-open": ("IMG_5485.jpg", (0.225, 0.19, 0.745, 0.905), [[(0.722, 0.30), (0.75, 0.30), (0.75, 0.62), (0.722, 0.62)], [(0.500, 0.553), (0.540, 0.553), (0.540, 0.615), (0.500, 0.615)], [(0.690, 0.355), (0.75, 0.355), (0.75, 0.435), (0.690, 0.435)]]),
+    "inside-open": ("IMG_5485.jpg", (0.225, 0.19, 0.745, 0.905), [[(0.722, 0.30), (0.75, 0.30), (0.75, 0.62), (0.722, 0.62)], [(0.690, 0.355), (0.75, 0.355), (0.75, 0.435), (0.690, 0.435)]]),
     # the screen in use, 2026-12-29
     "apps-list": ("IMG_5430.jpg", (0.20, 0.17, 0.99, 0.80), [[(0.595, 0.592), (0.706, 0.592), (0.832, 0.80), (0.611, 0.80)]]),
     "diagnostics-magnets": ("IMG_5441.jpg", (0.13, 0.08, 0.99, 0.80), [[(0.550, 0.511), (0.710, 0.503), (0.710, 0.589), (0.613, 0.595), (0.613, 0.634), (0.550, 0.634)]]),
@@ -39,11 +39,16 @@ PHOTOS = {
     # the build, 2026-12-25 and 12-26
     "build-back": ("IMG_5402-1.jpg", (0.06, 0.20, 0.925, 0.86), [[(0.886, 0.315), (0.94, 0.315), (0.94, 0.39), (0.886, 0.39)]]),
     "build-shell": ("IMG_5404-1.jpg", (0.03, 0.15, 0.97, 0.94), []),
-    "build-computer": ("IMG_5411-1.jpg", (0.10, 0.22, 0.93, 0.87), [[(0.545, 0.550), (0.625, 0.550), (0.625, 0.625), (0.545, 0.625)], [(0.829, 0.445), (0.875, 0.445), (0.875, 0.595), (0.829, 0.595)]]),
+    "build-computer": ("IMG_5411-1.jpg", (0.10, 0.22, 0.93, 0.87), [[(0.829, 0.445), (0.875, 0.445), (0.875, 0.595), (0.829, 0.595)]]),
     "build-controls": ("IMG_5413-1.jpg", (0.178, 0.17, 0.93, 0.85), []),
-    # two cut 4 wide to 3 high, the shape the landing page's cards show a picture in
+    # three cut 4 wide to 3 high, the shape the landing page's cards show a picture in
     "controls": ("IMG_5524.jpg", (0.18, 0.385, 0.9445, 0.815), [[(0.815, 0.755), (0.96, 0.755), (0.96, 0.87), (0.815, 0.87)]]),
-    "relays": ("IMG_5406-2.jpg", (0.40, 0.17, 0.74, 0.3613), []),
+    "relays": ("IMG_5419-1.jpg", (0, 0.194, 1, 0.7565), []),
+    "inside": ("IMG_5493.jpg", (0.122, 0.175, 0.710, 0.763), []),
+}
+# name: the arrows drawn on that photo, each (from, to) as parts of the upright picture
+ARROWS = {
+    "relays": [((0.13, 0.5372), (0.285, 0.4809)), ((0.80, 0.4303), (0.612, 0.5045))],
 }
 
 # name: (the original, from this second, for so many, the part kept, the still's second within the cut)
@@ -77,13 +82,29 @@ def veiled(im, shapes):
     return Image.composite(im.filter(ImageFilter.GaussianBlur(r)), im, mask.filter(ImageFilter.GaussianBlur(r / 3)))
 
 
-def photo(source, box, shapes, out):
+def pointed(im, arrows):
+    """The picture with each arrow drawn on it, white with a dark edge."""
+    w, h = im.size
+    t = max(w, h) / 200  # the shaft's width
+    d = ImageDraw.Draw(im)
+    for colour, more in (("black", t * 0.45), ("white", 0)):
+        for (x0, y0), (x1, y1) in arrows:
+            a, b = (x0 * w, y0 * h), (x1 * w, y1 * h)
+            turn = math.atan2(b[1] - a[1], b[0] - a[0])
+            back = lambda far, side: (b[0] - far * math.cos(turn) - side * math.sin(turn), b[1] - far * math.sin(turn) + side * math.cos(turn))
+            d.line([a, back(4 * t, 0)], fill=colour, width=round(t + 2 * more))
+            d.ellipse((a[0] - t / 2 - more, a[1] - t / 2 - more, a[0] + t / 2 + more, a[1] + t / 2 + more), fill=colour)
+            d.polygon([back(-1.6 * more, 0), back(5 * t + more, 2.6 * t + 1.6 * more), back(5 * t + more, -2.6 * t - 1.6 * more)], fill=colour)
+    return im
+
+
+def photo(source, box, shapes, out, arrows=()):
     im = ImageOps.exif_transpose(Image.open(source))
     icc = im.info.get("icc_profile")
     im = im.convert("RGB")
     if icc:  # (an iPhone's is Display P3: read as sRGB the LEDs' colours go dull)
         im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"), outputMode="RGB")
-    im = veiled(im, shapes)
+    im = pointed(veiled(im, shapes), arrows)
     w, h = im.size
     im = im.crop((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h)))
     im.thumbnail((1800, 1800), Image.LANCZOS)
@@ -119,7 +140,7 @@ def make(folder):
     os.makedirs(PHOTOS_TO, exist_ok=True)
     os.makedirs(FILMS_TO, exist_ok=True)
     for name, (original, box, shapes) in PHOTOS.items():
-        photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"))
+        photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"), ARROWS.get(name, ()))
         print("photo", name)
     work = tempfile.mkdtemp()
     try:
@@ -160,6 +181,8 @@ def check():
     assert seen == len(PHOTOS) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d stills and %d films" % (seen, len(PHOTOS), len(STILLS), len(FILMS))
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
     assert w.size == (90, 90) and veiled(w, []) is w
+    a = pointed(Image.new("RGB", (220, 220), "red"), [((0.1, 0.5), (0.9, 0.5))])
+    assert a.getpixel((110, 110)) == (255, 255, 255) and a.getpixel((194, 110)) == (255, 255, 255) and a.getpixel((110, 60)) == (255, 0, 0) and a.getpixel((205, 110)) == (255, 0, 0)
     print("real.py: %d files, pixels only" % seen)
 
 

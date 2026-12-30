@@ -45,12 +45,12 @@ body{margin:0;padding:0}
 .wrap{max-width:68rem;margin:0 auto;padding:clamp(3rem,8vw,5.5rem) 1.4rem}
 .wrap>h2{margin-top:0}
 .lead{max-width:44rem;color:var(--muted);font-size:1.05rem}
-.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1rem;margin-top:2rem}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,26rem),1fr));gap:1.2rem;margin-top:2rem}
 .part{background:var(--surface);border-top:4px solid var(--c,var(--accent));border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
 .part img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
-.part div{padding:1rem 1.1rem 1.2rem}
-.part h3{margin:0 0 .5rem;font-size:1rem;color:var(--c,var(--fg))}
-.part p{margin:0;font-size:.95rem}
+.part div{padding:1.2rem 1.4rem 1.5rem}
+.part h3{margin:0 0 .5rem;font-size:1.2rem;color:var(--c,var(--fg))}
+.part p{margin:0;font-size:1.05rem}
 .part.big{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}
 .part.big img{flex:1 1 20rem;aspect-ratio:auto;max-height:30rem}
 .part.big div{flex:1 1 18rem;align-self:center}
@@ -174,26 +174,19 @@ footer img{height:2rem;width:auto;display:block;margin:0 auto 1rem}
       </div>
     </article>
     <article class="part">
-      <img src="jeep.jpg" alt="A red 1990s Jeep Grand Cherokee in a parking lot" loading="lazy">
-      <div>
-        <h3>Buttons from the commie Jeep</h3>
-        <p>A and B are the chunky buttons out of the radio of a 1993 Jeep Grand Cherokee. The Jeep cost $2,000
-        and its whole job now is to be lent to whoever needs a car. Its radio's job is this.</p>
-      </div>
-    </article>
-    <article class="part">
-      <img src="photos-relays.jpg" alt="Two blue relays side by side among thin hand-soldered wires on the back of the panel, a small board with a three-digit display beside them" loading="lazy">
+      <img src="photos-relays.jpg" alt="Close on the wiring inside the case: two white arrows point at two blue relays side by side, half buried under resistors, wires and hot glue" loading="lazy">
       <div>
         <h3>Haptics by relay</h3>
-        <p>Two small relays with nothing on their contacts. They are there for the click: a firm one and a soft
-        one, and a menu to choose which you feel for the drum, the ball, each button and the wand's tap.</p>
+        <p>The two blue relays at the arrows are only there to click, one harder than the other. A menu sets
+        which one you feel for the drum, the ball, each button and the wand's tap. Each relay is also wired to an
+        LED nood, blue for the soft one and pink for the main one, so every click comes with a flash.</p>
       </div>
     </article>
     <article class="part">
-      <img src="inside.jpg" alt="The inside of the case: a computer board, a battery wrapped in tape, and wires everywhere" loading="lazy">
+      <img src="photos-inside.jpg" alt="The device face down with its back off: the computer board with its heat sink, two blue relays under resistors, wires everywhere, a flat battery under black tape, and strips of pink and blue-white light glowing along both sides" loading="lazy">
       <div>
         <h3>Inside</h3>
-        <p>About two hundred hand-soldered wires, one cell, one slide switch for when it all goes wrong. The
+        <p>About two hundred hand-soldered wires, one cell, one slide switch for when it all goes wrong. The pink and blue glow is the two LED noods on the relays. The
         <a href="roadmap.html">next one</a> would be a single board with the panel on a flat cable.</p>
       </div>
     </article>
@@ -227,12 +220,11 @@ footer img{height:2rem;width:auto;display:block;margin:0 auto 1rem}
 </section>
 
 <section class="wrap" id="film">
-  <h2>Eighteen days of a desk</h2>
-  <p class="lead">The bench camera took a frame whenever something moved. It first has the panel on December 11,
-  already lit. It stopped looking at midday on the 26th without telling anybody, was set right the next morning,
-  and the film runs on to the end of the 28th, with the dull parts taken out.</p>
-  <video src="timelapse-30s.mp4" poster="timelapse-poster.jpg" controls muted loop playsinline preload="metadata"></video>
-  <p class="cuts"><span>Longer:</span> <a href="timelapse-1min.mp4">one minute</a> <a href="timelapse-3min.mp4">three minutes</a> <a href="timelapse.html">about the film</a></p>
+  <h2>The build in two minutes</h2>
+  <p class="lead">A camera over my bench takes a frame whenever something moves. This is December 11 to 28,
+  cut down to two minutes, with the day in the corner.</p>
+  <video src="timelapse-2min.mp4" poster="timelapse-poster.jpg" controls muted loop playsinline preload="metadata"></video>
+  <p class="cuts"><a href="timelapse.html">about the film</a></p>
 </section>
 
 <section class="wrap" id="not-for-sale">

@@ -64,7 +64,8 @@ list before you copy anything that carries current.
 | Potentiometer | 1 | brightness knob (this unit's pops in and out of the case) |
 | Push button | 1 | power |
 | MPU-9250 module ("MPU-92/65") | 1 | tilt and shake |
-| Songle SRD-03VDC-SL-C relay | 2 | haptic clickers (contacts unused) |
+| Songle SRD-03VDC-SL-C relay | 2 | haptic clickers |
+| LED nood (flexible LED filament) | 2 | one wired to each relay, blue on the soft one and pink on the main one; they flash with the clicks |
 | NPN transistor, 1N4148, 680 ohm, 10 k, series resistor | per clicker | relay driver |
 | FDN340P P-MOSFET, NPN, 100 k, 2.2 uF, 10 k, 1 k, 10 k | 1 set | panel supply switch |
 | Power bank board MX-B5-SW6201-V1.2 with a 3.7 V 10 Ah pouch cell | 1 | battery and charger |
@@ -182,7 +183,8 @@ Every control is a switch to ground on a plain GPIO with the pad's own pull-up. 
 *The two relays, with their drivers soldered on top.*
 
 Two 3 V relays, used only for the sound and the kick of the armature. The desktop picks which one plays each
-kind of click (Settings, Clicks).
+kind of click (Settings, Clicks). Each relay also has an LED nood wired to it, blue on the soft one and pink on
+the main one, which flashes when it clicks. How the noods are wired is not on a drawing yet.
 
 Each relay has its own driver. **A header pin never drives a coil itself:** the coil wants about 120 mA, and
 the first coil wired straight to a pin held that pin low.

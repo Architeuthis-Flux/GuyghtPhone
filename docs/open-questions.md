@@ -12,6 +12,8 @@ on the device.
 - **Panel current.** What the panel draws at full white was never measured. Do not find out on a battery.
 - **The relay coils.** 25 ohm and 120 mA are datasheet figures from memory, not measurements. Every series
   resistor value for the clickers rests on them, and which value is fitted on either relay was not written down.
+- **The LED noods on the relays.** One is wired to each relay and flashes with its clicks. Whether they sit
+  across the coils or on the contacts, and through what resistor, was not written down.
 - **The clickers' transistor.** The notes say BC337; a photo of the unit shows a 2N3904. The base resistor is
   680 ohm on three pages and 1 k on two.
 - **The cell.** The drawings say "cells"; the notes have one 3.7 V 10 Ah pouch, two pouches and two 18650s at

@@ -150,8 +150,9 @@ press and its release on the same row.
 
 ## The clicks
 
-The haptics are two small 3 V relays with nothing connected to their contacts. They are there for the sound and
-the kick of the armature: a firm one and a softer one.
+The haptics are two small 3 V relays, a firm one and a softer one. They are only there for the sound and the
+kick of the armature. Each is also wired to an LED nood (blue on the soft relay, pink on the main one) that
+flashes when it clicks, so a click can be seen as well as felt.
 
 - A click is a short pulse through a relay's coil: a few milliseconds in, and for some clicks out and in again.
   No click holds a coil longer than 60 ms.

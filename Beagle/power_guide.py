@@ -395,11 +395,11 @@ __TABLE__
     <tr><td>the clicker</td><td class="m">+</td><td>Rs to the coil</td><td>the joint after the fuse, thin</td></tr>
     <tr><td></td><td class="m">IN</td><td>R3 and R4</td><td>__CLICK__ (pad __PCLICK__). Never 3.3 V</td></tr>
     <tr><td></td><td class="m">GND</td><td>the emitter and R4</td><td>the cells' −</td></tr>
-    <tr><td></td><td class="m">contacts</td><td>all three</td><td>nothing</td></tr>
+    <tr><td></td><td class="m">contacts</td><td>all three</td><td>nothing in this plan. On the built unit each relay is wired to an LED nood that flashes with its click (blue on the soft one, pink on the first); where it joins is not drawn</td></tr>
     <tr><td>the soft clicker (2026-12-26)</td><td class="m">+</td><td>a bigger Rs to the coil: __SOFTA__ Ω still pulls in on cells down to __LOWA__ V; __SOFTB__ Ω is softer and stops under about __LOWB__ V (by the 25 Ω figure, not measured). By ear</td><td>the joint after the fuse, thin</td></tr>
     <tr><td></td><td class="m">IN</td><td>R3 and R4</td><td>__CLICK2__ (pad __PCLICK2__), which was Back's. Never 3.3 V, never the coil itself. Not before the build of 2026-12-26 is on the board: until then that pin is a button's input</td></tr>
     <tr><td></td><td class="m">GND</td><td>the emitter and R4</td><td>the cells' −</td></tr>
-    <tr><td></td><td class="m">contacts</td><td>all three</td><td>nothing</td></tr>
+    <tr><td></td><td class="m">contacts</td><td>all three</td><td>nothing in this plan. On the built unit each relay is wired to an LED nood that flashes with its click (blue on the soft one, pink on the first); where it joins is not drawn</td></tr>
   </table></div>
   <ul>
     <li><b>The coil's ohms are not measured yet.</b> Rs is worked out for a 25 Ω coil: full cells must stay within 130 %

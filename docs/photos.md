@@ -79,14 +79,19 @@ the glass at pixel 105, 137, which is where its tip is. [How the fit works](how-
 | <img src="../media/photos/build-computer.jpg" width="330" alt="The same back a day later with a small black computer board with a heat sink plugged in at the middle, a clear USB meter with a lit display above it, and at the right a small black board on a pink flat cable"> | <img src="../media/photos/build-controls.jpg" width="330" alt="The shell from inside, lying on a painted bench: a green potentiometer at the top edge, a small red push button on a twisted lead at the left, a small black board where thin wires meet with a pink flat cable leaving it, twisted leads round the opening, and a loop of pink elastic cord across it"> |
 | 2026-12-26. The computer on: a PocketBeagle 2 under its heat sink. At the right, a small black board with a pink flat cable leaving it. | 2026-12-26. Inside the shell, at the other end of that cable: a second small board where thin wires meet, the knob's green potentiometer at the top, a red push button on its lead. |
 
-<img src="../media/photos/inside-open.jpg" width="560" alt="The device face down with its back off, held in a hand: through the opening, the computer board with its heat sink, two blue relays under a cluster of resistors, a green terminal block, red and black power leads, a flat battery under black tape along the bottom, and blue and green light from the panel showing round the boards">
+<img src="../media/photos/inside-open.jpg" width="560" alt="The device face down with its back off, held in a hand: through the opening, the computer board with its heat sink, two blue relays under a cluster of resistors, a green terminal block, red and black power leads, a flat battery under black tape along the bottom, and strips of blue-green light glowing along both sides">
 
 *2026-12-29: finished, with the back off. The computer, the two relays under their resistors, the battery under
-its tape, and the panel's light coming up round all of it.*
+its tape, and light along the sides.*
 
-<img src="../media/photos/relays.jpg" width="560" alt="Two blue relays side by side among thin hand-soldered wires on the back of the panel, a small board with a three-digit display and a white USB plug beside them">
+<img src="../media/photos/inside.jpg" width="560" alt="The same view closer: the computer board with its label, the relays, the wiring, and strips of pink and blue-white light glowing along both sides">
 
-*2026-12-25: the two blue relays on the panel's back, four days before the picture above.*
+*The same with both LED noods lit. One is wired to each relay, blue for the soft one and pink for the main one,
+and they flash when the relays click.*
+
+<img src="../media/photos/relays.jpg" width="560" alt="Close on the wiring inside the case: two white arrows point at two blue relays side by side, half buried under resistors, a transistor, wires and hot glue">
+
+*2026-12-27: the two relays, at the arrows, with their driver parts soldered on top.*
 
 The wiring in words and tables is in [the hardware guide](build-hardware.md). The whole build as a film is
 [here](timelapse.md).
