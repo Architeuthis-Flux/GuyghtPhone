@@ -14,13 +14,15 @@
 # Debian 12 on purpose: the oldest system whose python3 is the 3.11 the Tools app wants, so what is built here runs on
 # anything newer (Ubuntu 24.04, Mint 22, Fedora) and not on anything older, whose C library is older than this one's.
 FROM debian:12 AS build
-ARG GUYGHT=main
-ARG TESTOLOMEW=v6-body
+# (their names are not GUYGHT and TESTOLOMEW: an ARG is in the environment of every RUN, and the Makefile's own
+# TESTOLOMEW is the folder Testolomew is in)
+ARG GUYGHT_BRANCH=main
+ARG TESTOLOMEW_BRANCH=v6-body
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates git g++ make libx11-dev libxext-dev libxpm-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /guyght
-RUN git clone --depth 1 --filter=blob:none --sparse -b $GUYGHT https://github.com/Architeuthis-Flux/GuyghtPhone \
+RUN git clone --depth 1 --filter=blob:none --sparse -b $GUYGHT_BRANCH https://github.com/Architeuthis-Flux/GuyghtPhone \
  && git -C GuyghtPhone sparse-checkout set Beagle src tools \
- && git clone --depth 1 --filter=blob:none --sparse -b $TESTOLOMEW https://github.com/Architeuthis-Flux/Testolomew \
+ && git clone --depth 1 --filter=blob:none --sparse -b $TESTOLOMEW_BRANCH https://github.com/Architeuthis-Flux/Testolomew \
  && git -C Testolomew sparse-checkout set src
 RUN cd GuyghtPhone/Beagle && make hubba desk && make -C sand && make -C circuit && make -C semi semi
 # The tree as it runs: the programs just built and everything they read, with the source they were built from (Circuit
