@@ -89,7 +89,7 @@ its tape, and light along the sides.*
 *The same with both LED noods lit. One is wired to each relay, blue for the soft one and pink for the main one,
 and they flash when the relays click.*
 
-<img src="../media/photos/relays.jpg" width="560" alt="Close on the wiring inside the case: two white arrows point at two blue relays side by side, half buried under resistors, a transistor, wires and hot glue">
+<img src="../media/photos/relays.jpg" width="560" alt="Close on the wiring inside the case: two pink arrows point at two blue relays side by side, half buried under resistors, a transistor, wires and hot glue">
 
 *2026-12-27: the two relays, at the arrows, with their driver parts soldered on top.*
 
