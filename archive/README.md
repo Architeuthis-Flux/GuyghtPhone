@@ -1,7 +1,7 @@
 # Archive
 
-Older pages and plans, kept for the record. **Nothing here is current**: each was right on its day and was
-overtaken. The current guides are in [../docs/](../docs/).
+These are older pages and plans that I'm keeping for the record. **Nothing here is current.** Each one was right
+on its day and has been overtaken since. The current guides are in [../docs/](../docs/).
 
 | File | What it was | Overtaken by |
 |---|---|---|
@@ -14,9 +14,10 @@ overtaken. The current guides are in [../docs/](../docs/).
 | [tmag-issues.html](tmag-issues.html), `tmag_issues.py`, `tmag-status.js`, `tmag-issues.png` | which of the sixteen sensors misbehaved on the day they were first wired | [../Beagle/tmag-wiring.html](../Beagle/tmag-wiring.html) |
 | [usb-either/](usb-either/) | a try at making one USB port a host or a device by itself | `guyght-usb-gadgets` and the header overlay in [../Beagle/](../Beagle/) |
 
-Also old, but left beside the code because the code still points at it:
-[../Beagle/power-guide.html](../Beagle/power-guide.html). It is a power plan of 2026-12-16 that was not built;
-only its section 4, the clicker relays' driver, is as the device is.
+One more old page is [../Beagle/power-guide.html](../Beagle/power-guide.html), which is left beside the code
+because the code still points at it. It's a power plan of 2026-12-16 that wasn't built. Only its section 4, the
+clicker relays' driver, matches the device.
 
-Not here: the day-by-day working log of the build (some 7,400 lines of what was tried, measured and said). It
-stays with the builder; it names the development card's account and has not been gone through for publishing.
+The day-by-day working log of the build isn't here (some 7,400 lines of what was tried, measured and said). I'm
+keeping that one to myself, because it names the development card's account and hasn't been gone through for
+publishing.
