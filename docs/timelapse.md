@@ -28,4 +28,4 @@ The scripts in [media/make/timelapse/](../media/make/timelapse/) went through th
 frames and drew the day marks. They made three automatic cuts (30 seconds, 1 minute and 3 minutes) that used to
 be on this page. This film was edited by hand from that footage and replaced them.
 
-One frame of the edit is left out of the copies here because it showed a phone's screen.
+Two frames of the edit are left out of the copies here.
