@@ -58,6 +58,8 @@ rm -f $run/desk-failed
 # Dark: as little light as Hubba takes for an answer, until the line that writes the real figure below. The window
 # manager paints the whole screen in a black and white weave before the desktop's colour comes, and Hubba showed
 # that, half the panel white at the desktop's brightness (one frame of a film at six a second, 2026-12-13).
+# (16 is ../desk.h's DESK_DARK: the one level that stands over the brightness knob. Any other figure here would be
+# shown at the knob's brightness.)
 [ -f $run/desk ] && echo "16 $top $contrast $fps" > $run/desk
 unset DESK_AGAIN
 # Told to stop, the panel goes back to Hubba's patterns. Ended by a failure (the X server or the input program

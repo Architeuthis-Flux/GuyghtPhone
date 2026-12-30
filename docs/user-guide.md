@@ -62,7 +62,7 @@ The same words are on the device, under **Help** on the first list and in
 | **A** | Yes: starts or taps what is marked. | |
 | **B** | Back: out of a page, a folder, an app. | Every list also has a Back row at its top: a tap on it is the same. |
 | **A and B together** | Half a second: the help page for what is on the screen. Five seconds: back to the first list, and the LEDs are set up again. | Not in Settings or on the Buttons page, which take A and B for themselves: their pages are in Help's list. |
-| **The knob** | Brightness. Push it in to hide it. | It or Settings' Brightness row, whichever moved last, has the say. |
+| **The knob** | Brightness. Push it in to hide it. | It's the only thing that sets it. Settings' Brightness row shows what the knob is at. |
 | **The button** | Sleep and wake; held, off. | [Power](#power), below. |
 
 - **The list** is all there is to the desktop. Games, Apps and System are folders, and the other words start at
@@ -78,8 +78,8 @@ The same words are on the device, under **Help** on the first list and in
 
 The knob sets the panel's brightness, and it's an unusual kind of potentiometer that you push in and push out.
 Push it and it pops out of the top edge of the case so you can turn it, then push it again and it goes back in
-and hides. It covers the whole range of the Brightness setting (4 % to 800 %), and whichever of the knob and the
-setting was moved last has the say.
+and hides. It covers the whole range, 4 % to 800 %, and it's the only thing that sets the brightness. Settings'
+Brightness row shows what the knob is at, and a tap on that row does nothing.
 
 ![Filmed: a finger pushes at the top edge and a small metal knob pops up out of it; turned, the list on the panel dims and brightens again; pushed once more, the knob sits flush with the edge](../media/filmed/knob-close.gif)
 

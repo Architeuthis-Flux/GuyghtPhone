@@ -52,8 +52,8 @@ Two things about this panel are worth knowing before you copy anything:
 
 Brightness has its own knob on the top edge, and it's an unusual one, a potentiometer that you push in and push
 out. Push it and it pops out of the case so you can turn it, then push it again and it goes back in and hides.
-It covers the whole range of the Brightness setting (4 % to 800 %), and whichever of the knob and the setting
-was moved last has the say.
+It covers the whole range, 4 % to 800 %, and it's the only thing that sets the brightness. The Brightness row in
+Settings shows what the knob is at.
 
 For more than you want to know there's [the microcontroller build](rp2350-build.md), which is where I worked
 out the panel's own behaviour.

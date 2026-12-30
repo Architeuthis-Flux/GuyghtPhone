@@ -172,33 +172,40 @@ int main() {
   const bool most_taken = until([] { return desk::budget == 196608; });
   if (FILE *f = fopen((run + "/desk").c_str(), "w")) fprintf(f, "%d right\n", level_was / 2), fclose(f);
   check(most_taken && until([&] { return desk::budget == level_was / 2 && desk::white == level_was / 2; }), "the `desk` file's level is taken up to Settings' last step, 196608 (800 %)");
-  // The knob is the desktop's Brightness itself (desk.h: knob_room), over all of Settings' list, and of the knob and
-  // the setting the one moved last has the say. (The menu's "pot override" stands in for the pot: there is none in
-  // this check. The model's gain is what the menu's own is: `most` is all the chips can do at it.)
+  // The knob is the desktop's Brightness itself (desk.h: knob_room), over all of Settings' list, and where one is found
+  // it alone is (Kevin, 2026-12-30: "make the knob the one source of truth"): nothing the setting does takes it, but
+  // the dark a desktop asks for while it begins again. (The menu's "pot override" stands in for the pot: there is none
+  // in this check. The model's gain is what the menu's own is: `most` is all the chips can do at it.)
   {
     const auto run_for = [&](int ms) { const uint64_t end = hw::now_us() + ms * 1000ull; until([&] { return hw::now_us() > end; }); };
     const auto knob_at = [](int percent) { return (int)(1024 * pow(192.0, (percent * 4095 / 100) / 4095.0) + 0.5); }; // what desk.h makes of the stand-in's reading
+    const auto desk_file = [&](int lvl) { if (FILE *f = fopen((run + "/desk").c_str(), "w")) fprintf(f, "%d right\n", lvl), fclose(f); };
     const int most = (int)std::min(196608.0, 65535.0 * desk::gain_now()), half = knob_at(50), setting = level_was / 2;
-    potk.stand_in = 100; // a knob found at its top, in the first seconds of a start: the setting still
-    run_for(400);
-    const bool early = millis() + 700 < desk::KNOB_SETTLES_MS; // (this check comes to here some three seconds into the run)
-    potk.stand_in = 60; // ...and while Hubba's run is young, whatever its reading does is no turn (it is still coming to rest)
-    run_for(400);
-    const bool young_rests = early && desk::room_is == setting && !desk::knob_says;
-    while (millis() <= desk::KNOB_SETTLES_MS + 300) until([] { return millis() > desk::KNOB_SETTLES_MS + 300; }); // (until() gives up after two seconds)
-    const bool start_knob = young_rests && millis() > desk::KNOB_SETTLES_MS + 300 && until([&] { return desk::knob_says && abs(desk::room_is - knob_at(60)) <= 1; }); // its reading at rest: at a start the knob has the say (Kevin, 2026-12-30)
-    potk.stand_in = 50; // turned: the knob's
+    potk.stand_in = 60; // a knob found, some three seconds into the run: the brightness is where it stands, at once
+    const bool found = until([&] { return desk::knob_says && abs(desk::room_is - knob_at(60)) <= 1; });
+    potk.stand_in = 50; // turned
     const bool knob_half = until([&] { return abs(desk::room_is - half) <= 1 && desk::knob_says; });
     potk.stand_in = 100;
     const bool knob_top = until([&] { return desk::room_is == most; });
     potk.stand_in = 0;
     const bool knob_bottom = until([&] { return desk::room_is == 1024; });
-    if (FILE *f = fopen((run + "/desk").c_str(), "w")) fprintf(f, "%d right\n", level_was), fclose(f); // the setting changed: the setting's
-    const bool setting_takes = until([&] { return desk::room_is == std::min(level_was, most) && !desk::knob_says; });
-    potk.stand_in = 50; // and the knob's again when it is next turned
+    desk_file(level_was); // the setting changed: read, and the knob's still
+    const bool file_read = until([&] { return desk::budget == level_was; });
+    run_for(200);
+    const bool file_left = file_read && desk::room_is == 1024 && desk::knob_says;
+    potk.stand_in = 50;
     const bool knob_again = until([&] { return abs(desk::room_is - half) <= 1; });
-    if (FILE *f = fopen((run + "/say").c_str(), "w")) fprintf(f, "level %d\n", level_was), fclose(f); // Settings' own word, though it is the level the file has
-    const bool said_takes = until([&] { return desk::room_is == std::min(level_was, most) && !desk::knob_says; });
+    // A desktop that begins again with the panel kept (a change of skin: desk/session) writes 16, the dark, and then
+    // its level. Dark meanwhile, whatever the knob; and the knob's after (until 2026-12-30 each of the two was "the
+    // setting changed" and took the say: Kevin, "when I switch to the mac desktop the brightness goes to a setting value")
+    desk_file(16);
+    const bool dark = until([&] { return desk::room_is == 16 && !desk::knob_says; });
+    desk_file(level_was);
+    const bool after_dark = dark && until([&] { return abs(desk::room_is - half) <= 1 && desk::knob_says; });
+    if (FILE *f = fopen((run + "/say").c_str(), "w")) fprintf(f, "level %d\n", setting), fclose(f); // Settings' own word: likewise read, and the knob's still
+    const bool said_read = until([&] { return desk::budget == setting; });
+    run_for(200);
+    const bool said_left = said_read && abs(desk::room_is - half) <= 1 && desk::knob_says;
     potk.stand_in = 25;
     const int quarter = knob_at(25);
     const bool knob_third = until([&] { return desk::knob_says && desk::room_is == quarter; });
@@ -206,19 +213,20 @@ int main() {
     run_for(600);
     const bool blip_held = desk::room_is == quarter && desk::knob_says;
     run_for(3000); // gone for good: the setting
-    if (FILE *f = fopen((run + "/desk").c_str(), "w")) fprintf(f, "%d right\n", setting), fclose(f);
+    desk_file(setting);
     const bool knob_gone = until([&] { return desk::room_is == setting && !desk::knob_says && desk::white == setting; });
     std::string level_file;
     until([&] { // (the file is written at the next look after the level changes)
       if (FILE *f = fopen((run + "/level").c_str(), "r")) { char text[40] = ""; level_file = fgets(text, sizeof text, f) ? text : ""; fclose(f); }
       return level_file == std::to_string(setting) + " setting\n";
     });
-    char knob_line[480];
-    snprintf(knob_line, sizeof knob_line, "the knob is the desktop's Brightness: in the first eight seconds of the run its reading changes nothing, and from then, at a start, it has the say where it stands; turned, it has the say from 1024 at its bottom to %d at its top (%d half way); the setting changed, in the `desk` file or by \"level N\", has it until the knob is next turned; \"no pot\" for a moment is the knob still, for good the setting; the file `level` says \"%s\"",
-             most, half, level_file.substr(0, level_file.find('\n')).c_str());
-    check(start_knob && knob_half && knob_top && knob_bottom && setting_takes && knob_again && said_takes && knob_third && blip_held && knob_gone && level == level_was &&
-              level_file == std::to_string(setting) + " setting\n",
-          knob_line);
+    std::string not_so; // (which of them, when the line fails)
+    for (const auto &[name, so] : std::initializer_list<std::pair<const char *, bool>>{{"found", found}, {"half", knob_half}, {"top", knob_top}, {"bottom", knob_bottom}, {"the file changed", file_left}, {"turned again", knob_again}, {"dark", dark}, {"after the dark", after_dark}, {"level N said", said_left}, {"a quarter", knob_third}, {"a blip", blip_held}, {"gone", knob_gone}, {"the menu's level", level == level_was}, {"the level file", level_file == std::to_string(setting) + " setting\n"}})
+      if (!so) not_so += std::string(not_so.empty() ? " NOT SO: " : ", ") + name;
+    char knob_line[560];
+    snprintf(knob_line, sizeof knob_line, "the knob is the desktop's Brightness, and it alone where one is found: from 1024 at its bottom to %d at its top (%d half way), from its first reading; the setting changed, in the `desk` file or by \"level N\", is read and changes nothing; the `desk` file's 16 is dark whatever the knob (a desktop beginning again), and the knob's again after; \"no pot\" for a moment is the knob still, for good the setting; the file `level` says \"%s\"%s",
+             most, half, level_file.substr(0, level_file.find('\n')).c_str(), not_so.c_str());
+    check(not_so.empty(), knob_line);
   }
   // The probe's light may be so many times the screen's white: the frames' level goes up by that and the picture down by it,
   // so the screen's white stays what the budget says; and a budget over what the menu's settings make is held to that

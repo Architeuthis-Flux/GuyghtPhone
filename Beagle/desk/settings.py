@@ -514,12 +514,17 @@ def put(name, value):
     whole([line for line in text_of(FILE).splitlines(True) if not line.startswith(name + "=")] + [f"{name}={value}\n"])
 
 
-def level_shown(saved, said):
-    """Brightness as the panel has it: the knob's, where Hubba's file `level` says "<level> knob" (../desk.h: the
-    knob is the Brightness itself, and of the knob and this setting the one moved last has the say), else the saved
-    one. Kevin, 2026-12-26: "the setting should follow the knob unless I override it in the menu"."""
+def knob_has(said):
+    """Whether the brightness is the knob's: Hubba's file `level` says "<level> knob" (../desk.h: where a knob is
+    found it alone is the Brightness. Kevin, 2026-12-30: "make the knob the one source of truth". On a PC, or with
+    no knob wired, the file says "<level> setting" and the row sets it as any other)."""
     words = said.split()
-    return words[0] if len(words) == 2 and words[1] == "knob" and words[0].isdigit() else saved
+    return len(words) == 2 and words[1] == "knob" and words[0].isdigit()
+
+
+def level_shown(saved, said):
+    """Brightness as the panel has it: the knob's where it is the knob's (knob_has), else the saved one."""
+    return said.split()[0] if knob_has(said) else saved
 
 
 def word_of(name, fresh_s=120.0):
@@ -591,7 +596,10 @@ def main():
         now = read().get(name, default)
         by_knob = name == "level"  # the one setting a knob on the case also sets: shown as the panel has it, stepped from the place nearest that
         if by_knob:
-            now = level_shown(now, text_of(RUN + "/level"))
+            said = text_of(RUN + "/level")
+            now = level_shown(now, said)
+            if knob_has(said):  # the knob's, and a row cannot turn a knob: it shows what the knob makes, says whose it is, and a tap does nothing
+                return word, f"knob {round(100 * int(now) / OWN)} %", lambda _steps: None, None
         # ponytail: a value set by hand to one the list has not stands at the default's place in its editor, and the first change (or Cancel
         # after one) makes the default of it, as a tap always did. The nearest place, if someone keeps such values
         editor = editor_of(nearest(values, now) if by_knob and now not in values else values.index(now if now in values else default), [names.get(v, v) for v in values], name not in STOPS)
@@ -974,6 +982,7 @@ def check():
     listed = knobs("GCLK=25000                        # 50 to 25000, default 25000 kHz. the grey-scale clock\nDCLK edges=both   # rising only to both\nno such line\n")
     assert listed == {"GCLK": "25000", "DCLK edges": "both"} and all(name == name.strip() for name, _ in PANEL)  # Hubba's list, as ../../src/menu.h writes it
     assert level_shown("24576", "196608 knob\n") == "196608" and level_shown("24576", "24576 setting\n") == "24576" and level_shown("24576", "") == "24576" and level_shown("24576", "x knob") == "24576"
+    assert knob_has("196608 knob\n") and not knob_has("24576 setting\n") and not knob_has("") and not knob_has("x knob")
     assert LEVELS[nearest(LEVELS, "30000")] == "32768" and (int(LEVELS[0]), int(LEVELS[-1])) == (1024, 196608)  # (../desk.h: KNOB_LEAST, KNOB_MOST are these two)
     assert int(LEVELS[-1]) <= 196608 and str(OWN) in LEVELS  # (the note above. Raised from 8192 to 24576, knowingly, on 2026-12-13: Kevin, "brightness should actually control the panel brightness"; and to the chips' top the same evening: "it should go higher than that")
     # Testolomew's menu: every line is nine things; the name Hubba knows an item by; and each item of the four pages is one thing only

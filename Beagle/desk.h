@@ -114,35 +114,28 @@ constexpr int BOOT_ROOM = 4096; // (BOOT_LEVEL, further down, is the same figure
 static bool booting_now();
 static double dimmed = -1, curved = 1; // the scale and the curve dim[] was made for (-1: the next look draws whatever it finds)
 // The knob (the slide pot on P1.19, analog input 0; Kevin, 2026-12-20: "let's get the brightness knob working"). With
-// the desktop showing it is the brightness. Until 2026-12-26 it only came DOWN from the budget (Settings' level), to
-// a thirtieth of it. Kevin that night: "I can turn the brightness up to 800%, why can't the knob set it that bright.
-// the setting should follow the knob unless I override it in the menu". So the knob is the Brightness itself, over
-// all of Settings' list (KNOB_LEAST to KNOB_MOST, even to the eye along its travel), and of the two the one moved
-// last has the say: the knob once it is turned; the setting (the `desk` file's level when that changes, or "level N"
-// in the `say` file) from then until the knob is next turned. AT A START THE KNOB HAS IT (Kevin, 2026-12-30: "on
-// boot we should always take the brightness from the knob"), from the moment its reading has come to rest
-// (KNOB_SETTLES_MS); what the desktop's `desk` file says when Hubba first reads it is the desktop starting, not a
-// setting changed, and does not take the say back. (Until then the setting had it at a start, so that Hubba starting
-// with the knob at its top did not go to 800 % by itself: his supply sags, and a whole white screen draws eight
-// times what 100 % does. The desktop keeps most of the screen dark; a knob left at its top is now 800 % from the start.)
-// With no pot found (main.cpp's test of the pin), or the menu's "pot sets" given to something other
-// than the pattern's own knob, the setting.
-// That test is one noisy reading against another (board/Arduino.h), and says "no pot" now and then with one there:
-// a pot is gone only when none has been found for KNOB_GONE_MS; until then it is where it last was.
-// ponytail: "moved" is main.cpp's (a reading more than its slack, 40 of 4095, from the one it holds). The steadied
-// reading's scatter is a fifth of that; if it ever takes the say with nobody at the knob, widen it here.
+// the desktop showing it is the Brightness itself, over all of Settings' list (KNOB_LEAST to KNOB_MOST, even to the
+// eye along its travel), AND WHERE ONE IS FOUND IT ALONE IS (Kevin, 2026-12-30: "make the led brightness knob always
+// control the brightness ... just make the knob the one source of truth"). From 2026-12-26 until then the one moved
+// last of the knob and the setting had the say, and the setting was "moved" whenever the `desk` file's level changed:
+// a desktop that begins again with the panel kept (a change of skin, or of the picture's top: desk/session) writes
+// its dark there and then its level, two changes, and the brightness went to the setting with the knob where it
+// stood. Now the setting (the `desk` file's level, or "level N" in the `say` file) is the brightness only with no pot
+// found (main.cpp's test of the pin: a PC, the tablet), or with the menu's "pot sets" given to something other than
+// the pattern's own knob. A knob left at its top is 800 % from its first reading: his supply sags, and a whole white
+// screen draws eight times what 100 % does; the desktop keeps most of the screen dark.
+// ONE THING OF THE SETTING'S STANDS OVER THE KNOB: DESK_DARK, the least level there is. desk/session writes it while a
+// desktop begins again (the window manager paints the whole screen in a black and white weave first), and that is
+// dark whatever the knob says.
+// The pin's test is one noisy reading against another (board/Arduino.h), and says "no pot" now and then with one
+// there: a pot is gone only when none has been found for KNOB_GONE_MS; until then it is where it last was.
 constexpr int KNOB_LEAST = 1024, KNOB_MOST = 196608; // desk/settings.py: LEVELS' first and last (4 % and 800 %)
+constexpr int DESK_DARK = 16;                        // the least level taken, and desk/session's dark
 constexpr uint32_t KNOB_GONE_MS = 3000;
-// For the first KNOB_SETTLES_MS of Hubba's run nothing the knob's reading does is a turn: its steadied reading begins
-// as the mean of a quarter of a second (41 of 4095 of scatter, main.cpp's slack) and comes to rest over twice its
-// four seconds, and that drift would be "moved": Hubba started under a running desktop (no start-up pictures in
-// between) would hand the knob the say with nobody at it.
-constexpr uint32_t KNOB_SETTLES_MS = 8000;
-static std::atomic<int> setting_given{0}; // counts the times the setting was given anew: each takes the say from the knob
-static std::atomic<int> room_is{0};       // the screen's white now, as the menu's level with the gain low (for the `level` file)
-static std::atomic<bool> knob_says{false};
-static double knob_room() { // what the screen's white is to be: the knob's, if it has the say, else the budget
-  static int given_seen = -1, rest = -1, last = -1;
+static std::atomic<int> room_is{0}; // the screen's white now, as the menu's level with the gain low (for the `level` file)
+static std::atomic<bool> knob_says{false}; // the brightness is the knob's (the `level` file's second word, the status line)
+static double knob_room() { // what the screen's white is to be: the knob's where one is found, else the setting
+  static int last = -1;
   static uint32_t last_ms;
   const menu::Pot &p = menu::pots[0];
   const uint32_t ms = millis();
@@ -150,13 +143,8 @@ static double knob_room() { // what the screen's white is to be: the knob's, if 
   if (reading >= 0) last = reading, last_ms = ms;
   else if (p.job == menu::JOB_OWN && last >= 0 && ms - last_ms < KNOB_GONE_MS) reading = last;
   else last = -1;
-  if (const int given = setting_given; given != given_seen) given_seen = given, knob_says = false, rest = reading;
-  if (reading < 0) return knob_says = false, rest = -1, budget.load(); // no pot: the setting. One found later rests where it is found
-  if (ms < KNOB_SETTLES_MS) return knob_says = false, rest = reading, budget.load(); // (the start: above)
-  if (static bool begun; !begun) begun = true, knob_says = true; // (at a start the knob has it, whatever was given until now)
-  if (!knob_says && rest < 0) rest = reading;
-  if (!knob_says && reading != rest) knob_says = true;
-  if (!knob_says) return budget.load();
+  const int setting = budget;
+  if (!(knob_says = reading >= 0 && setting > DESK_DARK)) return setting;
   const int slack = menu::potk.slack, at = reading >= menu::POT_TOP - slack ? menu::POT_TOP : reading <= slack ? 0 : reading; // (a stop is the end itself: the held reading may stand a slack short of it)
   return KNOB_LEAST * pow((double)KNOB_MOST / KNOB_LEAST, at / (double)menu::POT_TOP);
 }
@@ -534,8 +522,8 @@ static void said(char *line) {
     if (!on) apply(menu::set(menu::item("pattern"), px::next_show(pattern, LittleFS.exists(IMAGE_FILE))));
   } else if (!strncmp(line, "osd ", 4) && line[4] && !line[5]) {
     control_key(line[4]); // (main.cpp's loop does the rest, as for the same key from the terminal)
-  } else if (!strncmp(line, "level ", 6)) { // Settings' Brightness, changed there: the setting has the say until the knob is next turned (even if it is the level the file already has)
-    if (const int lvl = atoi(line + 6); lvl >= 16 && lvl <= KNOB_MOST) budget = lvl, setting_given++;
+  } else if (!strncmp(line, "level ", 6)) { // Settings' Brightness, changed there: at once, before the `desk` file has it (the brightness only where no knob is found: knob_room)
+    if (const int lvl = atoi(line + 6); lvl >= DESK_DARK && lvl <= KNOB_MOST) budget = lvl;
   } else if (!strcmp(line, "click list")) { // the clicker's patterns, into the file `click`
     const std::string to = run() + "/click";
     if (FILE *f = fopen((to + ".new").c_str(), "w")) click::list(f), fclose(f), rename((to + ".new").c_str(), to.c_str());
@@ -642,7 +630,7 @@ static void poll(uint64_t now) {
       // not taken at all. The FILE's level is what is watched for a change, not the budget: "level N" in `say` sets the
       // budget before the desktop has written the file, which still has the level of before.)
       static int file_level = -1;
-      if (lvl >= 16 && lvl <= KNOB_MOST && lvl != file_level) setting_given += file_level >= 0, file_level = lvl, budget = lvl; // (the first look at the file in this run is the desktop as it starts, or as it stood: the level without the knob, but no say taken from the knob)
+      if (lvl >= DESK_DARK && lvl <= KNOB_MOST && lvl != file_level) file_level = lvl, budget = lvl;
       contrast = con >= 25 && con <= 400 ? con : 100; // (a file without one: as the picture is)
       fps = rate >= 5 && rate <= 120 ? rate : 60;
 #ifdef HUBBA_UPRIGHT
@@ -684,7 +672,7 @@ static void status(FILE *f) {
   else if (on) {
     const double room = room_is.load() ? (double)room_is.load() : std::min((double)budget.load(), 65535.0 * gain_now()); // (as it IS: until 2026-12-26 this said the budget, whatever the knob made of it)
     fprintf(f, "desk   the X screen, its white as bright as level %.0f at low gain (%.0f %% of what the menu's own level and gain make; %s, the setting is %d), the frames at level %d: the probe's light up to %.1f times the screen's white; %d pictures in the last second, %d a second at the most\n",
-            room, 100 * room / brightness_now(), knob_says ? "the knob has the say" : "the setting has the say", budget.load(), white.load(), white.load() * gain_now() / room, pictures.exchange(0), fps.load());
+            room, 100 * room / brightness_now(), knob_says ? "the knob's" : budget.load() <= DESK_DARK ? "dark: a desktop is beginning again" : "no knob found: the setting's", budget.load(), white.load(), white.load() * gain_now() / room, pictures.exchange(0), fps.load());
   }
   else if (*trouble) fprintf(f, "desk   %s\n", trouble);
 }

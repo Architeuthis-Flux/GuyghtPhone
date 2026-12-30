@@ -125,7 +125,7 @@ half a minute.
 - Start it with the wand away from the panel or in its holder, because every start measures the sensors' zero.
 - The picture appears about six seconds after the button, and the list of apps after about half a minute.
 - Then, on the device: Settings, Magnets, Calibrate (three strength taps and nine crosses), then Trace glass;
-  Settings, Controls, Ball set-up; Settings, Panel for brightness and which way up.
+  Settings, Controls, Ball set-up; Settings, Panel for which way up. Brightness is the knob.
 - The scale of the battery reading is `battery_times` in `~/.guyghtos`. Measure the cell with a meter and
   adjust it until Diagnostics agrees.
 

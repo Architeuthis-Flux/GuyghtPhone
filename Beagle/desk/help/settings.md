@@ -25,7 +25,7 @@ Everything there is to set, as a list of pages.
 - Ball's press: a tap.
 - A: taps the marked row. Held: a favorite, or one no more.
 - B: out of an editor, back a page, then out.
-- Knob: the brightness. It or the Brightness row, whichever moved last, has the say.
+- Knob: the brightness, and it alone. The Brightness row shows it, and sets it only where there is no knob.
 
 ## Leaving
 Tap Back on the first page, tap the top line, or press B until you are out.

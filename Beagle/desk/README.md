@@ -529,25 +529,24 @@ at three times the default brightness (HANDOFF.md): **a mostly white screen draw
 more as the figure says, and nothing over 67 % has been seen.** The start-up picture is
 held to 4096 whatever the setting.
 
-**The knob is the Brightness too** (2026-12-26; Kevin: "the setting should follow the knob
-unless I override it in the menu"; `../desk.h`: `knob_room()`). The brightness knob's whole
-turn is the setting's whole range, 1024 to 196608, and **whichever of the two was moved last
-has the say**: a turn of the knob takes it, a change of Brightness in Settings takes it back.
-**At a start the knob has it** (2026-12-30; Kevin: "on boot we should always take the
-brightness from the knob"): for eight seconds the knob is not listened to (its reading
-settles), and from then the brightness is where the knob stands, so a knob left at its top
-is 800 % from the start. The level the desktop hands over as it starts is not a change of
-the setting and does not take the say back. (Until that day the setting had it at a start.) With no knob wired
-(the reading is believed gone only after three seconds of it) the setting stands. Hubba
-writes what it shows and who has the say to `/run/hubba/level` ("LEVEL knob" or "LEVEL
-setting"), and Settings' Brightness row shows that, to the nearest step; Settings tells
-Hubba a change at once with `level N` in the `say` file. The knob's two ends are dead
+**The knob is the Brightness, and where there is one it alone is** (2026-12-30; Kevin: "make
+the led brightness knob always control the brightness ... just make the knob the one source
+of truth"; `../desk.h`: `knob_room()`). The brightness knob's whole turn is the setting's
+whole range, 1024 to 196608, from its first reading, so a knob left at its top is 800 % from
+the start. Nothing the setting does takes it: the `desk` file's level and `level N` in the
+`say` file are read and kept, and are the brightness only with no knob found (a PC, the
+tablet; a reading is believed gone only after three seconds of it). Settings' Brightness row
+then shows "knob" and the knob's figure, and a tap on it does nothing. **One thing stands
+over the knob: the `desk` file's 16, the dark** that `session` writes while a desktop begins
+again with the panel kept (the window manager's weave over the whole screen), whatever the
+knob says. (From 2026-12-26 to 12-30 the one moved last of the two had the say, and every
+change of the `desk` file's level was "the setting moved": a change of skin writes the dark
+and then the level, and the brightness went to the setting with the knob where it stood.)
+Hubba writes what it shows and whose it is to `/run/hubba/level` ("LEVEL knob" or "LEVEL
+setting"). The knob's two ends are dead
 zones (`../board/Arduino.h`: `knob_low`, `knob_high`, or `HUBBA_KNOB_ENDS="LOW HIGH"`), so
 both ends are reached; the top was read at the knob (about 4000 of 4095), **the bottom is a
-guess**: Hubba's status line "knob" says what it reads there. **Checked by `../check_desk`,
-and seen in the status file with the knob at rest (two starts, the knob at 3989 and at 2510
-of 4095: the setting's 49152 stood both times). A turn by hand while it runs has not been
-watched.**
+guess**: Hubba's status line "knob" says what it reads there. **Checked by `../check_desk`.**
 
 **Dim colours.** Under the budget the picture's darker colours come out weaker on the LEDs
 than on a screen: seen through the desk camera at 4096, the mark's purple and blue stripes
