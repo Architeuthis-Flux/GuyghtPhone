@@ -28,8 +28,8 @@ GITHUB = "https://github.com/Architeuthis-Flux/GuyghtPhone"
 WIRING = ["wiring-guide.html", "wiring.html", "tmag-wiring.html", "controls-wiring.html", "usb-guide.html", "mosfet-switch.html", "power-guide.html"]
 NAV = [("index.html", "Guyght Phone"), ("tour.html", "Tour"), ("user-guide.html", "Use"), ("apps.html", "Apps"), ("build-hardware.html", "Build"), ("how-it-works.html", "How it works"), ("developing.html", "Add to it"), ("docs.html", "All pages")]  # one row: short. The rest (the case, the roadmap, what is not known, the film of the build) are on "All pages"
 FILM = {"desktop": "home", "glow": "light"}  # an app whose film goes by another name: the first list's, and the light alone (which is all Glow shows)
-SIMULATED = ("A simulation, not footage: the device's own tracking and light code fed a made-up magnet, its own desktop filmed off-screen, "
-             "shown as LEDs with the wand drawn in. The gap between the stick's tip and its light is how high it is held. "
+SIMULATED = ("This is a simulation. The device's own tracking and light code ran on a made-up magnet, its desktop was captured off-screen, "
+             "and the result is drawn as LEDs with the wand added. The gap between the stick's tip and its light is how high it's held. "
              '<a href="how-it-works.html#how-the-films-on-these-pages-are-made">How the films are made.</a>')
 FIRST = ["desktop", "help", "settings"]  # the app pages' order: these, then by name
 
