@@ -30,9 +30,8 @@ tried with them yet.
 
 **There's a build for the PocketBeagle 2 in [Beagle/](../Beagle/README.md).** It's this same `src/`,
 unchanged, on that board's two PRUs, for higher frame rates and with a magnet fit beside it.
-That build is the one that became the Guyght Phone (when I wrote this page it ran on the board and
-hadn't driven a panel yet). Its wiring, build and status are in that folder's README, and everything
-below is the RP2350 build.
+That build is the one that became the Guyght Phone. Its wiring, build and status are in that folder's
+README, and everything below is the RP2350 build.
 
 ## The panel
 
@@ -83,6 +82,8 @@ Before anything is powered:
 
 ## Build and run
 
+From the repo's top folder, where `platformio.ini` is:
+
 ```bash
 pio run -t upload
 ```
@@ -115,6 +116,9 @@ Press `r` if the page doesn't appear.
 
 On boot the firmware writes the config, loads a uniform dim white frame and starts
 scanning. If the panel was powered after the RP2350, run **re-init panel**.
+
+(The `known-good/` folder that the next three paragraphs talk about is in my working copy, and I haven't put it
+in this repo yet.)
 
 To roll back, `known-good/` holds the last line-console build, saved just before the menu
 replaced it. Drag its
@@ -910,7 +914,8 @@ each time and drops the rest. When it stops it prints where the last frame's tim
 checks, by checksum, that the panel holds exactly what was sent.
 
 `known-good/firmware-video.uf2` is the build these figures were measured on, and
-`known-good/firmware-menu.uf2` is the menu build from before pixel patterns and video.
+`known-good/firmware-menu.uf2` is the menu build from before pixel patterns and video (neither is in this repo
+yet).
 
 ## Start-up picture
 
@@ -1202,11 +1207,11 @@ drives the panel. **Never put more than 3.3 V on an ADC pin.** For the panel's s
 two equal resistors in series from its plus to ground, the pin on their join, and double
 the reading.
 
-- **The voltmeter firmware,** in `voltmeter/`. It prints GP26, GP27 and GP28 four times a
+- **The voltmeter firmware,** in `voltmeter/` (also not in this repo yet). It prints GP26, GP27 and GP28 four times a
   second, in millivolts and doubled, and prints `open` for a pin with nothing on it (a
   floating pin otherwise shows about 750 mV, which looks like a reading). Load it with
   `pio run -t upload` in that folder, or drag `voltmeter/voltmeter.uf2` onto the board in
-  BOOT mode, and watch it in any serial terminal. `pio run -t upload` in this folder puts
+  BOOT mode, and watch it in any serial terminal. `pio run -t upload` in the repo's top folder puts
   the panel firmware back.
 - **Parked mode** of the panel firmware: send `park` from the computer (byte 0x03, `park`,
   newline). The signals stop and the fourteen panel pins become inputs until the board is

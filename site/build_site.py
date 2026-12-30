@@ -54,9 +54,29 @@ PAGE = """<!doctype html>
 .gp-apps a{{display:flex;gap:.8rem;align-items:center;padding:.7rem .9rem;background:var(--surface);border-left:4px solid var(--c,var(--accent));border-radius:4px;text-decoration:none;color:var(--fg)}}
 .gp-apps a:hover{{background:var(--surface-2)}}
 .gp-apps small{{display:block;color:var(--muted);margin-top:.2rem}}
+.gp-apps li{{display:flex}}
+.gp-apps a{{flex:1}}
 main img{{max-width:100%;height:auto}}
-.gp-film{{max-width:min(100%,24rem);height:auto;border-radius:6px;display:block;background:#0e0e10}}
+main.wide img{{max-width:min(100%,46rem)}}
+main.wide p,main.wide li{{max-width:52rem}}
+main td img[width]{{max-width:none}}
+main td img:not([width]){{min-width:min(13rem,42vw)}}
+.gp-film{{max-width:min(100%,372px);height:auto;border-radius:6px;display:block;background:#0e0e10}}
 pre{{overflow-x:auto}}
+main :not(pre)>code{{overflow-wrap:break-word}}
+.gp-nav a[aria-current="true"]{{text-decoration:underline;text-decoration-style:dotted;text-underline-offset:.3em}}
+.gp-grid{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1rem;margin:1rem 0 1.6rem;align-items:start}}
+.gp-grid.cols-3{{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.gp-grid.cols-4{{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gp-grid figure{{margin:0}}
+.gp-grid img,.gp-grid video,.gp-grid .gp-film{{width:100%;max-width:none;height:auto;display:block;border-radius:4px}}
+.gp-grid figcaption{{margin-top:.45rem;color:var(--muted);font-size:.9rem}}
+.table-wrap{{overflow-x:auto}}
+@media (max-width:700px){{
+.gp-grid.cols-3,.gp-grid.cols-4{{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.table-wrap th,.table-wrap td{{min-width:6.5rem}}
+.table-wrap{{background:linear-gradient(to right,var(--bg,#1b1b1f) 30%,rgba(27,27,31,0)),linear-gradient(to left,var(--bg,#1b1b1f) 30%,rgba(27,27,31,0)) 100% 0,linear-gradient(to right,rgba(255,255,255,.22),rgba(255,255,255,0)),linear-gradient(to left,rgba(255,255,255,.22),rgba(255,255,255,0)) 100% 0;background-repeat:no-repeat;background-size:2.2rem 100%,2.2rem 100%,.7rem 100%,.7rem 100%;background-attachment:local,local,scroll,scroll}}
+}}
 </style>
 </head>
 <body>
@@ -155,17 +175,56 @@ def pandoc(path):
     return re.sub(r"(<table>.*?</table>)", r'<div class="table-wrap">\1</div>', out, flags=re.S)
 
 
+def grids(body):
+    """A table with an empty heading is how a doc lays pictures side by side (GitHub shows it so). On the web such
+    a table squeezed its pictures by the captions' length, to nothing on a phone, and drew rules between a picture
+    and its caption. Here it is a grid of figures: a row of pictures and the row of words under it are paired, a
+    cell that has both is a figure by itself. A headless table that is not pictures (a picture beside words, or
+    words alone) stays a table, without its empty heading."""
+    def one(m):
+        table = m.group(1)
+        head = re.search(r"<thead>(.*?)</thead>", table, re.S)  # (pandoc leaves an empty heading out altogether)
+        if head and re.sub(r"<[^>]+>|\s", "", head.group(1)):
+            return m.group(0)
+        rows = [[re.sub(r"^<td[^>]*>|</td>$", "", c.strip(), flags=re.S).strip() for c in re.findall(r"<td[^>]*>.*?</td>", r, re.S)] for r in re.findall(r"<tr[^>]*>(.*?)</tr>", table.split("</thead>", 1)[-1], re.S)]
+        media = lambda c: bool(re.search(r"<(img|video)\b", c))
+        bare = lambda c: not re.sub(r"<video\b.*?</video>|<img\b[^>]*>|\s", "", c, flags=re.S)  # a picture and nothing else (or nothing at all)
+        if not rows or not all(all(bare(c) for c in r) and any(media(c) for c in r) or not any(media(c) for c in r) for r in rows) or not any(media(c) for r in rows for c in r):
+            return m.group(0).replace(head.group(0), "") if head else m.group(0)
+        figures, n = [], 0
+        while n < len(rows):
+            pictures, under = rows[n], rows[n + 1] if n + 1 < len(rows) and not any(media(c) for c in rows[n + 1]) else None
+            if not any(media(c) for c in pictures):  # (words with no pictures over them: a line across the grid)
+                figures.append('<p style="grid-column:1/-1;margin:0">%s</p>' % " ".join(c for c in pictures if c))
+                n += 1
+                continue
+            for k, picture in enumerate(pictures):
+                if picture:
+                    figures.append("<figure>%s%s</figure>" % (picture, "<figcaption>%s</figcaption>" % under[k] if under and k < len(under) and under[k] else ""))
+            n += 2 if under else 1
+        return '<div class="gp-grid cols-%d">%s</div>' % (min(max(len(r) for r in rows), 4), "".join(figures))
+    return re.sub(r'<div class="table-wrap">(<table>.*?</table>)</div>', one, body, flags=re.S)
+
+
+SECTION = {"build-software.html": "build-hardware.html", "case.html": "build-hardware.html", "rp2350-build.html": "build-hardware.html", "open-questions.html": "build-hardware.html", "roadmap.html": "build-hardware.html",
+           "photos.html": "tour.html", "timelapse.html": "tour.html"}  # a page that is not in the row of links: the link whose part of the site it belongs to (an app's page: Apps)
+
+
 def words(body, most=150):  # a page's first paragraph that has words (not one that is only a picture) as its description
     text = ""
     for m in re.finditer(r"<p[^>]*>(.*?)</p>", body, re.S):
         text = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))).strip()
         if text:
             break
-    return text if len(text) <= most else text[:most].rsplit(" ", 1)[0] + "..."
+    if len(text) <= most:
+        return text
+    whole = [m.end() for m in re.finditer(r"[.!?](?=\s)", text) if m.end() <= most]  # the sentences that fit, whole: a card that ended "with the wand as..." read as cut off
+    return text[:whole[-1]] if whole else text[:most].rsplit(" ", 1)[0] + "..."
 
 
 def page(out, name, title, body, description, wide=False):
-    nav = "".join('<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if href == name else "", html.escape(label)) for href, label in NAV)
+    part = SECTION.get(name, "apps.html" if name.startswith("app-") else None)
+    nav = "".join('<a href="%s"%s>%s</a>' % (href, ' aria-current="page"' if href == name else ' aria-current="true"' if href == part else "", html.escape(label)) for href, label in NAV)
     short = title if len(title) <= 24 else title[:24]
     with open(os.path.join(out, name), "w") as f:
         f.write(PAGE.format(title=html.escape(title), short=html.escape(short), description=html.escape(description, quote=True), wide=" wide" if wide else "", nav=nav, body=body, github=GITHUB))
@@ -178,6 +237,35 @@ def title_of(body, otherwise):
 
 def app_order(stems):
     return sorted(stems, key=lambda s: (FIRST.index(s) if s in FIRST else len(FIRST), s))
+
+
+WEB_HEAD = """<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+/* added by site/build_site.py: on a phone a table scrolls in its own place, and the way back to the guides */
+.gp-back{font:14px/1.4 system-ui,sans-serif;margin:0 0 1rem}
+@media (max-width:700px){table{display:block;max-width:100%;overflow-x:auto}}
+</style>"""
+
+
+def on_the_web(text):
+    """A wiring page as the web has it. The pages are made for a desk's screen by the scripts beside them and carry
+    their own look; here each gets what a phone needs to lay it out at its own width (two of them said nothing of
+    it), its tables scrolling where they stand, a line that leads back to the guides (they had no way back), and
+    the link two of them make to the folder above (../wiring.html, the RP2350's page there) as it is called here."""
+    text = text.replace('href="../wiring.html"', 'href="rp2350-wiring.html"').replace(">../wiring.html<", ">rp2350-wiring.html<")
+    if not text.lstrip().lower().startswith("<!doctype"):
+        text = "<!doctype html>\n" + text.lstrip()
+    back = '\n<p class="gp-back"><a href="./">Guyght Phone</a> / <a href="docs.html">all the guides</a></p>'
+    if re.search(r"<body[^>]*>", text, re.I):
+        text = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + back, text, count=1, flags=re.I)
+    elif "</style>" in text:  # (most of them have no <body> written out: what shows begins after their style)
+        text = text.replace("</style>", "</style>" + back, 1)
+    head = WEB_HEAD if "name=\"viewport\"" not in text and "name=viewport" not in text else WEB_HEAD.split("\n", 1)[1]
+    if re.search(r"</head>", text, re.I):
+        return re.sub(r"</head>", lambda m: head + "\n</head>", text, count=1, flags=re.I)
+    if "<style" in text:  # (...and no <head> either: before their own style, so that theirs still has the last word)
+        return text.replace("<style", head + "\n<style", 1)
+    return re.sub(r"(<!doctype[^>]*>)", lambda m: m.group(1) + "\n" + head, text, count=1, flags=re.I)
 
 
 def published(names=None):
@@ -199,7 +287,7 @@ def build(out):
         if not name.endswith(".md"):
             continue
         source = "docs/" + name
-        body = relink(as_video(only_what_is_there(pandoc(os.path.join(REPO, source)), source, missing), source), source)
+        body = relink(grids(as_video(only_what_is_there(pandoc(os.path.join(REPO, source)), source, missing), source)), source)
         target = "docs.html" if name == "README.md" else name[:-3] + ".html"
         page(out, target, title_of(body, name[:-3]), body, words(body), wide=name in ("rp2350-build.md", "build-hardware.md"))
         made.append(target)
@@ -221,7 +309,7 @@ def build(out):
         before, after = stems[n - 1], stems[(n + 1) % len(stems)]
         body += '\n<p class="muted"><a href="app-%s.html">&larr; %s</a> &middot; <a href="apps.html">all apps</a> &middot; <a href="app-%s.html">%s &rarr;</a></p>' % (before, before, after, after)
         page(out, "app-%s.html" % stem, title, body, words(body))
-        cards.append('<li><a href="app-%s.html">%s<span>%s<small>%s</small></span></a></li>' % (stem, thumb, html.escape(title), html.escape(words(body, 90))))
+        cards.append('<li><a href="app-%s.html">%s<span>%s<small>%s</small></span></a></li>' % (stem, thumb, html.escape(title), html.escape(words(body, 125))))
         made.append("app-%s.html" % stem)
     body = ("<h1>Apps and games</h1>\n<p>A page for each. The same words are on the device: Help on the first list, or press A and B together "
             "for half a second in any app.</p>\n<ul class=\"gp-apps cycle\">%s</ul>" % "".join(cards))
@@ -232,7 +320,7 @@ def build(out):
         source = os.path.join(REPO, "docs" if name.startswith("rp2350") else "Beagle", name)
         if os.path.exists(source):
             text = open(source, encoding="utf-8", errors="replace").read()  # (their links to the archive's pages: to the repo, which has them)
-            open(os.path.join(out, name), "w", encoding="utf-8").write(text.replace('href="../archive/', 'href="%s/blob/main/archive/' % GITHUB))
+            open(os.path.join(out, name), "w", encoding="utf-8").write(on_the_web(text.replace('href="../archive/', 'href="%s/blob/main/archive/' % GITHUB)))
             made.append(name)
     # pictures and films
     for rel in published():
@@ -276,6 +364,20 @@ def check():
     assert published(["media/device.jpg", "media/no-such.jpg", "media/timelapse/x-1080p.mp4", "media/notes.txt"]) == ["media/device.jpg"]
     assert published() and not [n for n in published() if "GuyghtphoneImages" in n or " copy" in n], "camera originals or stray copies would go to the web"
     assert published(["media/device.jpg", "media/device copy.jpg"]) == ["media/device.jpg"]
+    bare, whole = on_the_web('<html><head><title>x</title></head><body class="a"><a href="../wiring.html">../wiring.html</a></body></html>'), on_the_web('<!doctype html><html><head><meta name="viewport" content="width=device-width"></head><body><p>x</p></body></html>')
+    plain = on_the_web('<meta charset="utf-8">\n<title>t</title>\n<style>\nbody{margin:0}\n</style>\n<header><h1>W</h1></header>')  # (as most of them are written: no <head>, no <body>)
+    assert plain.startswith("<!doctype html>\n<meta charset") and plain.count("viewport") == 1 and plain.index("added by site/build_site.py") < plain.index("body{margin:0}") < plain.index('<p class="gp-back">') < plain.index("<header>")
+    assert bare.startswith("<!doctype html>") and bare.count("viewport") == 1 and 'href="rp2350-wiring.html">rp2350-wiring.html<' in bare and bare.index("gp-back\"><a") > bare.index('<body class="a">') and whole.count("<!doctype") == 1 and whole.count("viewport") == 1 and whole.count("gp-back") == 2
+    assert words("<p>One sentence here. And a second one that runs on and on past the end.</p>", 40) == "One sentence here." and words("<p>No stop anywhere in this long line of words at all</p>", 20) == "No stop anywhere in..."
+    wrap = lambda head, rows: '<div class="table-wrap"><table><thead><tr>%s</tr></thead><tbody>%s</tbody></table></div>' % ("".join("<th>%s</th>" % h for h in head), "".join("<tr>%s</tr>" % "".join('<td style="text-align: center;">%s</td>' % c for c in r) for r in rows))
+    film = '<video class="gp-film" poster="b.png"><source src="b.mp4"><img src="b.gif" alt="B"></video>'
+    assert grids(wrap(["", ""], [['<img src="a.jpg" width="330" alt="A" />', film], ["Cap <strong>A</strong>.", "Cap B."], ['<img src="c.jpg" alt="C" />', ""], ["Cap C.", ""]])) == (
+        '<div class="gp-grid cols-2"><figure><img src="a.jpg" width="330" alt="A" /><figcaption>Cap <strong>A</strong>.</figcaption></figure><figure>' + film + '<figcaption>Cap B.</figcaption></figure>'
+        '<figure><img src="c.jpg" alt="C" /><figcaption>Cap C.</figcaption></figure></div>')  # pictures over their words, an empty cell left out
+    assert "gp-grid" in grids(wrap(["", ""], [['<img src="a.jpg" />', '<img src="b.jpg" />']]).replace("<thead><tr><th></th><th></th></tr></thead>", ""))  # (as pandoc writes it: no heading at all)
+    assert grids(wrap(["", "", "", ""], [['<img src="a.jpg" />'] * 4])).count("<figure>") == 4 and 'cols-4' in grids(wrap(["", "", "", ""], [['<img src="a.jpg" />'] * 4]))
+    beside = wrap(["", ""], [['<img src="a.jpg" width="96" alt="" />', '<a href="tour.md">Tour</a> words']])
+    assert grids(beside) == beside.replace("<thead><tr><th></th><th></th></tr></thead>", "") and grids(wrap(["File", "What"], [['<img src="a.jpg" />', "x"]])) == wrap(["File", "What"], [['<img src="a.jpg" />', "x"]])  # a picture beside words stays a table, without its empty heading; a table with a heading is left alone
     print("build_site.py: all of it passed")
 
 
