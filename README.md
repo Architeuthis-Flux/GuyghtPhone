@@ -3,31 +3,39 @@
 **A phone that does none of the necessary parts.**
 
 <p align="center">
-  <img src="media/photos/front.jpg" width="720" alt="The Guyght Phone standing on a cluttered workbench: a black case around an LED panel that shows a list in large pixels: Games, Apps, System, Tools, Settings, Help">
+  <img src="media/photos/studio-front.jpg" width="345" alt="The Guyght Phone from the front on a white table: a black case round an LED panel showing a list in big pixels (Games, Apps, System, Tools, Settings, Help) under the word guyghtOS, with a brass wand standing in the case's left edge">
+  &nbsp;
+  <img src="media/photos/studio-wand.jpg" width="440" alt="A hand holds the brass wand over the dark panel, and a wide swirl of coloured light with bright specks lies where its tip has been">
 </p>
 <p align="center">
   <img src="media/filmed/glow.gif" width="330" alt="Filmed: a hand moves a brass wand over the dark panel, and a streak of coloured light follows its tip and fades behind it">
   &nbsp;&nbsp;
   <img src="media/screens/home.gif" width="290" alt="The list, simulated: a wand comes down over it, the word under its tip turns rainbow, and a tap opens a folder">
 </p>
-<p align="center"><sub>Top: a photo of it on the bench it was built on. Below left: filmed, the wand's light following its tip. Below right: a simulation of its list (see the note under the films).</sub></p>
+<p align="center"><sub>Top: the real thing with its wand stowed in the side, and the light the wand leaves behind it in Glow. Below left: filmed, the light following the wand's tip. Below right: a simulation of the home list (see the note under the films).</sub></p>
 
-Some phones only do the necessary parts of a phone. This one does none of those and only the very extra ones.
-It can't make calls, send texts or give directions. It does have a falling-sand toy, a circuit simulator and a
-three-body problem.
+The Light Phone only does the necessary parts of a phone. The Guyght Phone does none of the necessary parts and
+only the very extra ones. It can't make calls, send texts or give directions. It does have a magic wand, a
+falling-sand toy, a circuit simulator and a three-body problem.
 
-I made it as a gift for my friend Guy, and as an excuse to use all the cool input parts I had.
+I built it as a gift for my friend Guy, and mostly as an excuse to use all the cool input parts I had. There's
+only one of them. I hand-wired it and wrote these guides from it afterwards, so a few things were never measured
+or tested, and each page says which.
 
 ## What it is
 
-- **Screen:** an LED panel 135 pixels across and 160 down, the kind made for video walls.
-- **Pointer:** a wand, which is a magnet on a stick. Sixteen sensors behind the screen track it in three dimensions.
-  Hovering moves the pointer and puts a glow under the tip, and touching the glass is a tap.
-- **Controls:** a clicky drum encoder, a trackball, a brightness knob that pushes in to hide, and two chunky
-  buttons from the radio of a 1993 Jeep Grand Cherokee.
-- **Haptics:** two relays that are only there to click.
-- **Computer:** a small Linux board running a desktop called guyghtOS, which is a list of some twenty apps and
-  games with a help page for each.
+- **The screen** is a 135 x 160 LED panel, the kind made for video walls. Someone was giving them out at
+  Supercon, so if you got one too, [this will light it](docs/rp2350-build.md).
+- **The pointer** is a wand, which is a magnet on a stick. Sixteen Hall sensors behind the LEDs track it in three
+  dimensions, so hovering moves the pointer (with a glow under the tip) and touching the glass is a tap. It's a
+  teaser for how [Jumperless](https://jumperless.org) V6 will track its probe.
+- **The brightness knob** is a click-in, click-out potentiometer. Push it and it pops out of the top edge so you
+  can turn it, then push it again and it clicks back in and hides.
+- **The other controls** are a clicky drum encoder, a trackball, and two chunky buttons from the radio of a 1993
+  Jeep Grand Cherokee.
+- **The haptics** are two relays that are only there to click. Each one also flashes an LED nood when it does.
+- **The computer** is a PocketBeagle 2 running a little desktop called guyghtOS, which is a list of some twenty
+  apps and games with a help page for each.
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -90,23 +98,20 @@ All of the pages, with a picture each: [docs/](docs/README.md).
 | [archive/](archive/) | older plans and pages. Nothing there is current |
 
 The source folders are laid out the same way as on the device (it builds from `~/GuyghtPhone/Beagle`). The
-guides, the pictures and the site only exist in this repo.
+guides, the pictures and the site only exist in this repo, which is a clean copy of my working folder
+(`scripts/sync_from_hubba.sh` refreshes the sources).
 
 ## Where it is going
 
-The plan is one board instead of two hundred wires, with a socket for the computer, the panel on a flat cable,
-battery management, magnetometer tiles and a second connector for common HUB75 panels. See
-[docs/roadmap.md](docs/roadmap.md).
+I might make a PCB for this, so it's one board instead of two hundred wires: a socket for the PocketBeagle, the
+panel on a flat cable, battery management, magnetometer tiles and a second connector for the more common HUB75
+panels. See [docs/roadmap.md](docs/roadmap.md).
 
-## Notes
+## Licence
 
-- There is only one of these. It is hand-wired and the guides were written from it afterwards, so some things
-  were never measured or tested. Each page says which.
-- This repo is a clean copy of a working folder: `scripts/sync_from_hubba.sh` refreshes the sources.
-- **Licence:** the same three as Jumperless. The code is under MIT, the hardware (the case's files, the
-  wiring) under CERN-OHL-W v2, and the guides, pictures and films under CC BY 4.0. All three texts are
-  in [LICENSE](LICENSE). Three parts are made from other people's work and keep their licences: Circuit (GNU GPL
-  2 or later), Semi (GNU GPL 3) and the window manager mlvwm (its own terms).
-  [Which files](docs/open-questions.md#licences).
-- The wand is a teaser for how [Jumperless](https://jumperless.org) V6 will track its probe.
-- Not affiliated with Light or the Light Phone. The name is an affectionate joke.
+The same three as Jumperless. The code is under MIT, the hardware (the case's files, the wiring) under CERN-OHL-W
+v2, and the guides, pictures and films under CC BY 4.0. All three texts are in [LICENSE](LICENSE). Three parts are
+built on other people's work and keep their licences: Circuit (GNU GPL 2 or later), Semi (GNU GPL 3) and the
+window manager mlvwm (its own terms). [Which files](docs/open-questions.md#licences).
+
+*Not affiliated with Light or the Light Phone. The name is an affectionate joke.*

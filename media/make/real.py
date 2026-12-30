@@ -46,6 +46,20 @@ PHOTOS = {
     "relays": ("IMG_5419-1.jpg", (0, 0.194, 1, 0.7565), []),
     "inside": ("IMG_5493.jpg", (0.122, 0.175, 0.710, 0.763), []),
 }
+# The studio set of 2026-12-30 (a camera's raw files, on a white lit table; copies of the chosen ones lie in the
+# originals' folder under 1230-photos/): every one was taken with the camera hanging upside down, so each is turned
+# half round first; the box is of the picture as it then stands, and keeps the table's printed scales out.
+WHOLE, WITH_HAND = (0.13, 0.03, 0.77, 0.965), (0.13, 0.03, 0.945, 0.965)
+STUDIO = {
+    "studio-front": ("1230-photos/0257_1.ARW", WHOLE, []),
+    "studio-wand": ("1230-photos/0299.ARW", WITH_HAND, []),
+    "studio-3body": ("1230-photos/0362.ARW", WITH_HAND, []),
+    "studio-hubba": ("1230-photos/0367.ARW", (0.11, 0.04, 0.75, 0.965), []),
+    "studio-sand": ("1230-photos/0340.ARW", WITH_HAND, []),
+    "studio-htop": ("1230-photos/0393.ARW", (0.15, 0.03, 0.77, 0.965), []),
+    "studio-close": ("1230-photos/0286_2.ARW", (0, 0, 1, 1), []),
+    "studio-inside": ("1230-photos/0264_2.ARW", (0, 0, 1, 1), []),
+}
 # Photos the owner has since edited by hand and committed himself (2026-12-29, "fix some images": his own crop of the
 # inside, the relays' arrows in pink): never made again here, and theirs may carry a colour profile.
 BY_HAND = {"inside", "relays"}
@@ -101,8 +115,15 @@ def pointed(im, arrows):
     return im
 
 
-def photo(source, box, shapes, out, arrows=()):
+def photo(source, box, shapes, out, arrows=(), turned=False):
+    raw = None
+    if source.lower().endswith(".arw"):  # a camera's raw file: macOS's sips develops it (PIL cannot read one)
+        raw = out + ".raw.tif"
+        run("sips", "-s", "format", "tiff", source, "--out", raw)
+        source = raw
     im = ImageOps.exif_transpose(Image.open(source))
+    if turned:
+        im = im.rotate(180)
     icc = im.info.get("icc_profile")
     im = im.convert("RGB")
     if icc:  # (an iPhone's is Display P3: read as sRGB the LEDs' colours go dull)
@@ -112,6 +133,8 @@ def photo(source, box, shapes, out, arrows=()):
     im = im.crop((round(box[0] * w), round(box[1] * h), round(box[2] * w), round(box[3] * h)))
     im.thumbnail((1800, 1800), Image.LANCZOS)
     Image.frombytes("RGB", im.size, im.tobytes()).save(out, quality=86, optimize=True, progressive=True)  # (a new picture of the pixels: nothing else of the original comes along)
+    if raw:
+        os.remove(raw)
 
 
 def run(*words):
@@ -147,6 +170,9 @@ def make(folder):
             continue
         photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"), ARROWS.get(name, ()))
         print("photo", name)
+    for name, (original, box, shapes) in STUDIO.items():
+        photo(os.path.join(folder, original), box, shapes, os.path.join(PHOTOS_TO, name + ".jpg"), turned=True)
+        print("studio", name)
     work = tempfile.mkdtemp()
     try:
         for name, (original, start, length, box, still) in FILMS.items():
@@ -187,7 +213,7 @@ def check():
                 else:
                     assert not im.getexif() and "icc_profile" not in im.info and "comment" not in im.info, "%s carries more than pixels" % name
             seen += 1
-    assert seen == len(PHOTOS) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d stills and %d films" % (seen, len(PHOTOS), len(STILLS), len(FILMS))
+    assert seen == len(PHOTOS) + len(STUDIO) + len(STILLS) + 3 * len(FILMS), "%d files for %d photos, %d of the studio's, %d stills and %d films" % (seen, len(PHOTOS), len(STUDIO), len(STILLS), len(FILMS))
     w = veiled(Image.new("RGB", (90, 90), "white"), [[(0, 0), (1, 0), (1, 0.5), (0, 0.5)]])
     assert w.size == (90, 90) and veiled(w, []) is w
     a = pointed(Image.new("RGB", (220, 220), "red"), [((0.1, 0.5), (0.9, 0.5))])
