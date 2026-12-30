@@ -78,4 +78,4 @@ Three parts are made from other people's work, which isn't mine to give away, so
 - **The Mac skin's window manager**, mlvwm, is here as its own sources under its own terms
   (`Beagle/desk/mlvwm-src`).
 
-- **Testolomew**, which the build needs beside this repo, is a separate repo.
+- **Testolomew**, which the build needs beside this repo, is a separate repo. The build wants its `v6-body` branch.

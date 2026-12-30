@@ -207,7 +207,7 @@ def grids(body):
 
 
 SECTION = {"build-software.html": "build-hardware.html", "case.html": "build-hardware.html", "rp2350-build.html": "build-hardware.html", "open-questions.html": "build-hardware.html", "roadmap.html": "build-hardware.html",
-           "photos.html": "tour.html", "timelapse.html": "tour.html"}  # a page that is not in the row of links: the link whose part of the site it belongs to (an app's page: Apps)
+           "photos.html": "tour.html", "timelapse.html": "tour.html", "try-it.html": "user-guide.html"}  # a page that is not in the row of links: the link whose part of the site it belongs to (an app's page: Apps)
 
 
 def words(body, most=150):  # a page's first paragraph that has words (not one that is only a picture) as its description

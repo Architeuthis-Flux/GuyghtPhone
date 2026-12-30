@@ -160,7 +160,9 @@ kick of the armature. Each one is also wired to an LED nood (blue on the soft re
 flashes when it clicks, so you can see a click as well as feel it.
 
 - A click is a short pulse through a relay's coil: a few milliseconds in, and for some clicks out and in again.
-  No click holds a coil longer than 60 ms.
+  No click holds a coil longer than 60 ms. (The one thing that does is the hold row on
+  [Diagnostics](apps/diagnostics.md)' Ctrl page, which keeps a relay in until you tap it again, for ten minutes at
+  the most.)
 - "Soft" and "Softer" are the same second relay let go sooner: 12 ms and 3 ms a pulse as it comes. I picked
   Softer at 3 ms by ear. I hadn't heard Soft at 12 ms yet when I wrote my notes, and both will change as the
   cell runs down.

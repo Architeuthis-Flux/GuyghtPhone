@@ -208,7 +208,9 @@ the first coil I wired straight to a pin held that pin low.
 The main clicker is on P2.30. The soft clicker is on P2.19, the same circuit with a larger Rs (4.7 ohm still
 pulls in down to 3.0 V on the cells; 10 ohm is softer and stops under about 3.45 V). Those Rs figures come from
 a 25 ohm coil that I took from the datasheet and never measured, and I didn't write down which value is on this
-unit. Mount the relays away from the sensors. No stretch of a click holds a coil longer than 60 ms.
+unit. Mount the relays away from the sensors. No stretch of a click holds a coil longer than 60 ms. The hold row on
+[Diagnostics](apps/diagnostics.md)' Ctrl page is the one thing that keeps a coil in for longer, until you tap it
+again or ten minutes have passed.
 
 ## 6. Power
 

@@ -18,7 +18,7 @@ that does it in one go, and the list at the end says which steps I never repeate
 
 - A PocketBeagle 2 with its Debian 13 image on a card (step 1 says which).
 - A computer with `ssh`, and a USB cable to the board. I used a Mac, and I never tried any of it from Windows.
-- This repo and a checkout of [Testolomew](https://github.com/Architeuthis-Flux/Testolomew) beside it (step 2).
+- This repo and a checkout of [Testolomew](https://github.com/Architeuthis-Flux/Testolomew)'s `v6-body` branch beside it (step 2).
 - For the first start you need the wand, and somewhere to put it that's away from the panel.
 
 ## What runs
@@ -47,11 +47,13 @@ The two talk through files in `/run/hubba` ([developing.md](developing.md) lists
 ## 2. The sources
 
 The build needs this repo and, beside it, a checkout of
-[Testolomew](https://github.com/Architeuthis-Flux/Testolomew) (the magnet-locating code is shared with it):
+[Testolomew](https://github.com/Architeuthis-Flux/Testolomew) (the magnet-locating code is shared with it). It has
+to be Testolomew's `v6-body` branch (`git clone -b v6-body ...`), because its `main` is older and lacks files
+this build compiles:
 
 ```
 ~/GuyghtPhone/        this repo (src/, Beagle/, tools/)
-~/Testolomew/         its sibling
+~/Testolomew/         its sibling, on v6-body
 ```
 
 From a computer, `make -C Beagle push BEAGLE=user@host` copies both. It goes by content and ignores the dates,
