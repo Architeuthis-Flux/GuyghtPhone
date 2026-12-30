@@ -7,22 +7,21 @@ the computer, the wand, the controls, the clicks and a battery.
 and about two hundred hand-soldered wires on its back, in a printed case. Then
 [the software](build-software.md) makes it a Guyght Phone.
 
-**How long it takes.** Nobody knows. It has been built exactly once, over seventeen days of December on one
-workbench, and the wiring diagram was written after the wires. You will be quicker, because you have the
-diagram.
+**How long it takes.** It has only been built once, over seventeen days of December on one workbench, with the
+wiring diagram written afterwards. With the diagram in hand it should go quicker.
 
 **The quick way, if you only want light out of the panel today:** the microcontroller build
 ([rp2350-build.md](rp2350-build.md)). One RP2350 board, twenty wires, no Linux. The handheld below adds a
 computer, a pointer, controls and a battery.
 
 Everything here is the device as it stood on 2026-12-27, taken from the program's own pin tables and the wiring
-pages they generate. It is one hand-wired unit, not a kit: where something was never measured or never seen
+pages they generate. It is one hand-wired unit and there is no kit. Where something was never measured or never seen
 working, this page says so, and [open-questions.md](open-questions.md) collects those in one list. Read that
 list before you copy anything that carries current.
 
 <img src="../media/inside.jpg" width="420" alt="The inside of the case: a computer board, a battery wrapped in tape, and wires everywhere">
 
-*Where this page is going: the inside of the one that exists.*
+*The inside of the finished unit, which is where this page ends up.*
 
 ## The steps
 

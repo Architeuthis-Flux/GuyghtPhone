@@ -1,14 +1,13 @@
 # The tour
 
-Everything on the Guyght Phone, in pictures. Each has a help page of its own, linked under it: the same words
+Every app and game on the Guyght Phone, in pictures. Each one links to its help page, which is the same text
 the device shows when you press A and B together.
 
-**About the films.** Most are simulations, not footage. The device's own tracking and light code is fed a
-made-up magnet, the device's own desktop is filmed off-screen, and the result is shown as LEDs with the wand
-drawn in. The gap between the drawn stick's tip and its light is how high the wand is held: tip on the light is
-a touch. [How they are made](how-it-works.md#how-the-films-on-these-pages-are-made). The photos are real, and so
-is every film with *Filmed on the device* under it: those came out of a camera, and they are all together in
-[the real one](photos.md).
+**About the films.** Most of them are simulations. The device's tracking and light code runs on a made-up
+magnet, the desktop is captured off-screen, and the result is drawn as LEDs with a wand added. The gap between
+the wand's tip and its light shows how high it is held, and when they meet it is touching.
+[How they are made](how-it-works.md#how-the-films-on-these-pages-are-made). The photos are real, and so is every
+film with *Filmed on the device* under it. Those are all together in [the real one](photos.md).
 
 - [The desktop](#the-desktop): the list, Help, the Dream
 - [Making things](#making-things): Paint, Sand, Circuit, Semi
@@ -47,9 +46,9 @@ press A and B together for half a second and that app's page opens on top of it.
 
 ![The Dream: three coloured bodies with fading tails fall round one another among faint stars](../media/screens/dream.gif)
 
-What the device shows when nobody has been at it for a while: three bodies falling round one another under
-their own gravity. It settles into no pattern, and no two runs are alike. It goes at the first move or press,
-and what was there is there again.
+The screensaver. When the device has been left alone for a while it shows three bodies falling round one
+another under their own gravity. It never settles into a pattern. Any move or press ends it and brings back
+what was on the screen.
 
 **Try:** leave it alone. Settings, Desktop says how long it waits.
 [Its page](apps/dream.md)
@@ -64,8 +63,8 @@ and what was there is there again.
 
 *Filmed on the device. [More like it](photos.md).*
 
-A black canvas, and a touch draws. The soft brush follows the wand: more colour nearer the glass, thinner when
-you move fast, harder when you hold it upright. There are pens, a spray can, shapes, fill, stamps, mirrors, a
+A black canvas that you draw on by touching it. The soft brush follows the wand, with more colour nearer the
+glass, a thinner line when you move fast and a harder one when you hold it upright. There are pens, a spray can, shapes, fill, stamps, mirrors, a
 gallery and a replay. The picture is kept after every stroke.
 
 **Try:** draw one slow line while lowering the wand, then one fast.
@@ -81,7 +80,7 @@ gallery and a replay. The picture is kept after every stroke.
 
 A falling-sand toy. Down the left edge are things to pour (sand, water, oil, lava, acid, gunpowder, fire, ice,
 a plant, and a second page of stranger ones); down the right are machines: wire, battery, igniter, belts, a fan,
-a pump. Pour things and see what they do to each other. Nothing is kept.
+a pump. Pour things and watch how they react. Nothing is saved.
 
 **Try:** sand, then water on top, then a little lava. Then tilt the device: things fall toward its low side.
 [Its page](apps/sand.md)
@@ -111,15 +110,15 @@ Falstad's circuit simulator and reads and writes its files; the menu has a shelf
 
 A semiconductor and electrodynamics simulator, after Brandon Li's SemiSim. The world is a grid of cells, each a
 material you paint: metal, P and N silicon, dielectric, a voltage source. Then you watch fields, charge and
-current. Junctions rectify and transistors switch because the physics says so.
+current. Junctions rectify and transistors switch on their own, because the physics underneath is simulated.
 
 **Try:** Menu, Examples, then throw a switch with the hand and watch the field views.
 [Its page](apps/semi.md)
 
 ## Games
 
-On the device the Games folder has these and Sand; Paint, 3 Body and Glow are under Apps. In all of them the wand does the
-playing, and in most of them hovering is enough: the touch is for starting, or for the one thing the game is about.
+On the device the Games folder has these and Sand; Paint, 3 Body and Glow are under Apps. All of them are played with the
+wand. In most, hovering is enough, and touching is only for starting or for the game's main action.
 
 ### Bricks
 
@@ -167,7 +166,7 @@ done.
 
 ![Wrangle: coloured bodies swing round the wand, four white dots marking its pull](../media/screens/wrangle.gif)
 
-3 Body made a game: keep every body on the screen, with the wand as your only pull. They begin too fast to stay
+3 Body as a game. Keep every body on the screen, with the wand as your only pull. They begin too fast to stay
 together. The nearer the glass, the harder you pull.
 
 **Try:** come down close to catch one that is leaving, then lift to let the others swing by.
@@ -203,9 +202,9 @@ The three bars in the top right corner are its settings: how many bodies, what t
 
 *Filmed on the device. [More like it](photos.md).*
 
-A black screen with nothing on it but the wand's own light, to play the wand over. What there is to touch
-hides: bring the pointer into a corner and a mark shows. The left corners are the way out, the right corners
-open the light's settings.
+A black screen that shows only the wand's light. The controls are hidden in the corners, and a mark appears
+when the pointer gets near one. The left corners are the way out and the right corners open the light's
+settings.
 
 **Try:** move slowly, then fast, then come down to the glass.
 [Its page](apps/glow.md)
@@ -216,9 +215,9 @@ open the light's settings.
 
 ![Settings: the wand opens a page, slides a slider along, and opens the Clicks page](../media/screens/settings.gif)
 
-Everything there is to set, as a list of pages: Panel, Desktop, Magnets, Controls, Clicks, Tracking, LEDs,
-Tools and System, under a Back row. A setting of two values turns over at a tap; any other opens an editor with
-a slider that you slide along, not point at.
+All the settings, as a list of pages: Panel, Desktop, Magnets, Controls, Clicks, Tracking, LEDs, Tools and
+System, under a Back row. A setting with two values flips when you tap it. Any other opens an editor with a
+slider, which you drag along instead of pointing at a spot.
 
 **Try:** Clicks. Pick which of the two relays you feel for the drum, the ball, each button and the wand's tap.
 [Its page](apps/settings.md)
@@ -277,7 +276,7 @@ leaves the page, so it is safe to mash.
 *Filmed on the device. [More like it](photos.md).*
 
 Everything the motion sensor says: a compass, a level, the rates of turn, and all the numbers. The compass says
-MAGNET NEAR when the wand swamps the earth's field, which it will.
+MAGNET NEAR when the wand is close enough to swamp the earth's field.
 
 **Try:** the Level page, with the device lying flat and then standing.
 [Its page](apps/motion.md)
@@ -312,8 +311,8 @@ in the bottom right corner.
 
 *Filmed on the device, in its case: the pattern its menu calls RPS turf war. The menu is the rows along the bottom.*
 
-Hubba is the program that drives the LEDs. This hands it the whole panel for its own light patterns, and the
-desktop steps aside until you call it back. They can be brighter than the desktop, so mind the battery.
+Hubba is the program that drives the LEDs. This app gives it the whole panel for its light patterns, and the
+desktop is hidden until you bring it back. The patterns can be brighter than the desktop, so watch the battery.
 
 **Try:** turn the drum; it is the knob of Hubba's own menu. B brings the desktop back.
 [Its page](apps/hubba.md)

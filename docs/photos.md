@@ -1,8 +1,8 @@
 # The real one, in photos and films
 
-Most pictures of the screen in these guides are simulations. These are not. Every photo and film on this page
-came out of a phone's camera pointed at the one Guyght Phone that exists, on the bench it was built on. The films
-are silent and six or seven seconds long.
+Most pictures of the screen in these guides are simulations. Everything on this page is real: photos and films
+of the one Guyght Phone that exists, taken with a phone on the bench it was built on. The films are silent and
+six or seven seconds long.
 
 - [The device](#the-device)
 - [In use](#in-use)
@@ -44,8 +44,8 @@ Going by its width in these, the back is the one with the stand: the three files
 | ![Filmed: a hand at the top edge of the device, and the first list on the panel goes from dim to bright](../media/filmed/knob.gif) | |
 | **The knob.** A hand at the top edge, and the picture goes from dim to bright. | |
 
-In some frames the panel looks washed or striped. That is in the footage, not added: a camera does not take LEDs
-the way an eye does.
+In some frames the panel looks washed out or striped. That comes from the camera, which does not see LEDs the
+way an eye does.
 
 ## On the screen
 
@@ -103,7 +103,7 @@ They were taken on a phone between 2026-12-25 and 2026-12-29. What is here is cu
 
 - **Cropped** to the device and the hand that holds it.
 - **A few things on the bench blurred.** The soft patches beside the device in some photos are that.
-- **Nothing kept but the picture:** not where it was taken, not the camera's notes, and no sound.
+- **Metadata removed.** The location, the camera's data and the sound are all stripped.
 - **The films are short pieces of longer takes,** and every frame of each was looked at before it was put here.
 
 The originals are not in the repo. The phone films in HDR; the films here are the plain copies macOS makes of

@@ -1,6 +1,6 @@
 # How it works
 
-For the curious. You do not need any of this to use the thing or even to build it, but it is the fun part. The
+You do not need any of this to use the device or even to build it, but it is the fun part. The
 numbers here come from the long references beside the code ([Beagle/README.md](../Beagle/README.md),
 [Beagle/desk/README.md](../Beagle/desk/README.md)); where those say something was never measured or never
 tried, this page says so too.
@@ -202,5 +202,5 @@ them: for those, look at [the filmed ones](photos.md#in-use). The light's settin
 computer's clock, not the board's, so its timing is only close.
 
 The tools are in [Beagle/sim/](../Beagle/sim/): `scenes.py` (the scenes), `wandsim.cpp`, `desk.sh` and
-`record.py` (the hidden desktop and its filming), `film.py`. The case's pictures are made the same honest way,
+`record.py` (the hidden desktop and its filming), `film.py`. The case's pictures are made the same way,
 from the printable files themselves: [the case](case.md).

@@ -1,11 +1,10 @@
 # What is not known
 
-Read this before you copy anything that carries current. It is the honest list: not what is wrong with the
-device, but what nobody wrote down, measured or tried.
+Read this before you copy anything that carries current. It lists what was never written down, measured or
+tried on the device.
 
-A hand-built one-off has gaps in its record. These are the ones that matter to anyone copying it, collected
-from the working notes on 2026-12-27. "Not seen" means the code or the wiring exists but nobody watched it work
-on the device.
+These are the gaps that matter to anyone copying it, collected from the working notes on 2026-12-27. "Not seen"
+means the code or the wiring exists but it was never watched working on the device.
 
 ## Hardware
 
@@ -20,11 +19,11 @@ on the device.
   different dates. Measure yours.
 - **The fuse.** Drawn in the cell's positive lead; whether it is fitted was asked and not answered.
 - **The battery cutoff switch.** Fitted (a photo shows it) and on no drawing. This guide places it in the lead
-  to the board's battery pin from the builder's description; it has not been traced.
+  to the board's battery pin from Kevin's description; it has not been traced.
 - **Series resistors in the panel lines.** Recommended on the wiring page; whether fitted is not recorded.
 - **The cell tap's resistors.** "Two equal resistors"; 100 k each appears only in an older plan.
 - **Trackball "right" line** flickers at some rests. Cause not found. The drum's middle leg and the ball's press
-  were moved to new pins by the builder's word and not re-checked by the software's pin test.
+  were moved to new pins on Kevin's word and not re-checked by the software's pin test.
 - **The power button and the bank board's key.** Whether the case button still also presses the bank's own
   button was not said after the board moved onto the cell.
 - **A 1.5 F supercapacitor** across the battery cured restarts for a day; whether it stayed after the MOSFET

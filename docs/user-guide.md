@@ -22,10 +22,10 @@ the home folder. If you would rather look than read, [the tour](tour.md) has eve
 
    ![The wand's light on a dark screen: a small coloured spot follows the tip, leaves sparks where it moves fast, and turns white where the wand touches the glass](../media/screens/light.gif)
 
-   *The wand's light. This and the other films on this page are simulations, not footage: the device's own
-   tracking and light code fed a made-up magnet, the device's own desktop filmed off-screen, shown as LEDs with
-   the wand drawn in. The gap between the drawn stick's tip and its light is how high it is held; tip on the
-   light is a touch.*
+   *The wand's light. This and the other films on this page are simulations. The device's tracking and light
+   code runs on a made-up magnet, the desktop is captured off-screen, and the result is drawn as LEDs with a
+   wand added. The gap between the wand's tip and its light shows how high it is held, and when they meet it
+   is touching.*
 
 3. **Touch the glass on a word.** That is a tap. Games, Apps and System are folders; the other words start
    something. The word under the wand turns rainbow so you know what you are about to tap.

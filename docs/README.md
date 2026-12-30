@@ -1,7 +1,7 @@
 # The guides
 
-Everything written down about the Guyght Phone, a picture to a page. It was all written from the one unit that
-exists, and each page says what was seen working and what was not.
+These are the guides for the Guyght Phone. They were written from the one unit that exists, and each page says
+what was tested and what wasn't.
 
 New here? Take [the tour](tour.md) first.
 
@@ -9,9 +9,9 @@ New here? Take [the tour](tour.md) first.
 
 | | | |
 |---|---|---|
-| <img src="../media/screens/home.png" width="96" alt="The first list on the panel, simulated"> | **[The tour](tour.md)** | Every app and game, with a film or a picture of each and what to try with the wand. |
-| <img src="../media/screens/light.png" width="96" alt="The wand's light on a dark screen, simulated"> | **[How it works](how-it-works.md)** | The panel, the magnet wand, the desktop and the clicks, for the curious. Also how the films on these pages are made. |
-| <img src="../media/photos/front-stand.jpg" width="96" alt="The Guyght Phone leaning on its stand, its list lit"> | **[The real one](photos.md)** | Photos and short films from a camera: the device, its screen in use, its inside and its build. |
+| <img src="../media/screens/home.png" width="96" alt="The first list on the panel, simulated"> | **[The tour](tour.md)** | Every app and game, with a film or a picture of each and things to try with the wand. |
+| <img src="../media/screens/light.png" width="96" alt="The wand's light on a dark screen, simulated"> | **[How it works](how-it-works.md)** | The panel, the magnet wand, the desktop and the clicks. Also how the films on these pages are made. |
+| <img src="../media/photos/front-stand.jpg" width="96" alt="The Guyght Phone leaning on its stand, its list lit"> | **[The real one](photos.md)** | Photos and short films of the device, its screen in use, its inside and its build. |
 | <img src="../media/timelapse/poster.jpg" width="96" alt="The lit panel propped on a box on a workbench"> | **[The build as a film](timelapse.md)** | The build on the workbench, December 11 to 28, in two minutes. |
 
 ## Use one
@@ -26,12 +26,12 @@ New here? Take [the tour](tour.md) first.
 
 | | | |
 |---|---|---|
-| <img src="pictures/new-patterns.png" width="96" alt="Six of the panel's light patterns"> | **[The microcontroller build](rp2350-build.md)** | The quick way to light the panel: one RP2350 board and twenty wires. Also the reference for the panel itself. |
+| <img src="pictures/new-patterns.png" width="96" alt="Six of the panel's light patterns"> | **[The microcontroller build](rp2350-build.md)** | The quick way to light the panel, with one RP2350 board and twenty wires. Also the reference for the panel itself. |
 | <img src="../media/back-sensors.jpg" width="96" alt="The back of the panel: a small computer board and hand-soldered wires going out to sensor boards"> | **[The handheld's hardware](build-hardware.md)** | Parts, every connection, the clickers, power, USB. |
 | <img src="../media/pocketbeagle.jpg" width="96" alt="A PocketBeagle 2 with a red USB cable and three wires"> | **[The handheld's software](build-software.md)** | From a Debian card to the desktop on the LEDs. |
-| <img src="../media/models/family.png" width="96" alt="The case's printed parts, drawn side by side"> | **[The case](case.md)** | The printed parts in 3D: what each file is, and how they go together. |
+| <img src="../media/models/family.png" width="96" alt="The case's printed parts, drawn side by side"> | **[The case](case.md)** | The printed parts in 3D, what each file is and how they go together. |
 | <img src="../media/cutoff-switch.jpg" width="96" alt="Two blue relays under a tangle of wires"> | **[What is not known](open-questions.md)** | What was never measured, never traced or never tried. Read it before copying anything that carries current. |
-| <img src="../media/inside.jpg" width="96" alt="The inside of the case: a computer board, a battery and wires everywhere"> | **[Where it is going](roadmap.md)** | One board instead of the wires; magnetometer tiles; common LED panels. |
+| <img src="../media/inside.jpg" width="96" alt="The inside of the case: a computer board, a battery and wires everywhere"> | **[Where it is going](roadmap.md)** | One board instead of the wires, magnetometer tiles, and common LED panels. |
 
 The wiring drawings are made by scripts from the program's own pin tables and live beside the code:
 [wiring-guide.html](../Beagle/wiring-guide.html) (everything on one page),
@@ -50,9 +50,9 @@ on the web copy of these guides.
 | [../Beagle/START-HERE.md](../Beagle/START-HERE.md) | the one page that ships in the device's home folder |
 | [../Beagle/sim/](../Beagle/sim/) | the simulated wand and the film maker |
 
-The first three grew with the device and carry its history in their sentences. Where one disagrees with a guide
-on this page, the guide is the newer.
+The first three were written while the device was being built and still describe some things as they used to
+be. If one disagrees with a guide on this page, the guide is newer.
 
-*The small pictures of the screen alone on this page are stills from simulations, not photos: [how they are
-made](how-it-works.md#how-the-films-on-these-pages-are-made). Photos and films of the screen for real are in
+*The small pictures of the screen alone on this page are stills from simulations. [How they are
+made](how-it-works.md#how-the-films-on-these-pages-are-made). Real photos and films of the screen are in
 [the real one](photos.md).*
